@@ -1,0 +1,9 @@
+site pop "Open Connect PoP" at=0,1 tone=blue
+  edge:  pair pe "Peering edge" 7800R3 badge=FlexRoute,AlgoMatch,RPKI
+  spine: pair core "Core / spine" 7060X5
+  leaf:  pair ol "OCA leaf" 7280R3
+  svc:   svc oca "Open Connect appliances" cdn x400
+  pe == core "2x400G"
+  mesh spine -- leaf "eBGP 2x400G"
+  ol == oca "LACP 2x100G"
+end

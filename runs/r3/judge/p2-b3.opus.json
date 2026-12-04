@@ -1,0 +1,5 @@
+{"P23A": {"layout":6,"completeness":7,"correctness":7,"style":6,"overall":7,"problem":"The DC1 service row has wrap-around flow lines and a long cache-fill wire running down the right edge; the R- vs X-series evaluation is only implicit."},
+"P23B": {"layout":7,"completeness":6,"correctness":5,"style":6,"overall":6,"problem":"Single non-redundant PoP edge router, with PoPs split into upload-only and playback-only, which is not how a global video edge works."},
+"P23C": {"layout":6,"completeness":8,"correctness":7,"style":6,"overall":7,"problem":"Flow arrows crowd the PoP 2 and DC2 leaf areas, and the very small side-panel text hurts readability."},
+"P23D": {"layout":6,"completeness":7,"correctness":7,"style":6,"overall":6,"problem":"The playback flow is overloaded (10 steps mixing hit and miss), and the dense PoP 2 cabling plus tiny panel text reduce clarity."},
+"P23E": {"layout":5,"completeness":6,"correctness":5,"style":5,"overall":5,"problem":"Each PoP has a single edge router and the canvas has a large empty top area with tiny text, so it lacks visible redundancy and polish."}}

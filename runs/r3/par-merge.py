@@ -6,7 +6,10 @@ for l in open(sk).read().splitlines():
   m=re.match(r'@@SITE\s+(\S+)',l)
   if m:
     f=f'{sd}/{m.group(1)}.txt'
-    if os.path.exists(f): lines+= [x for x in open(f).read().strip().splitlines() if not x.startswith('```')]
+    if os.path.exists(f):
+      blk=[x for x in open(f).read().strip().splitlines() if not x.startswith('```')]
+      if blk and lines and lines[-1].startswith('site ') and blk[0].startswith('site '): lines.pop()  # planner also wrote the header
+      lines+=blk
     else: missing.append(m.group(1))
   else: lines.append(l)
 open(out,'w').write('\n'.join(lines)+'\n'); print('merged', out, 'missing', missing)

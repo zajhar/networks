@@ -89,7 +89,12 @@ export async function compile(irText: string): Promise<AppDiagram> {
     const n = memA.length * memB.length; const kind = KIND[m.op]; const grp = `mesh${m.line}${sid}`;
     if (!n) continue;
     const [top, bot] = (L.tierIdx.get(ta)! <= L.tierIdx.get(tb)!) ? [memA, memB] : [memB, memA];
-    if (n <= 16) {
+    // a fan member drawn straight would cut through another box (e.g. MLAG pairs on wide leaf rows): use the bus instead
+    const fanBlocked = n <= 16 && top.some(t => bot.some(b => {
+      const ea = ents.get(t.id)!, eb = ents.get(b.id)!; const ra = L.entRect(ea), rb = L.entRect(eb);
+      return !polyClear([borderToward(ra, ctr(rb)), borderToward(rb, ctr(ra))], obstaclesFor(ea, eb));
+    }));
+    if (n <= 16 && !fanBlocked) {
       let first = true; const mid = Math.floor(top.length / 2);
       for (let i = 0; i < top.length; i++) for (const b of bot) {
         const lab = first && i === mid && b === bot[Math.floor(bot.length / 2)] ? m.label : undefined;

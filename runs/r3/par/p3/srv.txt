@@ -1,0 +1,3 @@
+site srv "GPU servers" at=0,0 span=3 kind=zone tone=slate
+  srv: svc ga "GPU servers A x128 (8 GPUs each)" gpu x128 | svc gb "GPU servers B x128 (8 GPUs each)" gpu x128 | svc sched "Job scheduler" service
+end

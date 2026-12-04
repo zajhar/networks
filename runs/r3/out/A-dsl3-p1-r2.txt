@@ -1,0 +1,68 @@
+%% PLAN: Split-plane design. Top zone = Internet (IXPs, transit, ISP networks, subscribers); AWS control plane is a separate plane, reached only via Direct Connect.
+%% Open Connect PoP in the centre column: R-series peering edge (7800R3, FlexRoute full tables, AlgoMatch ACLs, RPKI), X-series spine, R-series OCA leaf (7280R3) to absorb speed mismatch and egress microbursts into ISP-facing ports.
+%% Studio media fabric is an optional east-west site (7060X5 spine, 7130 low-latency leaf), kept shallow-buffer; linked to the PoP by an optional WAN path.
+%% Routing: eBGP L3LS underlay, EVPN-VXLAN for studio tenants, SR-MPLS on the PoP core where TE is needed; LACP LAGs to OCAs; graceful shutdown + hitless EOS upgrades via MLAG/ISSU.
+%% Flows: (1) AWS control request steering an OCA, (2) OCA video stream egress to an ISP subscriber. Ops band holds CloudVision, AVD GitOps, gNMI telemetry.
+title "Netflix on Arista: Open Connect PoP + studio fabric" sub="Split-plane: AWS control plane via Direct Connect, OCA video egress via IXP/transit/PNI; eBGP L3LS, EVPN-VXLAN, SR"
+tiers ext:"Internet / AWS" edge:"Peering edge" spine:"Core / spine" leaf:"OCA / studio leaf" svc:"Services"
+site net "Internet, IXPs & ISPs" at=0,0 span=3 kind=zone tone=slate
+  ext: svc ixp "IXP peers" internet | svc tr "Transit providers" internet | svc isp "ISP networks" cloud | svc sub "Subscribers" user
+  isp -- sub "Last mile"
+end
+site aws "AWS control plane" at=0,1 kind=plane tone=amber
+  ext: svc ctl "Control services" cloud | svc api "Playback API" service
+  ctl -- api "Internal"
+end
+site pop "Open Connect PoP" at=1,1 tone=blue
+  edge:  pair pe "Peering edge" 7800R3 badge=FlexRoute,AlgoMatch | dev dcx "AWS DX edge" 7280R3A badge=MACsec
+  spine: pair sp "Core spine" 7060X5
+  leaf:  pair ol "OCA leaf" 7280R3
+  svc:   [oca "Open Connect appliances" tone=teal: svc cache "OCA cache" cdn x400, svc fill "Fill / steering" service]
+  pe == sp "4x400G"
+  dcx -- sp "2x100G"
+  mesh spine -- leaf "eBGP 2x400G"
+  ol == oca "LACP 2x100G"
+  cache -- fill "Fill"
+end
+site st "Studio media fabric (optional)" at=2,1 tone=pink
+  spine: pair ss "Studio spine" 7060X5
+  leaf:  pair sl "Studio leaf" 7130 badge=Low latency
+  svc:   [prod "Production" tone=purple: svc edit "Edit / render" server x200, svc media "Media storage" storage]
+  mesh spine -- leaf "EVPN 2x100G"
+  sl == edit "25G"
+  sl == media "4x100G"
+end
+site ops "Management & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI collector" database | dev oob "OOB mgmt" 720XP x6
+end
+net.ixp -p- pop.pe "IXP 400G"
+net.tr -p- pop.pe "Transit 2x100G"
+net.isp -p- pop.pe "PNI 100G"
+aws.api -w- pop.dcx "Direct Connect"
+pop.sp -w- st.ss "Optional WAN"
+ops.cvp .. pop "gNMI"
+ops.cvp .. st "gNMI"
+ops.cvp .. aws "API"
+flow ctl "AWS request to OCA" tone=purple: aws.ctl > aws.api > pop.dcx > pop.sp > pop.ol > pop.oca
+flow strm "OCA stream to ISP" tone=green: pop.oca > pop.ol > pop.sp > pop.pe > net.isp > net.sub
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Peering edge | 7800R3 | 2 | FlexRoute full tables, VOQ, AlgoMatch
+  row: AWS DX edge | 7280R3A | 2 | MACsec, isolated plane
+  row: Core spine | 7060X5 | 4 | low latency, 400G radix
+  row: OCA leaf | 7280R3 | 8 | deep buffer, speed mismatch
+  row: Studio spine | 7060X5 | 2 | non-blocking east-west
+  row: Studio leaf | 7130 | 4 | ultra low latency
+  row: OOB | 720XP | 6 | management
+panel risks "Top 3 risks"
+  - "Peering edge failure or route leak hits all egress; mitigate with RPKI, max-prefix, graceful shutdown" @pop.pe
+  - "Direct Connect is the sole AWS control path; dual DX plus cached manifests on OCAs" @pop.dcx
+  - "Egress microbursts overrun ISP-facing ports; VOQ deep buffers and per-port telemetry" @pop.ol
+panel day2 "Day-2 operations"
+  - "CloudVision change control, hitless EOS upgrades (ISSU / MLAG drain)"
+  - "AVD + Git CI renders and validates configs before rollout"
+  - "gNMI/OpenConfig streaming: microburst, LANZ and degraded-path alerts"
+panel notes "Design notes"
+  - "R-series: peering, DX edge, OCA leaf (deep buffer VOQ, FlexRoute, AlgoMatch)"
+  - "X-series: core spine and studio (shallow buffer, low latency, high radix)"
+  - "Underlay eBGP L3LS; EVPN-VXLAN for studio; SR for PoP traffic engineering"
+  - "RPKI origin validation and graceful shutdown on all peering sessions"

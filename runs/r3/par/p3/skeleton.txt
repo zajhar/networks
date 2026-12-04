@@ -1,0 +1,54 @@
+%% PLAN: Row 0 compute zone: GPU servers (two representative groups) above three separate fabrics side by side in row 1: backend (col 0), frontend (col 1), storage (col 2). Ops band bottom.
+%% Backend: rail-optimized, non-blocking 2-tier; X-series (7060X5 leaf, 7060X6 spine), shallow buffer low latency with PFC/ECN/DCQCN and dynamic/flowlet load balancing.
+%% Frontend: 7050X4 leaf, 7060X5 spine. Storage: 7060X6 leaf, 7800R4 deep-buffer spine to absorb checkpoint incast and speed mismatch.
+%% Flows: GPU-to-GPU collective (backend only) and checkpoint-to-storage (frontend -> storage), separate.
+title "AI training cluster: 2,048 GPUs on Arista" sub="256 servers x 8 GPUs x 400G; rail-optimized backend, separate frontend, storage and OOB; RoCEv2 PFC/ECN/DCQCN"
+tiers srv:"GPU servers" spine:"Spine" leaf:"Leaf" svc:"Endpoints"
+site srv "GPU servers" at=0,0 span=3 kind=zone tone=slate
+@@SITE srv
+@@BRIEF srv: label "GPU servers", at=0,0, span=3, kind=zone, tone=slate, tier srv only. Define exactly: svc srv.ga "GPU servers A x128 (8 GPUs each)" gpu x128; svc srv.gb "GPU servers B x128 (8 GPUs each)" gpu x128; svc srv.sched "Job scheduler" service. No local links.
+site be "Backend fabric (RoCEv2)" at=0,1 tone=green
+@@SITE be
+@@BRIEF be: label "Backend fabric (RoCEv2)", at=0,1, kind=site, tone=green. Tiers spine, leaf. Define exactly: dev be.sp "Backend spine" 7060X6 x16 (spine); dev be.rl "Rail leaf (8 rails x 8)" 7060X5 x64 (leaf). Local: mesh spine -- leaf "400G ECMP/DLB". Non-blocking: 32 down + 32 up per leaf. Badges: be.sp badge=PFC,ECN,DLB; be.rl badge=Rail,DCQCN.
+site fe "Frontend fabric" at=1,1 tone=blue
+@@SITE fe
+@@BRIEF fe: label "Frontend fabric", at=1,1, kind=site, tone=blue. Tiers spine, leaf, svc. Define exactly: pair fe.sp "Frontend spine" 7060X5 (spine); dev fe.fl "Frontend leaf" 7050X4 x16 (leaf); svc fe.login "Login / data loaders" icon service (svc). Local: mesh spine -- leaf "eBGP 100G"; fe.fl -- fe.login "25G".
+site st "Storage fabric" at=2,1 tone=amber
+@@SITE st
+@@BRIEF st: label "Storage fabric", at=2,1, kind=site, tone=amber. Tiers spine, leaf, svc. Define exactly: dev st.ss "Storage spine" 7800R4 x2 (spine, deep buffer VOQ); dev st.sl "Storage leaf" 7060X6 x8 (leaf); svc st.fs "Parallel FS nodes" icon storage x64 (svc). Local: mesh spine -- leaf "800G eBGP"; st.sl == st.fs "2x200G".
+site ops "Out-of-band management" at=0,2 span=3 kind=band tone=amber
+@@SITE ops
+@@BRIEF ops: label "Out-of-band management", at=0,2, span=3, kind=band, tone=amber, tier svc only. Define exactly: svc ops.cvp "CloudVision" controller; svc ops.avd "AVD + GitOps" service; svc ops.tel "gNMI telemetry" database; dev ops.oob "OOB switches" 720XP x24.
+srv.ga -- be.rl "8x400G rails"
+srv.gb -- be.rl "8x400G rails"
+srv.ga -- fe.fl "2x200G"
+srv.gb -- fe.fl "2x200G"
+srv.sched -- fe.fl "25G"
+fe.sp -- st.ss "400G"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+ops.oob .. srv "1G OOB"
+flow coll "GPU-to-GPU collective" tone=green: srv.ga > be.rl > be.sp > be.rl > srv.gb
+flow ckpt "Checkpoint to storage" tone=amber: srv.ga > fe.fl > fe.sp > st.ss > st.sl > st.fs
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend leaf | 7060X5 | 64 | 32x400G down + 32 up, rail-optimized, low latency
+  row: Backend spine | 7060X6 | 16 | 64x800G radix, non-blocking 2-tier
+  row: Frontend leaf | 7050X4 | 16 | 100G/200G hosts, EVPN
+  row: Frontend spine | 7060X5 | 2 | 400G aggregation
+  row: Storage leaf | 7060X6 | 8 | 800G to storage spine
+  row: Storage spine | 7800R4 | 2 | deep buffer VOQ for checkpoint incast
+  row: OOB | 720XP | 24 | management
+panel risks "Top 3 risks"
+  - "PFC storm or deadlock stalls training on the backend" @be.rl
+  - "Checkpoint incast overwhelms storage leaf buffers" @st.sl
+  - "Flapping optics on a rail link degrade collectives" @be.sp
+panel day2 "Day-2 operations"
+  - "CloudVision + AVD GitOps for config and hitless upgrades"
+  - "gNMI streaming: per-queue ECN/PFC counters, link flap and CRC alarms"
+  - "Automated drain of flapping links; rail-level failure domains"
+panel notes "Design notes"
+  - "Backend: 8 rails x 8 leaves, 7060X5 shallow buffer, ECN/DCQCN primary, PFC as backstop"
+  - "Elephant flows: dynamic load balancing / flowlet and RoCE-aware ECMP across spines"
+  - "7060X6 backend spine chosen for 800G radix; 7800R4 only where deep buffer matters (storage)"
+  - "Failure domains: rail leaf, spine plane, frontend and storage isolated from backend"

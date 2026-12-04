@@ -1,0 +1,5 @@
+{"P12A": {"layout":5,"completeness":8,"correctness":5,"style":6,"overall":5,"problem":"OCA leaf on shallow-buffer 7050X4 contradicts its own microburst risk, and long Direct Connect and PNI lines cut across both PoPs."},
+"P12B": {"layout":8,"completeness":8,"correctness":8,"style":7,"overall":7,"problem":"Risk card lists the three risks without saying how the design mitigates them."},
+"P12C": {"layout":5,"completeness":7,"correctness":5,"style":6,"overall":5,"problem":"A single 10G DX router is a self-admitted SPOF, and the Day-2 area is mostly empty while flow arrows collide around the OCA pod."},
+"P12D": {"layout":5,"completeness":7,"correctness":6,"style":6,"overall":5,"problem":"The AWS box is mostly empty, the single AWS DX edge is a SPOF, and the Direct Connect loop wraps awkwardly over the PoP."},
+"P12E": {"layout":7,"completeness":8,"correctness":7,"style":7,"overall":6,"problem":"Flow arrows between the OCA leafs and the cache run diagonally off the drawn LACP links, and the risks have no mitigations."}}

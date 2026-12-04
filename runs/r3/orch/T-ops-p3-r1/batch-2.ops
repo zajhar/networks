@@ -1,0 +1,15 @@
+{"op":"add_mesh","site":"be","from":"spine","to":"leaf","label":"32x400G 1:1"}
+{"op":"add_mesh","site":"fe","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_mesh","site":"st","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_link","site":"fe","a":"lf","type":"--","b":"mgr","label":"10G"}
+{"op":"add_link","site":"st","a":"lf","type":"==","b":"pfs","label":"2x200G/node"}
+{"op":"add_link","a":"cmp.gpu","type":"--","b":"be.rl","label":"8 rails 400G"}
+{"op":"add_link","a":"cmp.fenic","type":"--","b":"fe.lf","label":"2x200G"}
+{"op":"add_link","a":"cmp.sch","type":"--","b":"fe.mgr","label":"control"}
+{"op":"add_link","a":"fe.sp","type":"==","b":"st.sp","label":"8x400G"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"be","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"fe","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"st","label":"gNMI"}
+{"op":"add_link","a":"ops.tel","type":"..","b":"cmp","label":"NIC counters"}
+{"op":"add_flow","id":"coll","label":"GPU-to-GPU collective (all-reduce)","tone":"red","hops":["cmp.gpu","be.rl","be.sp","be.rl","cmp.gpu"]}
+{"op":"add_flow","id":"ckpt","label":"Checkpoint to storage","tone":"purple","hops":["cmp.fenic","fe.lf","fe.sp","st.sp","st.lf","st.pfs"]}

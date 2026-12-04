@@ -1,0 +1,30 @@
+{"op":"add_site","id":"net","label":"Users & Internet","at":"0,0","span":2,"kind":"zone","tone":"slate","rows":["ext: svc cr \"Creators (uploads)\" user | svc isp \"Transit / IXP\" internet | svc vw \"Viewers (5M concurrent)\" user"]}
+{"op":"add_link","site":"net","a":"cr","type":"--","b":"isp","label":"HTTPS/QUIC"}
+{"op":"add_link","site":"net","a":"vw","type":"--","b":"isp","label":"HTTPS/QUIC"}
+{"op":"add_link","site":"pop1","a":"pr","type":"==","b":"cl","label":"2x400G"}
+{"op":"add_link","site":"pop1","a":"cl","type":"==","b":"ec","label":"2x100G"}
+{"op":"add_link","site":"pop2","a":"pr","type":"==","b":"cl","label":"2x400G"}
+{"op":"add_link","site":"pop2","a":"cl","type":"==","b":"ec","label":"2x100G"}
+{"op":"add_link","site":"dc1","a":"be","type":"==","b":"sp","label":"4x400G"}
+{"op":"add_mesh","site":"dc1","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_link","site":"dc1","a":"al","type":"==","b":"ing","label":"2x100G"}
+{"op":"add_link","site":"dc1","a":"gl","type":"==","b":"gw","label":"2x100G"}
+{"op":"add_link","site":"dc1","a":"sl","type":"==","b":"os","label":"4x100G"}
+{"op":"add_link","site":"dc1","a":"ol","type":"==","b":"or","label":"4x100G"}
+{"op":"add_link","site":"dc1","a":"ing","type":"--","b":"q","label":"bulk upload"}
+{"op":"add_link","site":"dc1","a":"q","type":"--","b":"gw","label":"jobs"}
+{"op":"add_link","site":"dc1","a":"gw","type":"--","b":"os","label":"segments"}
+{"op":"add_link","site":"dc1","a":"os","type":"--","b":"md","label":"publish"}
+{"op":"add_link","site":"dc1","a":"os","type":"--","b":"or","label":"hot content"}
+{"op":"add_link","a":"net.isp","type":"-p-","b":"pop1.pr","label":"2x100G transit"}
+{"op":"add_link","a":"net.isp","type":"-p-","b":"pop2.pr","label":"2x100G transit"}
+{"op":"add_link","a":"pop1.pr","type":"-w-","b":"dc1.be","label":"PoP-DC 4x100G"}
+{"op":"add_link","a":"pop2.pr","type":"-w-","b":"dc2.be","label":"PoP-DC 4x100G"}
+{"op":"add_link","a":"dc1.be","type":"-w-","b":"dc2.be","label":"DCI 4x400G"}
+{"op":"add_link","a":"dc1.os","type":">>","b":"dc2.os","label":"Async replication"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"dc1","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"dc2","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"pop1","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"pop2","label":"gNMI"}
+{"op":"add_flow","id":"upl","label":"Upload to publish","tone":"red","hops":["net.cr","net.isp","pop1.pr","dc1.be","dc1.sp","dc1.al","dc1.ing","dc1.q","dc1.gw","dc1.os","dc1.md"]}
+{"op":"add_flow","id":"play","label":"Viewer playback","tone":"purple","hops":["net.vw","net.isp","pop2.pr","pop2.cl","pop2.ec","pop2.cl","pop2.pr","dc2.be","dc2.sp","dc2.ol","dc2.or"]}

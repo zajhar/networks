@@ -1,0 +1,5 @@
+site net "Users & ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc up "Uploaders" user x10M | svc view "Viewers" user x5M | svc isp "ISPs & transit" internet
+  up -- isp "uploads"
+  view -- isp "playback"
+end

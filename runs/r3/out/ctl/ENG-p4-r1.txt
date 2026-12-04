@@ -1,0 +1,52 @@
+%% PLAN: Internet zone on top with two ISPs; primary DC below in column 0, small DR site in column 1 so the WAN link stays short.
+%% DC edge is a firewall pair (services) fed by an R-series edge router pair for deep-buffer Internet handling; keep it simple.
+%% 2 spines (X-series) in a pair-less tier, 4 leaves as 2 MLAG pairs (7050X4) dual-homed to both spines via mesh.
+%% DR site clones a minimal footprint: one WAN edge and one leaf pair, linked to DC edge over a WAN link.
+%% Flow: user traffic Internet -> edge -> firewall -> spine -> leaf -> servers; second flow DC to DR replication path.
+title "Small company: 1 DC + DR site" sub="Arista L3LS, eBGP underlay, MLAG leaf pairs, dual ISP, WAN to DR"
+tiers ext:"Internet" edge:"DC edge / WAN" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Internet & ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc isp1 "ISP A" internet | svc isp2 "ISP B" internet
+end
+site dc "Primary DC" at=0,1 tone=blue
+  edge:  pair er "Edge router" 7280R3
+  spine: dev sp1 "Spine 1" 7060X5 | dev sp2 "Spine 2" 7060X5
+  leaf:  pair la "Leaf pair A" 7050X4 | pair lb "Leaf pair B" 7050X4
+  svc:   svc fw "Firewall pair" firewall | [apps "Applications" tone=green: svc srv "Servers" server x40, svc stor "Storage" storage]
+  er -- fw "2x10G"
+  er -- sp1 "2x100G"
+  er -- sp2 "2x100G"
+  mesh spine -- leaf "eBGP 2x100G"
+  la == srv "2x25G"
+  lb == stor "2x25G"
+end
+site dr "DR site" at=1,1 tone=teal
+  edge: dev wan "DR WAN edge" 7280R3A
+  leaf: pair dl "DR leaf pair" 7050X4
+  svc:  svc dsrv "DR servers" server x10
+  wan -- dl "2x100G"
+  dl == dsrv "2x25G"
+end
+site ops "Management" at=0,2 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | dev oob "OOB mgmt" 720XP x2
+end
+net.isp1 -p- dc.er "ISP A 10G"
+net.isp2 -p- dc.er "ISP B 10G"
+dc.er -w- dr.wan "WAN 2x10G"
+ops.cvp .. dc "gNMI"
+ops.cvp .. dr "gNMI"
+flow user "User traffic" tone=blue: net.isp1 > dc.er > dc.fw > dc.sp1 > dc.la > dc.srv
+flow dr "DR replication" tone=purple: dc.stor > dc.lb > dc.sp2 > dc.er > dr.wan > dr.dl > dr.dsrv
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Edge router | 7280R3 | 2 | FlexRoute, deep buffer, dual ISP
+  row: Spine | 7060X5 | 2 | 400G high radix, low latency
+  row: Leaf | 7050X4 | 6 | MLAG pairs, 25G hosts
+  row: DR WAN edge | 7280R3A | 1 | WAN termination, MACsec option
+  row: OOB | 720XP | 2 | management
+panel risks "Top 3 risks"
+  - "Single WAN link to DR site" @dr.wan
+  - "Firewall pair is a choke point for all Internet traffic" @dc.fw
+  - "Only two spines: one failure halves fabric capacity" @dc.sp1
+panel day2 "Day-2 operations"
+  - "CloudVision change control, hitless upgrades"
+  - "Regular DR failover tests over the WAN link"

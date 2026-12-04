@@ -1,0 +1,68 @@
+%% PLAN: Row 0 holds the Internet/peering zone (cols 0-1) and the AWS control-plane plane (col 2); row 1 has the Open Connect PoP, its clone, and the studio fabric; ops band at the bottom.
+%% R-series where tables, buffers or speed mismatch matter: 7280R3 peering (FlexRoute, VOQ), 7800R3 core (AlgoMatch, VOQ). X-series where latency and radix matter: 7050X4 OCA leaves, 7060X5 studio spine.
+%% The AWS Direct Connect handoff sits on its own 7280R3A pair so control traffic is physically and logically split from the egress path.
+%% OCA appliances attach by LACP to a leaf directly beneath them; PoP B is a clone so tiers align across both PoPs.
+%% Flows: control-plane request (AWS to OCA) and the resulting video stream (OCA to ISP).
+title "Open Connect video delivery: Arista split-plane design" sub="eBGP underlay, IXP + PNI peering, AWS control plane over Direct Connect, studio low-latency fabric"
+tiers ext:"External" peer:"Peering / DX edge" core:"Core" leaf:"Leaf" svc:"Workloads"
+site net "Peers, transit and ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc ix "IXP ports" internet | svc tr "Tier-1 transit" internet | svc isp "ISP networks" user x400
+end
+site aws "AWS control plane" at=2,0 kind=plane tone=purple
+  ext: svc ctl "Control + steering" cloud | svc api "Client APIs" service
+  ctl -- api "internal"
+end
+site p1 "OCA PoP 1" at=0,1 tone=blue
+  peer: pair pe "Peering router" 7280R3 badge=FlexRoute,VOQ
+  core: pair co "Core router" 7800R3 badge=VOQ,AlgoMatch
+  leaf: dev lf "OCA leaf" 7050X4 x10 | dev dxl "DX edge" 7280R3A badge=Isolated
+  svc: svc oc "OCA servers" cdn x200 badge=LACP
+  pe == co "4x400G"
+  dxl == co "2x100G"
+  mesh core -- leaf "eBGP 400G"
+  lf == oc "2x100G LACP"
+end
+site p2 "OCA PoP 2" at=1,1 like=p1
+site stu "Studio media fabric" at=2,1 tone=teal
+  core: pair sp "Studio spine" 7060X5
+  leaf: dev sl "Studio leaf" 7050X4 x4 | dev ll "Live / timing" 7130
+  svc: svc ed "Editing + render" server x80 | svc nas "Media store" storage badge=1PB
+  mesh core -- leaf "EVPN 100G"
+  sl == ed "2x25G"
+  sl == nas "4x100G"
+end
+site ops "Management and telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD / Git CI" service | svc tel "gNMI streaming" database | dev oob "OOB switches" 720XP x6
+end
+net.ix -p- p1.pe "4x100G"
+net.tr -p- p1.pe "2x400G"
+net.isp -p- p1.pe "PNI 4x100G"
+net.tr -p- p2.pe "2x400G"
+net.isp -p- p2.pe "PNI 4x100G"
+aws.ctl -- p1.dxl "Direct Connect"
+aws.api -- p2.dxl "Direct Connect"
+p1.co -w- p2.co "Backbone 4x400G"
+ops.cvp .. p1 "gNMI"
+ops.cvp .. p2 "gNMI"
+ops.cvp .. stu "gNMI"
+flow req "AWS request to OCA" tone=purple: aws.ctl > p1.dxl > p1.co > p1.lf > p1.oc
+flow str "OCA stream to ISP" tone=red: p1.oc > p1.lf > p1.co > p1.pe > net.isp
+panel bom "Hardware BoM" table: Tier | Model | Qty | Why
+  row: Peering edge | 7280R3 | 4 | Full Internet table, VOQ
+  row: Core | 7800R3 | 4 | Modular 400G, AlgoMatch
+  row: DX edge | 7280R3A | 2 | AWS isolation, MACsec option
+  row: OCA leaf | 7050X4 | 20 | 100G LACP density
+  row: Studio spine | 7060X5 | 2 | Low latency, high radix
+  row: Studio leaf | 7050X4 / 7130 | 4 / 1 | EVPN / timing
+  row: OOB | 720XP | 6 | Management
+panel risks "Top 3 risks"
+  - "Microbursts at the 400G-to-100G step overflow shallow buffers; VOQ R-series at edge and core" @p1.pe
+  - "Direct Connect outage cuts steering; dual DX edges, OCAs serve cached titles meanwhile" @p1.dxl
+  - "A peering route leak or hijack; RPKI ROV, prefix limits and graceful shutdown" @p2.pe
+panel day2 "Day-2 operations"
+  - "CloudVision change control with AVD from Git; pre-checks catch bad changes"
+  - "gNMI/OpenConfig telemetry streams buffer occupancy and link errors"
+  - "ISSU and BGP graceful shutdown drain a router without loss"
+panel notes "Design notes"
+  - "R-series for tables and buffers (peering, core); X-series for fan-out and latency (leaf, studio)"
+  - "EVPN-VXLAN stays inside the studio fabric; SR-MPLS between PoPs"

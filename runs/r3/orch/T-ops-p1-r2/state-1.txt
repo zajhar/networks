@@ -1,0 +1,30 @@
+title "Netflix on Arista: Open Connect PoP, peering edge, AWS control plane split, studio fabric" sub="Split-plane: N-S video egress via OCA PoPs, eBGP L3LS underlay, CloudVision + AVD + gNMI, optional low-latency studio fabric"
+tiers ext:"Internet / AWS" edge:"Peering edge / DX" spine:"Core / spine" leaf:"OCA / studio leaf" svc:"Appliances / services"
+%% Internet zone (ISPs, IXPs, transit) top-left; AWS control plane is a separate plane top-right, reached only via Direct Connect.
+%% PoP: R-series 7280R3 peering edge (FlexRoute full tables, RPKI, graceful shutdown), 7800R3 core (VOQ deep buffer for egress microbursts/speed mismatch), X-series 7060X5 OCA leaf with LACP LAGs.
+%% Studio fabric optional: 7060X5 spine + 7050X4 leaf, EVPN-VXLAN, shallow buffer low latency. Mgmt band: CloudVision, AVD GitOps, gNMI telemetry.
+site aws "AWS control plane (separate plane)" at=2,0 kind=plane tone=amber
+  ext: svc ctl "AWS control plane" cloud | svc steer "Steering / playback API" service
+  ctl -- steer "API"
+end
+site pop "Open Connect PoP" at=0,1 tone=blue
+  edge: pair pe "Peering edge" 7280R3 badge=FlexRoute,RPKI | dev dx "Direct Connect edge" 7280R3A badge=MACsec
+  spine: pair core "Core" 7800R3 badge=VOQ,AlgoMatch
+  leaf: pair ocal "OCA leaf" 7060X5 badge=LACP
+  svc: svc oca "Open Connect appliances" cdn x200 badge=LACP
+  pe == core "2x400G"
+  dx -- core "100G"
+  mesh spine -- leaf "eBGP 400G"
+  ocal == oca "LACP 2x100G"
+end
+site stu "Studio media fabric (optional)" at=1,1 tone=teal
+  spine: pair ssp "Studio spine" 7060X5
+  leaf: pair sl "Studio leaf" 7050X4
+  svc: svc ws "Edit / VFX" user x300 | svc nas "Media storage" storage
+  mesh spine -- leaf "eBGP EVPN"
+  sl == ws "25G"
+  sl == nas "2x100G"
+end
+site ops "Management & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + Git CI" service | svc tel "gNMI/OpenConfig collector" database | dev oob "OOB mgmt" 720XP x6
+end

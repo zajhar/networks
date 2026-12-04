@@ -1,0 +1,56 @@
+title "Video platform: 2 regional DCs + 2 edge PoPs" sub="10M uploads/day, 5M concurrent viewers; L3LS eBGP, EVPN-VXLAN, VRFs UPLOAD / APP / BULK / EGRESS"
+tiers ext:"Users & Internet" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+%% Internet zone on top; two PoPs (row 1) sit above their regional DC (row 2) so viewer egress links stay straight.
+%% R-series (deep buffer, VOQ) for PoP/DC edge, DCI, storage and origin leaves (incast, bulk, full tables); X-series for spines, app and GPU leaves (low latency, high radix).
+%% Sizing assumptions: ~115 uploads/s avg (10M/day), ~5M viewers x ~5Mbps = ~25Tbps egress, mostly served from PoP caches (>90% hit); GPU workers 500x 2x100G.
+%% Segmentation by VRF: UPLOAD, APP (latency-sensitive), BULK (transcode/storage replication), EGRESS. Flows: upload-to-publish and viewer playback.
+site pop1 "Edge PoP 1" at=0,1 tone=teal
+  pop: pair pr "PoP router" 7280R3 badge=FlexRoute,VOQ
+  leaf: pair cl "Cache leaf" 7060X5
+  svc: [cdn "CDN edge cache" tone=teal: svc ec "Edge cache nodes" cdn x200]
+  pr == cl "2x400G"
+  cl == ec "2x100G"
+end
+site pop2 "Edge PoP 2" at=1,1 like=pop1
+  pr == cl "2x400G"
+  cl == ec "2x100G"
+end
+site dc1 "Region DC1 (primary)" at=0,2 tone=blue
+  edge: pair be "Border / DCI" 7280R3A badge=MACsec,VOQ
+  spine: pair sp "Spine" 7060X5
+  leaf: pair al "App / metadata leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair sl "Storage leaf" 7280R3 | pair ol "Origin leaf" 7280R3
+  svc: [up "Upload + app (VRF UPLOAD/APP)" tone=red: svc ing "Upload ingress" service x40, svc q "Processing queues" queue, svc md "Metadata services" database] | [tc "Transcode (VRF BULK)" tone=purple: svc gw "GPU workers" gpu x500] | [obj "Object storage" tone=green: svc os "Object store" storage badge=PB] | [org "Origin (VRF EGRESS)" tone=amber: svc or "Origin cache" cdn x30]
+  be == sp "4x400G"
+  mesh spine -- leaf "eBGP 400G"
+  al == ing "2x100G"
+  gl == gw "2x100G"
+  sl == os "4x100G"
+  ol == or "4x100G"
+  ing -- q "bulk upload"
+  q -- gw "jobs"
+  gw -- os "segments"
+  os -- md "publish"
+  os -- or "hot content"
+end
+site dc2 "Region DC2 (secondary)" at=1,2 like=dc1
+end
+site ops "Management & telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps CI" service | svc tel "gNMI + sFlow/INT collector" database | dev oob "OOB mgmt" 720XP x8
+end
+site net "Users & Internet" at=0,0 span=2 kind=zone tone=slate
+  ext: svc cr "Creators (uploads)" user | svc isp "Transit / IXP" internet | svc vw "Viewers (5M concurrent)" user
+  cr -- isp "HTTPS/QUIC"
+  vw -- isp "HTTPS/QUIC"
+end
+net.isp -p- pop1.pr "2x100G transit"
+net.isp -p- pop2.pr "2x100G transit"
+pop1.pr -w- dc1.be "PoP-DC 4x100G"
+pop2.pr -w- dc2.be "PoP-DC 4x100G"
+dc1.be -w- dc2.be "DCI 4x400G"
+dc1.os >> dc2.os "Async replication"
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+ops.cvp .. pop1 "gNMI"
+ops.cvp .. pop2 "gNMI"
+flow upl "Upload to publish" tone=red: net.cr > net.isp > pop1.pr > dc1.be > dc1.sp > dc1.al > dc1.ing > dc1.q > dc1.gw > dc1.os > dc1.md
+flow play "Viewer playback" tone=purple: net.vw > net.isp > pop2.pr > pop2.cl > pop2.ec > pop2.cl > pop2.pr > dc2.be > dc2.sp > dc2.ol > dc2.or

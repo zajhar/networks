@@ -1,0 +1,40 @@
+title "2,048-GPU AI training cluster on Arista" sub="256 servers x 8 GPUs @400G; rail-optimized non-blocking RoCEv2 backend, separate frontend, storage and OOB networks"
+tiers ext:"Compute" spine:"Spine" leaf:"Leaf" svc:"Services / storage"
+%% Backend: 8 rails x 8 leaves (7060X5, 32 down/32 up per leaf, 1:1) = 64 leaves; 16 spines 7060X6 (64x800G split to 128x400G) non-blocking, shallow buffer low latency; RoCEv2 PFC+ECN/DCQCN, adaptive/packet-spray LB.
+%% Frontend: 7060X5 leaves + 7800R4 deep-buffer spine for scheduler/storage-access incast. Storage: 7800R4 spine + 7060X5/7280R3 leaves for parallel FS nodes. OOB: 720XP. CloudVision + gNMI telemetry in bottom band.
+%% Flows: GPU-to-GPU all-reduce (rail leaf > spine > rail leaf) and checkpoint-to-storage (frontend NIC > fe leaf > fe spine > storage spine > storage leaf > PFS).
+site cmp "GPU compute pod (256 servers, 2,048 GPUs)" at=0,0 span=3 kind=zone tone=slate
+  ext: svc gpu "GPU servers 8x H-class, 8x400G rail NIC" gpu x256 | svc fenic "Frontend NIC 2x200G" server x256 | svc sch "Slurm / K8s scheduler" service
+end
+site be "Backend fabric (scale-out, RoCEv2)" at=0,1 tone=blue
+  spine: dev sp "Backend spine" 7060X6 x16
+  leaf: dev rl "Rail leaf (8 rails x 8)" 7060X5 x64
+  mesh spine -- leaf "32x400G 1:1"
+end
+site fe "Frontend network" at=1,1 tone=green
+  spine: pair sp "Frontend spine" 7800R4
+  leaf: pair lf "Frontend leaf" 7060X5 x8
+  svc: svc mgr "Job scheduler / auth" service
+  mesh spine -- leaf "eBGP 400G"
+  lf -- mgr "10G"
+end
+site st "Storage network" at=2,1 tone=purple
+  spine: pair sp "Storage spine" 7800R4
+  leaf: pair lf "Storage leaf" 7280R3 x6
+  svc: svc pfs "Parallel FS nodes (Lustre/GPFS)" storage x48
+  mesh spine -- leaf "eBGP 400G"
+  lf == pfs "2x200G/node"
+end
+site ops "Management, OOB & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc tel "gNMI streaming telemetry" database | svc avd "AVD + GitOps" service | dev oob "OOB mgmt" 720XP x24
+end
+cmp.gpu -- be.rl "8 rails 400G"
+cmp.fenic -- fe.lf "2x200G"
+cmp.sch -- fe.mgr "control"
+fe.sp == st.sp "8x400G"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+ops.tel .. cmp "NIC counters"
+flow coll "GPU-to-GPU collective (all-reduce)" tone=red: cmp.gpu > be.rl > be.sp > be.rl > cmp.gpu
+flow ckpt "Checkpoint to storage" tone=purple: cmp.fenic > fe.lf > fe.sp > st.sp > st.lf > st.pfs

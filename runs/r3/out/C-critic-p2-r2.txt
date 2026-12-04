@@ -1,0 +1,83 @@
+%% PLAN: Internet zone on top (uploaders, viewers, ISPs, GSLB DNS); two edge PoPs in row 1 (pop2 cloned), two regional DCs in row 2 (dc2 cloned), ops band at the bottom.
+%% Sizing: 5M viewers x ~6 Mbps = ~30 Tbps egress, ~10 Tbps per PoP shown (PoPs are representative of N PoPs, remainder served from DC origin). Ingress: 10M uploads/day x ~100 MB = ~1 PB/day = ~90 Gbps average, ~1 Tbps at 10x peak.
+%% R-series (7280R3 / 7800R3): PoP and DC edge, DC spine and storage leaf for bulk video, replication bursts and incast. X-series (7050X4 / 7060X5): app and GPU leaves, PoP cache leaves for latency.
+%% Latency-sensitive app traffic stays in VRF APP on X-series leaves; bulk video, replication and streaming egress ride VRF BULK on deep-buffer gear; link labels carry the class.
+%% Flows: upload-to-publish in two legs (uploader -> ingress -> queue -> GPU, then GPU -> storage -> metadata -> origin), viewer playback hit, and cache-miss fill via the DC origin.
+%% justify-removal: dc1/dc2.orig -- pop.cdn "Cache fill" links bypassed sl/sp/be/pe/cl and hid the real path; fill now shown by the miss flow over the WAN links. lb--q kept; q--gpu and gpu--obj replaced by fabric links via gl and sl.
+title "Video platform: 2 regions + 2 edge PoPs" sub="10M uploads/day, 5M concurrent viewers; eBGP L3LS, EVPN-VXLAN, VRF APP / VRF BULK"
+tiers ext:"Internet" edge:"PoP / DC edge" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Internet & users" at=0,0 span=2 kind=zone tone=slate
+  ext: svc up "Uploaders" user | svc view "Viewers" user | svc isp "ISPs / transit" internet | svc dns "GSLB / anycast DNS" service
+  up -- isp "HTTPS"
+  view -- isp "HTTPS"
+end
+site pop1 "Edge PoP 1" at=0,1 tone=teal
+  edge: pair pe "PoP edge" 7280R3
+  leaf: pair cl "Cache leaf" 7060X5
+  svc:  [ec "Edge cache" tone=teal: svc cdn "CDN cache nodes" cdn x200]
+  pe == cl "8x400G"
+  cl == cdn "2x100G"
+end
+site pop2 "Edge PoP 2" at=1,1 like=pop1
+site dc1 "Region DC1" at=0,2 tone=blue
+  edge:  pair be "Border / DCI" 7280R3 badge=VOQ,FlexRoute
+  spine: pair sp "Spine" 7800R3
+  leaf:  pair al "App leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair sl "Storage leaf" 7280R3
+  svc:   [app "Ingress & metadata" tone=blue: svc lb "Upload LB / API" service, svc md "Metadata DB" database] | [proc "Processing" tone=purple: svc q "Job queues" queue, svc gpu "Transcode GPUs" gpu x500] | [store "Storage / origin" tone=amber: svc obj "Object storage" storage, svc orig "Origin delivery" cdn]
+  be == sp "APP+BULK 2x400G"
+  mesh spine -- leaf "eBGP 2x400G"
+  al == lb "APP 2x100G"
+  al == md "APP 2x25G"
+  lb -- q "Enqueue"
+  gl == q "APP 2x25G"
+  gl == gpu "BULK 2x400G"
+  sl == obj "BULK 4x100G"
+  sl == orig "BULK 2x400G"
+  obj -- md "Index"
+  md -- orig "Publish"
+end
+site dc2 "Region DC2" at=1,2 like=dc1
+site ops "Management & telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / LANZ" database | dev oob "OOB mgmt" 720XP x8
+end
+net.isp -p- pop1.pe "Stream egress"
+net.isp -p- pop2.pe "Stream egress"
+net.dns ~~ pop1 "Steering"
+net.dns ~~ pop2 "Steering"
+pop1.pe -w- dc1.be "WAN 4x400G"
+pop2.pe -w- dc2.be "WAN 4x400G"
+dc1.be -w- dc2.be "DCI EVPN 8x400G"
+dc1.obj >> dc2.obj "BULK async repl"
+dc1.md ~~ dc2.md "Multi-region sync"
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+ops.cvp .. pop1 "gNMI"
+ops.cvp .. pop2 "gNMI"
+ops.tel .. dc1 "LANZ"
+ops.tel .. dc2 "LANZ"
+flow upl "Upload ingest and transcode" tone=blue: net.up > net.isp > pop1.pe > dc1.be > dc1.sp > dc1.al > dc1.lb > dc1.q > dc1.gl > dc1.gpu
+flow pub "Store and publish" tone=purple: dc1.gpu > dc1.gl > dc1.sp > dc1.sl > dc1.obj > dc1.md > dc1.orig
+flow play "Viewer playback (cache hit)" tone=green: net.view > net.isp > pop2.pe > pop2.cl > pop2.cdn
+flow miss "Cache miss fill via origin" tone=amber: pop2.cdn > pop2.cl > pop2.pe > dc2.be > dc2.sp > dc2.sl > dc2.orig
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: PoP / DC edge | 7280R3 | 8 | 4 pairs; deep buffer absorbs 400G to 100G ISP speed mismatch, FlexRoute full tables
+  row: DC spine | 7800R3 | 4 | 2 pairs; VOQ for bulk video, replication and incast
+  row: App leaf | 7050X4 | 4 | 2 pairs; EVPN, latency-sensitive APP traffic
+  row: GPU / PoP cache leaf | 7060X5 | 8 | 4 pairs; 400G low latency, no incast (edge R-series buffers)
+  row: Storage leaf | 7280R3 | 4 | 2 pairs; incast absorption for object reads and replication
+  row: OOB | 720XP | 8 | management
+panel risks "Top 3 risks"
+  - "Upload burst saturates transcode queues and GPU leaf uplinks; rate limit at lb, ECN, dedicated queue class" @dc1.gpu
+  - "Storage replication competes with bulk origin reads on DCI; BULK QoS class, replication shaping, LANZ alerts" @dc1.obj
+  - "PoP peering edge failure shifts viewers to distant PoP; pair edge, DNS/anycast steering, BFD, graceful shutdown" @pop1.pe
+panel day2 "Day-2 operations"
+  - "CloudVision change control and hitless upgrades"
+  - "AVD + Git CI renders configs; gNMI streaming telemetry"
+  - "LANZ microburst alerts and per-queue drop dashboards"
+panel notes "Design notes"
+  - "Sizing: 5M x 6 Mbps = 30 Tbps egress, ~10 Tbps per PoP; PoPs represent N PoPs, rest from DC origin"
+  - "Ingress: 10M uploads/day x ~100 MB = ~90 Gbps average, ~1 Tbps at 10x peak"
+  - "VRF APP (latency) vs VRF BULK (video, replication, streaming egress) with separate QoS classes"
+  - "Failure containment: per-region fabrics, ECMP, BFD, max-prefix limits"
+  - "Regional recovery: DC1/DC2 active-active, async replication, metadata sync, GSLB/anycast DNS steering"
+  - "PoP1 serves the other half of viewers; cache miss fills via DC origin over WAN"

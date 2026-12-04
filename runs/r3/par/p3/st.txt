@@ -1,0 +1,7 @@
+site st "Storage fabric" at=2,1 tone=amber
+  spine: dev ss "Storage spine" 7800R4 x2 badge=Deep buffer,VOQ
+  leaf:  dev sl "Storage leaf" 7060X6 x8
+  svc:   svc fs "Parallel FS nodes" storage x64
+  mesh spine -- leaf "800G eBGP"
+  sl == fs "2x200G"
+end

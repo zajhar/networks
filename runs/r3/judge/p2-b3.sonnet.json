@@ -1,0 +1,5 @@
+{"P23A":{"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"Long cache-fill lines run around the outside of the regions, and the service-row labels collide."},
+"P23B":{"layout":7,"completeness":7,"correctness":6,"style":7,"overall":6,"problem":"The playback flow terminates at storage rather than at the edge cache, and the PoP-to-DC paths are oversimplified, with a single PoP edge."},
+"P23C":{"layout":5,"completeness":8,"correctness":6,"style":5,"overall":5,"problem":"The flows overlap and cross in the PoPs, the 4x400G backhaul labels are confusing, and there are crossing lines to the services."},
+"P23D":{"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"The text is tiny and the service connections are sparse, with some label collisions."},
+"P23E":{"layout":6,"completeness":6,"correctness":5,"style":6,"overall":5,"problem":"A single border and spine per region leaves no redundancy, and the CDN cache is attached directly to the PoP router."}}

@@ -1,0 +1,5 @@
+{"P32A": {"layout":5,"completeness":6,"correctness":4,"style":6,"overall":4,"problem":"GPU server node is labelled as a 7060X5 switch and spines are drawn below leaves, inverting the tier hierarchy."},
+"P32B": {"layout":5,"completeness":6,"correctness":4,"style":6,"overall":4,"problem":"Same mislabelled GPU server (7060X5) and inverted leaf-above-spine layout; checkpoint path terminates on PFS directly from the spine."},
+"P32C": {"layout":6,"completeness":8,"correctness":7,"style":7,"overall":6,"problem":"Spines are drawn below leaves in every fabric, inverting the hierarchy, and the scheduler control line loops awkwardly under the frontend."},
+"P32D": {"layout":6,"completeness":8,"correctness":7,"style":6,"overall":6,"problem":"Frontend uplinks cross the backend collective arrows with overlapping labels, and the title is clipped at the top edge."},
+"P32E": {"layout":6,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"Pod A/B split hides the eight rails behind two boxes, and frontend links cross the red collective arrows with colliding labels."}}

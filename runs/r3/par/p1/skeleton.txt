@@ -1,0 +1,57 @@
+%% PLAN: Split-plane. Row 0: Internet/IXP/ISP zone (col 0) above the Open Connect PoP; AWS control plane (col 1) above the Direct Connect edge site.
+%% PoP (col 0): R-series peering edge (full tables, FlexRoute, AlgoMatch, VOQ), X-series core/spine, R-series OCA leaf (LACP, speed mismatch, microbursts).
+%% Control-plane edge (col 1) is a separate site: Direct Connect lands only here, never on the data-plane PoP. Studio fabric (col 2) is X-series low latency.
+%% Ops band at the bottom: CloudVision, AVD GitOps, gNMI telemetry, OOB.
+%% Flows: one end-to-end flow from AWS control-plane request to OCA video stream into an ISP.
+title "Netflix on Arista: Open Connect PoP, peering, AWS control plane, studio" sub="Split-plane: eBGP L3LS underlay, EVPN-VXLAN studio, SR-MPLS core option, RPKI + graceful shutdown, hitless EOS upgrades"
+tiers ext:"External" edge:"Peering / DX edge" spine:"Core / spine" leaf:"Leaf" svc:"Endpoints"
+site net "Internet, IXPs & ISPs" at=0,0 kind=zone tone=slate
+@@SITE net
+@@BRIEF net: label "Internet, IXPs & ISPs", at=0,0, kind=zone, tone=slate, occupies tier ext only. Define exactly three svc: net.ixp "IXPs" (icon internet), net.transit "Transit providers" (internet), net.isp "ISP networks / viewers" (internet). No local links needed.
+site aws "AWS control plane" at=1,0 kind=plane tone=purple
+@@SITE aws
+@@BRIEF aws: label "AWS control plane", at=1,0, kind=plane, tone=purple, tier ext only. Define exactly two svc: aws.ctl "Control plane (API, steering)" (cloud) and aws.dx "Direct Connect" (cloud). Local link: aws.ctl -- aws.dx "private VIF".
+site pop "Open Connect PoP" at=0,1 tone=blue
+@@SITE pop
+@@BRIEF pop: label "Open Connect PoP", at=0,1, kind=site, tone=blue. Tiers edge, spine, leaf, svc. Define exactly: pair pop.pe "Peering edge" 7800R3 badge=FlexRoute,AlgoMatch,RPKI (edge); pair pop.core "Core / spine" 7060X5 (spine); pair pop.ol "OCA leaf" 7280R3 (leaf, deep buffer, LACP to OCAs); svc pop.oca "Open Connect appliances" icon cdn x400 (svc, one svc, NOT a group). Local links: pop.pe == pop.core "2x400G"; mesh spine -- leaf "eBGP 2x400G"; pop.ol == pop.oca "LACP 2x100G". Keep 4 devices-boxes-of-interest only (about 8 visible boxes).
+site cpe "Control-plane edge (DX)" at=1,1 tone=purple
+@@SITE cpe
+@@BRIEF cpe: label "Control-plane edge (DX)", at=1,1, kind=site, tone=purple. Tiers edge, leaf, svc. Define exactly: pair cpe.de "Direct Connect edge" 7280R3 badge=MACsec,VOQ (edge); pair cpe.cl "Control leaf" 7050X4 (leaf); svc cpe.steer "Steering / cache control" icon service (svc). Local links: cpe.de == cpe.cl "2x100G"; cpe.cl -- cpe.steer "25G". This site carries AWS control traffic only, no video.
+site stu "Studio media fabric" at=2,1 tone=teal
+@@SITE stu
+@@BRIEF stu: label "Studio media fabric", at=2,1, kind=site, tone=teal. Optional low-latency east-west fabric, X-series only. Tiers spine, leaf, svc. Define exactly: pair stu.sp "Studio spine" 7060X5 (spine); pair stu.lf "Studio leaf" 7050X4 (leaf); svc stu.ws "Editing / render x300" icon gpu x300 (svc); svc stu.nas "Media storage" icon storage (svc). Local links: mesh spine -- leaf "eBGP 100G"; stu.lf -- stu.ws "25G"; stu.lf -- stu.nas "100G". Put overlay: stu.sp ~~ stu.lf "EVPN-VXLAN".
+site ops "Management & telemetry" at=0,2 span=3 kind=band tone=amber
+@@SITE ops
+@@BRIEF ops: label "Management & telemetry", at=0,2, span=3, kind=band, tone=amber, tier svc only. Define exactly: svc ops.cvp "CloudVision" controller; svc ops.avd "AVD + GitOps" service; svc ops.tel "gNMI / OpenConfig telemetry" database; dev ops.oob "OOB mgmt" 720XP x40. No local links.
+net.ixp -p- pop.pe "IXP 100G"
+net.transit -p- pop.pe "Transit 100G"
+net.isp -p- pop.pe "ISP PNI"
+aws.dx -- cpe.de "Direct Connect"
+cpe.steer ~~ pop.oca "steering / fill"
+cpe.de -- stu.sp "L3 to AWS"
+ops.cvp .. pop "gNMI"
+ops.cvp .. cpe "gNMI"
+ops.cvp .. stu "gNMI"
+flow stream "AWS request to ISP stream" tone=red: aws.ctl > aws.dx > cpe.de > cpe.cl > cpe.steer > pop.oca > pop.ol > pop.core > pop.pe > net.isp
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Peering edge | 7800R3 | 4 | FlexRoute full tables, AlgoMatch ACLs, VOQ deep buffer
+  row: PoP core/spine | 7060X5 | 4 | 400G radix, low latency, ECMP/SR
+  row: OCA leaf | 7280R3 | 8 | LACP to OCAs, absorbs 400G to 100G/10G microbursts
+  row: DX edge | 7280R3 | 2 | AWS Direct Connect, MACsec
+  row: Control leaf | 7050X4 | 2 | feature-rich EVPN leaf
+  row: Studio spine | 7060X5 | 2 | non-blocking low latency
+  row: Studio leaf | 7050X4 | 4 | 25G workstations
+  row: OOB | 720XP | 40 | management
+panel risks "Top 3 risks"
+  - "Peering edge table churn or leaked routes hit ISP egress" @pop.pe
+  - "Direct Connect loss strands AWS control plane steering" @cpe.de
+  - "Microbursts on OCA LAGs cause video stalls" @pop.ol
+panel day2 "Day-2 operations"
+  - "CloudVision change control, hitless EOS upgrades (SSU), graceful shutdown before maintenance"
+  - "AVD + Git CI renders and validates configs per PoP"
+  - "gNMI/OpenConfig streaming telemetry: LANZ microburst and degraded-path alerts"
+panel notes "Design notes"
+  - "R-series (7800R3/7280R3): full Internet tables via FlexRoute, AlgoMatch, VOQ deep buffer for speed-mismatch egress"
+  - "X-series (7060X5/7050X4): core and studio where shallow buffer and low latency win"
+  - "eBGP L3LS underlay; SR-MPLS in core option; EVPN-VXLAN in studio; RPKI origin validation on peers"
+  - "AWS control plane isolated via Direct Connect on a separate edge, no shared devices with video plane"

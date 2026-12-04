@@ -1,0 +1,69 @@
+%% PLAN: AWS control plane (plane) top-left, Internet/IXP/ISP zone top-right; Open Connect PoP A and B (B is a like= clone) in row 1 with the studio fabric beside them; ops band last.
+%% Peering edge 7280R3 (FlexRoute full tables, VOQ deep buffer for egress microbursts and 400G-to-100G speed mismatch); core 7800R3 (VOQ, AlgoMatch ACLs for peer/prefix policy).
+%% OCA leaves 7050X4 (shallow buffer is fine: 100G LACP to each OCA, no fan-in); studio spine 7060X5 + 7050X4 leaves + 7130 for timing-sensitive ingest.
+%% Direct Connect terminates on a dedicated 7280R3A edge so the AWS control plane never shares a VRF or box with the video egress path.
+%% Flows: AWS steering request reaches an OCA via Direct Connect; the video stream leaves the OCA through the peering edge to the ISP.
+title "Netflix-style Open Connect PoP on Arista" sub="Split plane: video egress via IXP/PNI, AWS control plane via Direct Connect, optional studio EVPN fabric"
+tiers ext:"Peers / AWS" peer:"Peering edge" core:"Core / spine" leaf:"Leaf" svc:"Servers & workloads"
+site aws "AWS control plane" at=0,0 kind=plane tone=purple
+  ext: svc api "Steering / playback APIs" cloud | svc cat "Catalog + fill control" service
+  api -- cat "internal"
+end
+site net "IXPs, transit, ISPs" at=1,0 span=2 kind=zone tone=slate
+  ext: svc ix "IXP fabrics" internet | svc tr "Transit providers" internet | svc isp "ISP eyeball networks" user x300
+end
+site pa "OCA PoP A" at=0,1 tone=blue
+  peer: pair pe "Peering router" 7280R3 badge=FlexRoute,VOQ | dev dx "Direct Connect edge" 7280R3A badge=Isolated
+  core: pair cr "PoP core" 7800R3 badge=VOQ,AlgoMatch
+  leaf: dev ol "OCA leaf" 7050X4 x8
+  svc: svc oca "Open Connect appliances" cdn x160 badge=LACP
+  pe == cr "4x400G"
+  dx == cr "2x100G"
+  mesh core -- leaf "eBGP 400G"
+  ol == oca "2x100G LACP"
+end
+site pb "OCA PoP B" at=1,1 like=pa
+site st "Studio fabric (optional)" at=2,1 tone=teal
+  core: pair ss "Studio spine" 7060X5
+  leaf: dev sl "Studio leaf" 7050X4 x4 | dev tl "Timing / ingest" 7130
+  svc: svc ws "Edit / grade stations" user x120 | svc ms "Media storage" storage badge=2PB
+  mesh core -- leaf "EVPN 100G"
+  sl == ws "2x25G"
+  sl == ms "4x100G"
+end
+site ops "CloudVision, automation, telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / OpenConfig" database | dev oob "OOB mgmt" 720XP x8
+end
+net.ix -p- pa.pe "4x100G IXP"
+net.tr -p- pa.pe "2x400G transit"
+net.isp -p- pa.pe "PNI 4x100G"
+net.ix -p- pb.pe "4x100G IXP"
+net.isp -p- pb.pe "PNI 4x100G"
+aws.api -- pa.dx "Direct Connect"
+aws.cat -- pb.dx "Direct Connect"
+pa.cr -w- pb.cr "SR backbone"
+ops.cvp .. pa "gNMI"
+ops.cvp .. pb "gNMI"
+ops.cvp .. st "gNMI"
+flow ctl "AWS request to OCA" tone=purple: aws.api > pa.dx > pa.cr > pa.ol > pa.oca
+flow vid "OCA video to ISP" tone=red: pa.oca > pa.ol > pa.cr > pa.pe > net.isp
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Peering edge | 7280R3 | 4 | FlexRoute full tables, VOQ buffer
+  row: Core / spine | 7800R3 | 4 | 400G radix, AlgoMatch ACLs
+  row: Direct Connect edge | 7280R3A | 2 | Isolated AWS plane
+  row: OCA leaf | 7050X4 | 16 | 100G LACP to OCAs
+  row: Studio spine | 7060X5 | 2 | low latency radix
+  row: Studio leaf / timing | 7050X4 / 7130 | 4 / 1 | EVPN, ultra-low latency
+  row: OOB | 720XP | 8 | management
+panel risks "Top 3 risks"
+  - "Egress microbursts and 400G-to-100G mismatch drop video; mitigated by VOQ buffers at the edge" @pa.pe
+  - "Direct Connect loss strands steering; dual DX edges, OCAs keep serving cached content" @pa.dx
+  - "Cache-fill storms after releases saturate transit; staged fill windows and PNI preference" @pa.oca
+panel day2 "Day-2 operations"
+  - "AVD renders EOS configs from Git; CI validates before CloudVision change control"
+  - "gNMI/OpenConfig streams queue depth and drops to catch microbursts and degraded paths"
+  - "Hitless EOS upgrades via ISSU on core, MLAG maintenance mode on leaves"
+panel notes "Design notes"
+  - "eBGP L3LS underlay in each PoP; EVPN-VXLAN only in the studio fabric, SR-MPLS between PoPs"
+  - "RPKI ROV on peering routers; BGP graceful shutdown before maintenance"
+  - "AWS control plane is a separate VRF and device pair from video egress"

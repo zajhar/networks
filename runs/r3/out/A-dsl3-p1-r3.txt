@@ -1,0 +1,67 @@
+%% PLAN: Split-plane layout. Internet/IXP/ISP zone on top (row 0); Open Connect PoP below it (row 1, col 0); AWS control plane as a separate plane beside it (col 1) so the Direct Connect link is short and horizontal.
+%% Peering edge, DX router, core and OCA leaf are R-series: full Internet tables (FlexRoute), VOQ deep buffers for egress microbursts and 400G-to-100G speed mismatch toward OCAs and ISPs.
+%% Studio east-west fabric is optional and sits under the PoP core (row 2): X-series 7060X5 spine / 7050X4 leaf, shallow buffer and low latency for media workloads.
+%% Management band at the bottom: CloudVision, AVD GitOps, gNMI/OpenConfig telemetry, OOB. AWS stays strictly control-plane only (Direct Connect), no video bytes.
+%% Flows: control (AWS steering request to the OCA) and stream (OCA to the subscriber through the ISP), drawn separately because they share the core.
+title "Netflix on Arista: Open Connect PoP, peering edge, AWS control plane, studio" sub="Split-plane: video egress via OCAs/peering, control via Direct Connect; eBGP L3LS underlay, EVPN-VXLAN in studio, SR optional in core"
+tiers ext:"Internet" edge:"Peering edge / DX" spine:"Core / spine" leaf:"OCA / studio leaf" svc:"OCAs / services"
+site net "Internet, IXPs & ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc ixp "IXPs (route servers)" cloud | svc isp "Eyeball ISPs (PNI)" internet x1000 | svc tr "Transit providers" internet | svc sub "Subscribers" user
+  isp -- sub "last mile"
+end
+site pop "Open Connect PoP" at=0,1 tone=blue
+  edge:  pair pe "Peering edge" 7280R3 badge=FlexRoute,RPKI | dev dxr "Direct Connect router" 7280R3
+  spine: pair core "Core / spine" 7800R3
+  leaf:  pair oleaf "OCA leaf" 7280R3
+  svc:   [ocas "Open Connect appliances" tone=red: svc oca "OCA fleet" storage x500]
+  pe == core "4x400G"
+  dxr -- core "100G"
+  mesh spine -- leaf "eBGP 400G"
+  oleaf == ocas "LACP 2x100G"
+end
+site aws "AWS control plane" at=1,1 kind=plane tone=amber
+  edge: svc ctl "Steering / playback APIs" cloud | svc cat "Catalog & fill origin" database
+  ctl -- cat "VPC"
+end
+site studio "Studio media production (optional)" at=0,2 tone=purple
+  spine: pair ssp "Studio spine" 7060X5
+  leaf:  pair sl "Studio leaf" 7050X4
+  svc:   svc ws "Edit / VFX workstations" user x300 | svc nas "Media storage" storage
+  mesh spine -- leaf "eBGP + EVPN"
+  sl == ws "25G"
+  sl == nas "2x100G"
+end
+site ops "CloudVision, automation & telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / OpenConfig telemetry" database | dev oob "OOB mgmt" 720XP x10
+end
+net.isp -p- pop.pe "PNI 100G"
+net.ixp -p- pop.pe "IXP eBGP"
+net.tr -p- pop.pe "Transit eBGP"
+aws.ctl -- pop.dxr "Direct Connect"
+pop.core -w- studio.ssp "Backbone EVPN"
+ops.cvp .. pop "gNMI"
+ops.cvp .. studio "gNMI"
+ops.cvp .. aws "API"
+flow ctl "Control: AWS request to OCA" tone=amber: aws.ctl > pop.dxr > pop.core > pop.oleaf > pop.oca
+flow stream "Stream: OCA to subscriber" tone=red: pop.oca > pop.oleaf > pop.core > pop.pe > net.isp > net.sub
+panel bom "Hardware BoM" table: Tier | Model | Qty | Why
+  row: Peering edge | 7280R3 | 4 | FlexRoute full tables, VOQ, 400G PNIs
+  row: Core / spine | 7800R3 | 2 | deep buffer, modular 400G, graceful growth
+  row: DX router | 7280R3 | 2 | clean split from video plane
+  row: OCA leaf | 7280R3 | 8 | microburst + speed mismatch to OCAs
+  row: Studio spine | 7060X5 | 2 | low latency, 400G radix
+  row: Studio leaf | 7050X4 | 4 | 25G workstations, EVPN-VXLAN
+  row: OOB | 720XP | 10 | management network
+panel risks "Top 3 risks"
+  - "Peering edge failure or route leak removes egress capacity; mitigated by RPKI, graceful shutdown, ECMP across pairs" @pop.pe
+  - "AWS control-plane dependency; Direct Connect loss mitigated by dual DX and OCAs serving cached steering state" @aws.ctl
+  - "OCA egress microbursts overrun leaf buffers; VOQ deep buffers plus LACP LAGs and LANZ" @pop.oleaf
+panel day2 "Day-2 operations"
+  - "CloudVision change control with hitless (SSU/ISSU) EOS upgrades, one pair member at a time"
+  - "AVD + Git CI renders and validates configs before rollout"
+  - "gNMI/OpenConfig streaming plus LANZ catches microbursts and degraded paths in real time"
+panel notes "Design notes"
+  - "R-series: FlexRoute for full tables, AlgoMatch ACLs, VOQ for egress microbursts and speed mismatch"
+  - "X-series: studio east-west only, shallow buffer and low latency are enough"
+  - "eBGP L3LS underlay; EVPN-VXLAN in studio; Segment Routing optional on the core"
+  - "RPKI origin validation and graceful shutdown for clean peering maintenance"

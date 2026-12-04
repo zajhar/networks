@@ -1,0 +1,18 @@
+site dc1 "Region 1 DC" at=0,2 tone=blue
+  edge:  pair be "Border / DCI" 7280R3 badge=MACsec,VOQ
+  spine: pair sp "Spine" 7060X5
+  leaf:  pair al "App leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair sl "Storage leaf" 7280R3 | pair dl "Metadata + origin leaf" 7280R3
+  svc:   [ing "Upload ingress" tone=blue: svc gw "Upload gateway" service x40, svc q "Processing queues" queue] | [tc "Transcoding" tone=purple: svc gpu "GPU workers" gpu x500] | [obj "Object storage" tone=amber: svc os "Object store" storage] | [md "Metadata" tone=green: svc meta "Metadata DB" database] | [org "Origin delivery" tone=red: svc origin "Origin servers" server x100]
+  be == sp "2x400G"
+  mesh spine -- leaf "eBGP 2x400G"
+  al == gw "2x25G"
+  al == q "2x25G"
+  gw -- q "enqueue"
+  q -- gpu "jobs"
+  gl == gpu "4x400G RDMA/bulk"
+  gpu -- os "renditions"
+  sl == os "4x100G"
+  os -- meta "publish"
+  dl == meta "2x25G"
+  dl == origin "4x100G"
+end

@@ -1,0 +1,7 @@
+site fe "Frontend fabric" at=1,1 tone=blue
+  spine: pair sp "Frontend spine" 7060X5
+  leaf:  dev fl "Frontend leaf" 7050X4 x16
+  svc:   svc login "Login / data loaders" service
+  mesh spine -- leaf "eBGP 100G"
+  fl -- login "25G"
+end

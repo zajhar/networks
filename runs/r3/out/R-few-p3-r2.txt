@@ -1,0 +1,61 @@
+%% PLAN: Row 0 has the backend scale-out plane (left) and the frontend network (right); GPU pods in row 1 under both; storage network in row 2; OOB band last.
+%% Sizing: 2,048 GPUs = 2,048 x 400G backend ports. 7060X6 (Tomahawk5) as rail leaves with 400G breakout and as spines, non-blocking 1:1; shallow buffers are fine because collectives are synchronised and ECN-managed.
+%% 7060X5 for the frontend (jobs, logins, data loaders) and as compute-side storage leaves; 7800R4 as the storage spine and 7280R3 as target-side leaves, since checkpoint writes cause deep incast.
+%% Two pods keep the collective path readable: pod A to pod B crosses leaf, spine, leaf. Failure domain is a rail, not the cluster.
+%% Flows: collective across pods on the backend; checkpoint from a pod through the storage network to the parallel filesystem.
+title "AI cluster: 2,048 GPUs, 4 isolated networks" sub="RoCEv2 backend with PFC/ECN/DCQCN, EVPN-free L3 frontend, deep-buffer storage fabric, dedicated OOB"
+tiers spine:"Spine" leaf:"Leaf" node:"Compute" ss:"Storage spine" sleaf:"Storage leaf" stor:"Storage" svc:"Management"
+site bk "Backend scale-out fabric" at=0,0 kind=plane tone=purple
+  spine: dev sp "Backend spine" 7060X6 x16
+  leaf: dev l1 "Rail leaves, pod A" 7060X6 x16 badge=PFC,ECN | dev l2 "Rail leaves, pod B" 7060X6 x16 badge=PFC,ECN
+  mesh spine -- leaf "800G"
+end
+site ft "Frontend network" at=1,0 tone=blue
+  spine: pair fsp "Frontend spine" 7060X5
+  leaf: pair flf "Frontend leaf" 7050X4 x4 | svc sch "Scheduler, login, loaders" server x8
+  fsp == flf "4x400G"
+  flf == sch "2x25G"
+end
+site pods "GPU servers" at=0,1 span=2 tone=green
+  node: svc a "Pod A: 128 x 8-GPU servers" gpu x128 | svc b "Pod B: 128 x 8-GPU servers" gpu x128
+end
+site stn "Storage network" at=0,2 span=2 tone=teal
+  ss: dev ssp "Storage spine" 7800R4 x2 badge=VOQ,800G
+  sleaf: dev cs "Server-side leaf" 7060X5 x6 | dev ts "Target-side leaf" 7280R3 x4 badge=VOQ,deep buffer
+  stor: svc fs "Parallel FS nodes" storage x24 badge=8PB | svc md "Metadata servers" database x4
+  mesh ss -- sleaf "400G / 800G"
+  ts == fs "4x100G"
+  ts == md "2x100G"
+end
+site oob "OOB and telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cv "CloudVision" controller | svc tel "gNMI telemetry" database | dev sw "OOB switches" 720XP x24 | svc bmc "BMC / IPMI" service
+end
+bk.l1 -- pods.a "8 rails x 400G"
+bk.l2 -- pods.b "8 rails x 400G"
+ft.flf -- pods.a "2x200G"
+ft.flf -- pods.b "2x200G"
+pods.a == stn.cs "2x200G"
+pods.b == stn.cs "2x200G"
+oob.cv .. bk "gNMI"
+oob.cv .. ft "gNMI"
+oob.cv .. stn "gNMI"
+flow gg "GPU-to-GPU collective" tone=red: pods.a > bk.l1 > bk.sp > bk.l2 > pods.b
+flow cp "Checkpoint write" tone=purple: pods.b > stn.cs > stn.ssp > stn.ts > stn.fs
+panel bom "Hardware BoM" table: Role | Model | Qty | Why
+  row: Backend spine | 7060X6 | 16 | 64x800G, low latency
+  row: Rail leaf | 7060X6 | 32 | 1:1, 400G breakout
+  row: Frontend | 7060X5 / 7050X4 | 2 / 8 | Jobs, loaders, login
+  row: Storage spine | 7800R4 | 2 | VOQ deep buffer
+  row: Storage leaf | 7060X5 / 7280R3 | 6 / 4 | Radix / incast buffer
+  row: OOB | 720XP | 24 | Management and BMC
+panel risks "Top 3 risks"
+  - "PFC pause storms spread across the backend; watchdogs, DCQCN tuned ECN-first, isolated queue" @bk.l1
+  - "Elephant-flow hash collisions create hot spines; packet spraying/DLB and utilisation telemetry" @bk.sp
+  - "Checkpoint incast overruns storage leaves; deep-buffer R-series and staggered writes" @stn.ts
+panel day2 "Day-2 operations"
+  - "CloudVision gNMI streams ECN marks, PFC pauses, drops and optic errors per port"
+  - "Flapping or degraded links raise alerts and are drained before the next job"
+panel notes "Design notes"
+  - "RoCEv2: lossless class with PFC as backstop, ECN/DCQCN as primary control"
+  - "Failure domains: rail-per-leaf-group, per-pod leaves, separate switches per network"
+  - "Counts represent 256 servers; each box stands for its xN group"

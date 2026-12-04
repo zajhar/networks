@@ -1,0 +1,1111 @@
+{
+ "per": {
+  "PAR-p3-r1": {
+   "sonnet": {
+    "layout": 4,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 6,
+    "overall": 5,
+    "problem": "Flow arrows route around and through boxes with heavy overlap, and a single rail leaf node with the backend fabric not shown as a proper rail-optimized non-blocking Clos is confusing."
+   },
+   "opus": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7,
+    "problem": "Long orthogonal flow lines from the GPU server boxes cut across the backend and frontend zones, which makes the collective and checkpoint paths hard to trace, and the GPU server labels are truncated."
+   }
+  },
+  "ENG-p2-r1": {
+   "opus": {
+    "layout": 5,
+    "completeness": 6,
+    "correctness": 5,
+    "style": 5,
+    "overall": 5,
+    "problem": "Each PoP has a single edge router, there is a large empty top third, and the text is tiny, so it does not read as a redundant production design."
+   },
+   "sonnet": {
+    "layout": 7,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "Single-spine regions with no redundancy, a lone border per DC, and a viewer path that bypasses the DC."
+   }
+  },
+  "R-few-p2-r1": {
+   "opus": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "One representative spine per region and a QUIC playback wire that snakes across the canvas; the R- vs X-series reasoning is thin."
+   },
+   "sonnet": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 6,
+    "style": 7,
+    "overall": 7,
+    "problem": "Single spine per region and the playback flow detours through the DC border, with small text."
+   }
+  },
+  "A-dsl3-p2-r1": {
+   "opus": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 7,
+    "style": 6,
+    "overall": 7,
+    "problem": "The services and storage rows have long wrap-around flow lines and the side panels are very small; the sizing and R/X evaluation are minimal."
+   },
+   "sonnet": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5,
+    "problem": "The object storage placement and long storage links are awkward, with crossing lines and the bus rail."
+   }
+  },
+  "PARbroken-p2-r1": {
+   "opus": {
+    "layout": 4,
+    "completeness": 2,
+    "correctness": 4,
+    "style": 3,
+    "overall": 2,
+    "problem": "Broken render: Edge PoP B and Region 2 are empty slivers, the flow cards are blank and no flow arrows are drawn."
+   },
+   "sonnet": {
+    "layout": 3,
+    "completeness": 3,
+    "correctness": 5,
+    "style": 3,
+    "overall": 3,
+    "problem": "Region 2 and Edge PoP B are collapsed into empty stubs, the flow cards are empty, and there are no flow arrows."
+   }
+  },
+  "A-dsl-p2-r2": {
+   "opus": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 6,
+    "overall": 6,
+    "problem": "Single non-redundant PoP edge router, and PoPs are split by role (upload-only vs playback-only), which is architecturally odd."
+   },
+   "sonnet": {
+    "layout": 5,
+    "completeness": 6,
+    "correctness": 5,
+    "style": 5,
+    "overall": 5,
+    "problem": "Spine-to-leaf mesh lines tangle, and the viewer and upload flows are thin, with PoP B and the CDN poorly connected."
+   }
+  },
+  "T-ops-p1-r2": {
+   "opus": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "OCA leaf on shallow-buffer 7060X5 contradicts the speed-mismatch rationale, and the single 10-step flow is cramped with a garbled label at the subscriber hop."
+   },
+   "sonnet": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "Core uses 7800R3 yet peering edge sits at same pop level with crossing links, and the top 10-step flow overlaps the ISP label; the 7060X5 leaf design is not clearly justified."
+   }
+  },
+  "A-dsl3-p1-r3": {
+   "opus": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 6,
+    "overall": 6,
+    "problem": "Huge empty AWS control-plane box and a tall vertical stack waste space while the studio fabric hangs off a long dashed backbone link."
+   },
+   "sonnet": {
+    "layout": 5,
+    "completeness": 6,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5,
+    "problem": "The AWS control plane box is huge and mostly empty and the flow is split into two short cards with no stream-to-ISP path, wasting space and leaving the diagram unbalanced."
+   }
+  },
+  "C-critic-p1-r2": {
+   "opus": {
+    "layout": 5,
+    "completeness": 8,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5,
+    "problem": "Three overlapping flow paths loop across the top through a mostly empty AWS box, making the DX path tangled and hard to follow."
+   },
+   "sonnet": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5,
+    "problem": "The Direct Connect edge sits in the same PoP as peering, with label collisions (Open Connect appliances title overlapped, tiny ISP link badge) and a long dense flow routing through the core twice."
+   }
+  },
+  "T-ops-p1-r1": {
+   "opus": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7,
+    "problem": "The control flow wraps around the AWS box via an awkward external loop, and the last-mile label is truncated."
+   },
+   "sonnet": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "Studio edge with deep-buffer 7280R3 is an odd addition and the studio fabric is detached on the left, though the 10-step flow and BoM are complete and clear."
+   }
+  },
+  "PARbroken-p1-r1": {
+   "opus": {
+    "layout": 6,
+    "completeness": 4,
+    "correctness": 6,
+    "style": 6,
+    "overall": 4,
+    "problem": "External peers and AWS are never connected to the fabrics and the traffic-flow card is empty, so the requested end-to-end path is missing."
+   },
+   "sonnet": {
+    "layout": 5,
+    "completeness": 3,
+    "correctness": 5,
+    "style": 5,
+    "overall": 4,
+    "problem": "The end-to-end flow card is empty and no flow is drawn on the diagram, and the full-mesh bus notation is confusing with large blank areas."
+   }
+  },
+  "AM-p2-r1": {
+   "sonnet": {
+    "layout": 4,
+    "completeness": 6,
+    "correctness": 6,
+    "style": 5,
+    "overall": 4,
+    "problem": "Long dashed edges cut across regions, text is tiny, large wasted space, and the flows overlap the sparse area-map layout."
+   },
+   "opus": {
+    "layout": 4,
+    "completeness": 5,
+    "correctness": 5,
+    "style": 3,
+    "overall": 4,
+    "problem": "Huge empty canvas with tiny content, legend bloated with duplicated per-link entries, and overlapping flow labels in the service row."
+   }
+  },
+  "C-critic-p2-r2": {
+   "sonnet": {
+    "layout": 7,
+    "completeness": 9,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7,
+    "problem": "The service-to-leaf wiring and the bus rail are cluttered, and the flows overlap near the leaf and service tier."
+   },
+   "opus": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7,
+    "problem": "Very dense: the DC service rows have tangled flow arrows and small text that's hard to follow."
+   }
+  },
+  "AM-p2-r2": {
+   "sonnet": {
+    "layout": 4,
+    "completeness": 6,
+    "correctness": 6,
+    "style": 5,
+    "overall": 4,
+    "problem": "Long dashed edges cross the whole diagram, services are in a flat row with a text collision, and the legend is bloated."
+   },
+   "opus": {
+    "layout": 5,
+    "completeness": 5,
+    "correctness": 5,
+    "style": 5,
+    "overall": 5,
+    "problem": "Shallow single-spine fabrics and a thin BoM; the R- vs X-series reasoning is reduced to a one-line note and the legend is padded with link entries."
+   }
+  },
+  "A-dsl3-p2-r3": {
+   "sonnet": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "The edge PoPs are not integrated with the flows, and leaf-to-service links and labels are cramped."
+   },
+   "opus": {
+    "layout": 6,
+    "completeness": 6,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5,
+    "problem": "Tiny text on a mostly empty canvas, and the side panels are too small to read, especially the R- vs X-series reasoning."
+   }
+  },
+  "C-critic-p2-r1": {
+   "sonnet": {
+    "layout": 5,
+    "completeness": 8,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5,
+    "problem": "The many overlapping flow lines and long backbone detours are hard to follow, and the storage tier is awkward."
+   },
+   "opus": {
+    "layout": 5,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 6,
+    "overall": 6,
+    "problem": "Flow arrows and crossings in the DC1 leaf/service area are cluttered, which hurts readability despite rich content."
+   }
+  },
+  "R-few-p2-r2": {
+   "sonnet": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7,
+    "problem": "The flows are clear, but the services are sparse, and a few labels overlap near the service row."
+   },
+   "opus": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "One spine per region without visible redundancy, and long playback/peering wires cross the canvas into the wrong PoP."
+   }
+  },
+  "T-ops-p3-r1": {
+   "sonnet": {
+    "layout": 7,
+    "completeness": 9,
+    "correctness": 7,
+    "style": 8,
+    "overall": 7.5,
+    "problem": "Backend shown as one spine/one leaf with thick red flow lines overlapping; storage and frontend spines use 7800R4 while backend uses X-series (fine) but layout is slightly cluttered."
+   },
+   "opus": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7,
+    "problem": "Backend collapsed to a single leaf/spine pair so rail-optimization is only asserted in text, and the scheduler control line cuts straight through the frontend fabric."
+   }
+  },
+  "A-dsl3-p3-r1": {
+   "sonnet": {
+    "layout": 4,
+    "completeness": 6,
+    "correctness": 6,
+    "style": 5,
+    "overall": 4,
+    "problem": "Huge orange checkpoint loop wraps around the whole canvas, GPU servers placed mid-diagram and title clipped."
+   },
+   "opus": {
+    "layout": 4,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 5,
+    "overall": 5,
+    "problem": "Storage fabric is stranded far below with a long orange detour route, and only 2x 7800R4 backend spines for 32 leaves with 64x400G uplinks is not credibly non-blocking."
+   }
+  },
+  "PARbroken-p3-r1": {
+   "sonnet": {
+    "layout": 5,
+    "completeness": 4,
+    "correctness": 6,
+    "style": 6,
+    "overall": 4,
+    "problem": "Flow cards are empty and no flow is drawn, so collective and checkpoint paths are not shown."
+   },
+   "opus": {
+    "layout": 5,
+    "completeness": 3,
+    "correctness": 5,
+    "style": 6,
+    "overall": 3,
+    "problem": "GPU servers are not connected to any fabric and both flow cards are empty, so neither required path is shown."
+   }
+  },
+  "A-dsl-p3-r2": {
+   "sonnet": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "Frontend 7800R4 spines are overkill and the frontend flow line crosses labels and the MLAG link."
+   },
+   "opus": {
+    "layout": 6,
+    "completeness": 6,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "GPU-to-GPU collective path stops at the spine (never returns to a GPU) and flow-1 arrow routing into the frontend spine area is confusing."
+   }
+  },
+  "ENG-p3-r2": {
+   "sonnet": {
+    "layout": 7,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 7,
+    "overall": 6.5,
+    "problem": "Same design as D but cleaner; frontend and storage flow paths reasonable though 7800R4 in frontend is weakly justified."
+   },
+   "opus": {
+    "layout": 7,
+    "completeness": 6,
+    "correctness": 6,
+    "style": 7,
+    "overall": 6,
+    "problem": "Collective path is truncated at the backend spine and the frontend is a single 7050X4 leaf tier with 2x100G, underselling the requested design."
+   }
+  },
+  "AM-p3-r2": {
+   "sonnet": {
+    "layout": 2,
+    "completeness": 6,
+    "correctness": 5,
+    "style": 4,
+    "overall": 3,
+    "problem": "Server-to-rail links form a tangled bundle of crossing lines through the rail leaves, with truncated labels and clipped edges."
+   },
+   "opus": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 7,
+    "style": 6,
+    "overall": 6,
+    "problem": "Eight rail leaves are shown but the server-to-rail bundles form a tangled horizontal bus with overlapping flow arrows that is hard to read."
+   }
+  },
+  "R-few-p1-r2": {
+   "sonnet": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 5,
+    "overall": 5,
+    "problem": "Duplicated two-PoP layout with shallow-buffer 7050X4 OCA leaves and tangled DX/PNI lines crossing label boxes makes the diagram cluttered and less technically convincing."
+   },
+   "opus": {
+    "layout": 5,
+    "completeness": 8,
+    "correctness": 5,
+    "style": 6,
+    "overall": 5,
+    "problem": "OCA leaf on shallow-buffer 7050X4 contradicts its own microburst risk, and long Direct Connect and PNI lines cut across both PoPs."
+   }
+  },
+  "ENG-p1-r2": {
+   "sonnet": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 6,
+    "style": 7,
+    "overall": 7,
+    "problem": "Placing an X-series control-plane edge with VRFs is somewhat contrived, but the layout is clean with clear dual flows, BoM and risks."
+   },
+   "opus": {
+    "layout": 8,
+    "completeness": 8,
+    "correctness": 8,
+    "style": 7,
+    "overall": 7,
+    "problem": "Risk card lists the three risks without saying how the design mitigates them."
+   }
+  },
+  "AM-p1-r2": {
+   "sonnet": {
+    "layout": 3,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 4,
+    "overall": 4,
+    "problem": "Area-map layout has long tangled orange and dotted lines, an overlapped AWS title, a large empty Day-2 box and the legend stranded at the bottom."
+   },
+   "opus": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 6,
+    "overall": 5,
+    "problem": "A single 10G DX router is a self-admitted SPOF, and the Day-2 area is mostly empty while flow arrows collide around the OCA pod."
+   }
+  },
+  "A-dsl3-p1-r2": {
+   "sonnet": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 6,
+    "overall": 5,
+    "problem": "Shallow-buffer 7060X5 used as PoP core for the video egress path undercuts the deep-buffer justification, and the AWS box is a large empty column."
+   },
+   "opus": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 5,
+    "problem": "The AWS box is mostly empty, the single AWS DX edge is a SPOF, and the Direct Connect loop wraps awkwardly over the PoP."
+   }
+  },
+  "A-dsl-p1-r2": {
+   "sonnet": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "Same structure as the cleaner variant but flow paths bend awkwardly (OCA leaf legs cross the spine mesh) and the X-series control edge is questionable."
+   },
+   "opus": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 6,
+    "problem": "Flow arrows between the OCA leafs and the cache run diagonally off the drawn LACP links, and the risks have no mitigations."
+   }
+  },
+  "PAR-p2-r1": {
+   "sonnet": {
+    "layout": 4,
+    "completeness": 6,
+    "correctness": 5,
+    "style": 4,
+    "overall": 4,
+    "problem": "Diagram is extremely wide with tiny unreadable text, the region 2 DC is mostly unannotated, and flow lines run as long overlapping bus routes."
+   },
+   "opus": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 5,
+    "overall": 6,
+    "problem": "Covers every requested element, but the very wide canvas with lots of empty space shrinks node labels and side panels (BoM, flows, risks) to near-unreadable size."
+   }
+  },
+  "ENG-p3-r1": {
+   "opus": {
+    "layout": 5,
+    "completeness": 6,
+    "correctness": 4,
+    "style": 6,
+    "overall": 4,
+    "problem": "GPU server node is labelled as a 7060X5 switch and spines are drawn below leaves, inverting the tier hierarchy."
+   },
+   "sonnet": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 6,
+    "overall": 5.5,
+    "problem": "GPU server drawn as a 7060X5 switch icon and a long flow line crosses the Storage network label."
+   }
+  },
+  "A-dsl-p3-r1": {
+   "opus": {
+    "layout": 5,
+    "completeness": 6,
+    "correctness": 4,
+    "style": 6,
+    "overall": 4,
+    "problem": "Same mislabelled GPU server (7060X5) and inverted leaf-above-spine layout; checkpoint path terminates on PFS directly from the spine."
+   },
+   "sonnet": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 6,
+    "overall": 5.5,
+    "problem": "Same flawed GPU-server-as-switch node and a through-line cutting across the storage group."
+   }
+  },
+  "T-ops-p3-r2": {
+   "opus": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 6,
+    "problem": "Spines are drawn below leaves in every fabric, inverting the hierarchy, and the scheduler control line loops awkwardly under the frontend."
+   },
+   "sonnet": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7,
+    "problem": "Flow line crosses the Storage network label and control line runs through frontend box edge."
+   }
+  },
+  "R-few-p3-r2": {
+   "opus": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 6,
+    "overall": 6,
+    "problem": "Frontend uplinks cross the backend collective arrows with overlapping labels, and the title is clipped at the top edge."
+   },
+   "sonnet": {
+    "layout": 4,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5,
+    "problem": "Pod-to-leaf lines cross over the frontend and storage links, and the title and OOB box are clipped at the canvas edge."
+   }
+  },
+  "R-few-p3-r1": {
+   "opus": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7,
+    "problem": "Pod A/B split hides the eight rails behind two boxes, and frontend links cross the red collective arrows with colliding labels."
+   },
+   "sonnet": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5.5,
+    "problem": "A long 2x200G line wraps around the GPU group and the layout is clipped at the top."
+   }
+  },
+  "A-dsl3-p2-r2": {
+   "opus": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 7,
+    "style": 6,
+    "overall": 7,
+    "problem": "The DC1 service row has wrap-around flow lines and a long cache-fill wire running down the right edge; the R- vs X-series evaluation is only implicit."
+   },
+   "sonnet": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7,
+    "problem": "Long cache-fill lines run around the outside of the regions, and the service-row labels collide."
+   }
+  },
+  "ENG-p2-r2": {
+   "opus": {
+    "layout": 7,
+    "completeness": 6,
+    "correctness": 5,
+    "style": 6,
+    "overall": 6,
+    "problem": "Single non-redundant PoP edge router, with PoPs split into upload-only and playback-only, which is not how a global video edge works."
+   },
+   "sonnet": {
+    "layout": 7,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 7,
+    "overall": 6,
+    "problem": "The playback flow terminates at storage rather than at the edge cache, and the PoP-to-DC paths are oversimplified, with a single PoP edge."
+   }
+  },
+  "T-ops-p2-r1": {
+   "opus": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 6,
+    "overall": 7,
+    "problem": "Flow arrows crowd the PoP 2 and DC2 leaf areas, and the very small side-panel text hurts readability."
+   },
+   "sonnet": {
+    "layout": 5,
+    "completeness": 8,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5,
+    "problem": "The flows overlap and cross in the PoPs, the 4x400G backhaul labels are confusing, and there are crossing lines to the services."
+   }
+  },
+  "T-ops-p2-r2": {
+   "opus": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 7,
+    "style": 6,
+    "overall": 6,
+    "problem": "The playback flow is overloaded (10 steps mixing hit and miss), and the dense PoP 2 cabling plus tiny panel text reduce clarity."
+   },
+   "sonnet": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7,
+    "problem": "The text is tiny and the service connections are sparse, with some label collisions."
+   }
+  },
+  "A-dsl-p2-r1": {
+   "opus": {
+    "layout": 5,
+    "completeness": 6,
+    "correctness": 5,
+    "style": 5,
+    "overall": 5,
+    "problem": "Each PoP has a single edge router and the canvas has a large empty top area with tiny text, so it lacks visible redundancy and polish."
+   },
+   "sonnet": {
+    "layout": 6,
+    "completeness": 6,
+    "correctness": 5,
+    "style": 6,
+    "overall": 5,
+    "problem": "A single border and spine per region leaves no redundancy, and the CDN cache is attached directly to the PoP router."
+   }
+  },
+  "PAR-p1-r1": {
+   "sonnet": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 6,
+    "style": 7,
+    "overall": 6,
+    "problem": "Studio fabric is wired oddly to the backbone core, and 7060X5 pop spines contradict the deep-buffer egress path, while thin text and many crossing lines reduce readability."
+   },
+   "opus": {
+    "layout": 7,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "No 7800R3 backbone/core tier: the PoP core is shallow-buffer 7060X5, steering-to-OCA fill is drawn as a direct cross-zone link, and the DX edge oddly uplinks to the studio spine, while small text and large empty margins weaken readability."
+   }
+  },
+  "A-dsl3-p3-r3": {
+   "opus": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "Long detoured server-to-storage and frontend links snake across groups, the OOB band is clipped at the bottom, and the frontend has no spine tier."
+   },
+   "sonnet": {
+    "layout": 4,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 5,
+    "overall": 4.5,
+    "problem": "Flow arrows cross each other in the middle and the GPU compute box sits below the fabrics."
+   }
+  },
+  "C-critic-p3-r1": {
+   "opus": {
+    "layout": 4,
+    "completeness": 6,
+    "correctness": 4,
+    "style": 5,
+    "overall": 4,
+    "problem": "Backend spine floats with no link to the rail leaf, so the collective path skips it, and the odd 'Peer GPU servers x255' node plus crossed X-shaped arrows confuse the picture."
+   },
+   "sonnet": {
+    "layout": 4,
+    "completeness": 6,
+    "correctness": 5,
+    "style": 5,
+    "overall": 4.5,
+    "problem": "Eight rail-leaf nodes are connected by a tangle of long lines crossing the GPU servers box."
+   }
+  },
+  "AM-p3-r1": {
+   "opus": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 8,
+    "style": 6,
+    "overall": 7,
+    "problem": "Eight rail-leaf groups are explicit and correct, but the server-to-rail links form a dense bus of overlapping lines and storage labels collide ('4( BGP')."
+   },
+   "sonnet": {
+    "layout": 3,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 4,
+    "overall": 4.5,
+    "problem": "Many long routed lines run around group boundaries and cross each other, making the flows hard to follow."
+   }
+  },
+  "C-critic-p3-r2": {
+   "opus": {
+    "layout": 3,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 4,
+    "overall": 5,
+    "problem": "Spaghetti routing of server links and dotted OOB/gNMI lines across all groups, with tiny text, makes it unreadable at a glance despite solid content."
+   },
+   "sonnet": {
+    "layout": 4,
+    "completeness": 7,
+    "correctness": 7,
+    "style": 5,
+    "overall": 5,
+    "problem": "Long flow lines cross over group labels and frontend, though storage fabric is readable."
+   }
+  },
+  "A-dsl3-p3-r2": {
+   "opus": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 6,
+    "problem": "Collective path runs from 'rails 0-3' leaves to 'rails 4-7' leaves, implying cross-rail traffic and muddling the rail-optimized design, and the server-to-fabric links loop around the groups."
+   },
+   "sonnet": {
+    "layout": 4,
+    "completeness": 6,
+    "correctness": 5,
+    "style": 5,
+    "overall": 4.5,
+    "problem": "Flow 1 and 2 paths cross at one point and GPU servers are drawn below the fabrics with a wide cross-over."
+   }
+  },
+  "C-critic-p1-r1": {
+   "sonnet": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5,
+    "problem": "Very long grey and dotted links from the DX edge to the studio and management plane cross large empty areas, and the studio's reach to the control plane is unclear."
+   },
+   "opus": {
+    "layout": 5,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 6,
+    "overall": 6,
+    "problem": "A mostly empty control-plane-edge box and the studio fabric stacked far below leave long cloud-burst lines and a lot of wasted canvas, with very small text."
+   }
+  },
+  "R-few-p1-r1": {
+   "sonnet": {
+    "layout": 4,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 5,
+    "overall": 5,
+    "problem": "Control-plane and peering links run horizontally across the top of both PoPs, overlapping labels, and the single shallow 7050X4 OCA leaf per PoP is not redundant."
+   },
+   "opus": {
+    "layout": 4,
+    "completeness": 7,
+    "correctness": 4,
+    "style": 5,
+    "overall": 4,
+    "problem": "Each PoP has a single shallow-buffer 7050X4 OCA leaf and a single DX edge, which creates SPOFs, and the external peering links cross both PoPs in a horizontal tangle."
+   }
+  },
+  "AM-p1-r1": {
+   "sonnet": {
+    "layout": 3,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 4,
+    "overall": 4,
+    "problem": "Area-map layout has tangled crossing core-to-edge lines, a lone mislocated OCA node, overlapping flow arrows and sparse unbalanced regions."
+   },
+   "opus": {
+    "layout": 4,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 5,
+    "overall": 4,
+    "problem": "A single DX router is a self-admitted SPOF, the OCA pod and Day-2 areas are mostly empty, and crossing edge-to-core meshes clutter the middle."
+   }
+  },
+  "A-dsl3-p1-r1": {
+   "sonnet": {
+    "layout": 5,
+    "completeness": 6,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5,
+    "problem": "Long unexplained 'studio sync' lines from DX edges plunge through empty space, and the risks and Day-2 cards are too terse to justify silicon choices."
+   },
+   "opus": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 5,
+    "problem": "The control-plane-edge box is empty apart from two DX edges that inexplicably run long 'studio sync' links into the studio fabric, and the risk card gives no mitigations."
+   }
+  }
+ },
+ "rows": [
+  [
+   "T-ops",
+   6.458333333333333,
+   [
+    6.25,
+    6.25,
+    6.875
+   ],
+   [
+    6.333333333333333,
+    7.916666666666667,
+    6.666666666666667,
+    6.5
+   ],
+   6
+  ],
+  [
+   "N-oracle",
+   5.916666666666667,
+   [
+    5.5,
+    7,
+    5.25
+   ],
+   [
+    5.666666666666667,
+    7.0,
+    6.333333333333333,
+    5.833333333333333
+   ],
+   3
+  ],
+  [
+   "ENG",
+   5.9,
+   [
+    7,
+    5.75,
+    5.5
+   ],
+   [
+    6.6,
+    6.8,
+    5.7,
+    6.4
+   ],
+   5
+  ],
+  [
+   "R-few",
+   5.708333333333333,
+   [
+    4.75,
+    6.5,
+    5.875
+   ],
+   [
+    5.5,
+    7.416666666666667,
+    5.833333333333333,
+    5.833333333333333
+   ],
+   6
+  ],
+  [
+   "PAR",
+   5.666666666666667,
+   [
+    6,
+    5,
+    6
+   ],
+   [
+    5.5,
+    7.333333333333333,
+    6,
+    5.833333333333333
+   ],
+   3
+  ],
+  [
+   "A-dsl",
+   5.45,
+   [
+    6,
+    5.25,
+    5.375
+   ],
+   [
+    5.9,
+    6.7,
+    5.4,
+    5.9
+   ],
+   5
+  ],
+  [
+   "A-dsl3",
+   5.444444444444445,
+   [
+    5.166666666666667,
+    6.166666666666667,
+    5.0
+   ],
+   [
+    5.277777777777778,
+    6.833333333333333,
+    6.055555555555555,
+    5.611111111111111
+   ],
+   9
+  ],
+  [
+   "C-critic",
+   5.375,
+   [
+    5.25,
+    6.25,
+    4.625
+   ],
+   [
+    4.833333333333333,
+    7.5,
+    6.25,
+    5.416666666666667
+   ],
+   6
+  ],
+  [
+   "N-select",
+   5.25,
+   [
+    5,
+    5.5,
+    5.25
+   ],
+   [
+    5.166666666666667,
+    6.666666666666667,
+    6,
+    5.5
+   ],
+   3
+  ],
+  [
+   "AM",
+   4.541666666666667,
+   [
+    4.25,
+    4.25,
+    5.125
+   ],
+   [
+    4.0,
+    6.583333333333333,
+    5.833333333333333,
+    4.75
+   ],
+   6
+  ],
+  [
+   "PARbroken",
+   3.3333333333333335,
+   [
+    4,
+    2.5,
+    3.5
+   ],
+   [
+    4.666666666666667,
+    3.1666666666666665,
+    5.166666666666667,
+    4.833333333333333
+   ],
+   3
+  ]
+ ],
+ "r2cal": {
+  "A-yaml": [
+   5.566666666666667,
+   6
+  ],
+  "B-noexample": [
+   4.4,
+   6
+  ],
+  "C-patch": [
+   5.691666666666667,
+   6
+  ],
+  "A-mermaid": [
+   4.733333333333333,
+   6
+  ],
+  "B-noplan": [
+   4.65,
+   6
+  ],
+  "C-vision": [
+   5.816666666666667,
+   6
+  ],
+  "C-2stage": [
+   5.066666666666667,
+   6
+  ],
+  "C-agent": [
+   5.233333333333333,
+   6
+  ],
+  "A-dsl": [
+   5.45,
+   5
+  ],
+  "A-json": [
+   5.566666666666667,
+   6
+  ],
+  "B-lean": [
+   4.15,
+   6
+  ]
+ },
+ "offset": -0.35
+}

@@ -254,8 +254,8 @@ function status(text: string, c: Comp) {
   if (c.warns.length) say(`warnings (${c.warns.length}):\n  ` + c.warns.slice(0, 8).join('\n  ') + (c.warns.length > 8 ? `\n  ... ${c.warns.length - 8} more` : ''));
   const cov = m.coverage!; const items = coverageItems(PROMPT);
   const miss = new Set(cov.missing);
-  say(`coverage ${cov.matched}/${cov.total} | hit: ${items.filter(i => !miss.has(i.id)).map(i => i.id).join(', ') || '-'}`);
-  if (miss.size) say(`  MISSING: ${items.filter(i => miss.has(i.id)).map(i => `${i.id} (${i.label})`).join('; ')}`);
+  if (!process.env.NOCOV) say(`coverage ${cov.matched}/${cov.total} | hit: ${items.filter(i => !miss.has(i.id)).map(i => i.id).join(', ') || '-'}`);
+  if (miss.size && !process.env.NOCOV) say(`  MISSING: ${items.filter(i => miss.has(i.id)).map(i => `${i.id} (${i.label})`).join('; ')}`);
   return { score2: m.score2, hardErrors: m.hardErrors, crossingsReal: m.crossingsReal, coverage: { matched: cov.matched, total: cov.total, missing: cov.missing }, devices: k.devices, sites: ir.sites.length, links: ir.links.length, meshes: ir.meshes.length, flows: ir.flows.length, panels: ir.panels.length, errors: c.errors.length };
 }
 

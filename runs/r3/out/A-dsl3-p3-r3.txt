@@ -1,0 +1,61 @@
+%% PLAN: Backend rail-optimized scale-out fabric on top (row 0), GPU servers in the middle (row 1, col 0) with the frontend network beside them (col 1), storage network below (row 2), OOB/CloudVision band at the bottom.
+%% Sizing: 2,048 GPUs x 400G = 2,048 rail ports. 7060X6 (64x800G = 128x400G) as rail leaf: 64 down + 64 up at 400G, non-blocking, 32 leaves (4 per rail x 8 rails).
+%% Backend spine 7800R4 x4: 32 leaves x 32x800G = 1,024 800G ports; VOQ credit scheduling and deep buffer keep the lossless fabric stable and cut spine count. Rail leaves stay shallow-buffer X-series (PFC/ECN handle bursts).
+%% Storage network: 7800R4 spine absorbs checkpoint incast (many GPUs into few storage nodes); 7060X5 leaves. Frontend: 7060X5 leaves, modest bandwidth. OOB: 720XP.
+%% Flows: collective (GPU A > rail leaf > spine > rail leaf > GPU B) and checkpoint (GPU > storage leaf > spine > storage-node leaf > PFS).
+title "2,048-GPU AI training cluster on Arista" sub="256 servers x 8 GPUs x 400G; separate backend, frontend, storage and OOB networks; RoCEv2 with PFC/ECN/DCQCN"
+tiers spine:"Spine" leaf:"Leaf" host:"GPU servers / frontend" svc:"Services"
+site be "Backend fabric (RoCEv2, rail-optimized)" at=0,0 tone=purple
+  spine: dev bsp "Backend spine" 7800R4 x4 badge=VOQ,lossless
+  leaf:  dev rla "Rail leaves A" 7060X6 x16 | dev rlb "Rail leaves B" 7060X6 x16
+  mesh spine -- leaf "800G ECMP/DLB"
+end
+site gpu "GPU compute (256 servers)" at=0,1 tone=green
+  host: svc gsa "GPU servers A (128 x 8 GPU)" gpu x128 | svc gsb "GPU servers B (128 x 8 GPU)" gpu x128
+end
+site fe "Frontend network" at=1,1 tone=teal
+  host: dev fl "Frontend leaf" 7060X5 x8
+  svc:  svc sch "Slurm / K8s scheduler" service | svc gw "Dataset / home gateways" storage
+  fl -- sch "2x100G"
+  fl -- gw "2x100G"
+end
+site st "Storage network" at=0,2 tone=amber
+  spine: dev ssp "Storage spine" 7800R4 x2 badge=VOQ,deep buffer
+  leaf:  dev scl "Compute-side leaf" 7060X5 x8 | dev snl "Storage-node leaf" 7060X5 x4
+  svc:   svc pfs "Parallel FS nodes" storage x64
+  mesh spine -- leaf "eBGP 400G"
+  snl == pfs "2x200G"
+end
+site ops "CloudVision, telemetry & OOB" at=0,3 span=2 kind=band tone=slate
+  svc: svc cvp "CloudVision" controller | svc tel "gNMI + LANZ telemetry" database | svc avd "AVD + GitOps" service | dev oob "OOB mgmt" 720XP x10
+end
+be.rla -- gpu.gsa "400G per rail"
+be.rlb -- gpu.gsb "400G per rail"
+gpu.gsa -- fe.fl "2x100G"
+gpu.gsa -- st.scl "2x200G"
+gpu.gsb -- st.scl "2x200G"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+flow coll "GPU-to-GPU collective" tone=purple: gpu.gsa > be.rla > be.bsp > be.rlb > gpu.gsb
+flow ckpt "Checkpoint to storage" tone=amber: gpu.gsa > st.scl > st.ssp > st.snl > st.pfs
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: Backend rail leaf | 7060X6 | 32 | 64x800G, 64 down + 64 up at 400G, non-blocking
+  row: Backend spine | 7800R4 | 4 | 1,024x800G, VOQ, deep buffer
+  row: Frontend leaf | 7060X5 | 8 | 2x100G per server, low cost
+  row: Storage spine | 7800R4 | 2 | checkpoint incast absorption
+  row: Storage compute-side leaf | 7060X5 | 8 | 2x200G per server
+  row: Storage-node leaf | 7060X5 | 4 | 64 PFS nodes at 2x200G
+  row: OOB | 720XP | 10 | BMC, console, device mgmt
+panel risks "Top 3 risks"
+  - "PFC storm or deadlock halts a rail; mitigated by PFC watchdog, ECN-first tuning, per-rail isolation" @be.rla
+  - "Elephant-flow hash collisions on uplinks; mitigated by DLB / flowlet and RoCE spraying" @be.bsp
+  - "Checkpoint incast overruns storage-node leaves; VOQ deep-buffer spine and staggered writes" @st.pfs
+panel day2 "Day-2 operations"
+  - "CloudVision streams gNMI counters, LANZ queue depth and PFC pause events"
+  - "Flap and congestion detection per link; alerts on ECN mark rate and pause duration"
+  - "AVD + Git CI for config; hitless upgrades one rail group at a time"
+panel notes "Design notes"
+  - "RoCEv2: PFC on one lossless priority, ECN marking with DCQCN on NICs, shallow ECN thresholds on X-series"
+  - "Load balancing: rail-aligned topology, dynamic load balancing / flowlet for elephant flows"
+  - "Failure domains: per-rail leaf groups, 4 spine chassis so one loss costs 25% of bandwidth"

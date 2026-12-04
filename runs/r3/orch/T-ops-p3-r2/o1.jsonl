@@ -1,0 +1,10 @@
+{"op":"title","text":"2,048-GPU AI training cluster on Arista","sub":"256 servers x 8 GPUs x 400G | rail-optimized non-blocking backend, separate frontend, storage and OOB | RoCEv2"}
+{"op":"tiers","tiers":{"gpu":"GPU compute","leaf":"Leaf","spine":"Spine","svc":"Services / storage"}}
+{"op":"plan","text":"Backend: 8 rails x 8 leaves (7060X5, 32 down/32 up 400G) = 64 leaves; 16 spines 7060X6 (64x800G = 128x400G), 1:1 non-blocking, shallow buffer low latency for synchronous collectives."}
+{"op":"plan","text":"Storage fabric uses 7800R4 deep-buffer spines to absorb checkpoint incast; frontend 7060X5; OOB 720XP; CloudVision band at bottom."}
+{"op":"plan","text":"Flows: collective (GPU > rail leaf > spine > rail leaf > GPU) and checkpoint (GPU server > storage leaf > storage spine > PFS) kept separate."}
+{"op":"add_site","id":"cmp","label":"GPU compute pod: 256 servers x 8 GPUs","at":"0,0","span":3,"kind":"zone","tone":"purple","rows":["gpu: dev srv \"GPU server (8x400G rails)\" 7060X5 x256 badge=8 GPUs","gpu: svc sch \"Slurm / K8s scheduler\" service"]}
+{"op":"add_site","id":"be","label":"Backend scale-out fabric (RoCEv2)","at":"0,1","tone":"purple"}
+{"op":"add_site","id":"fe","label":"Frontend network","at":"1,1","tone":"blue"}
+{"op":"add_site","id":"st","label":"Storage network","at":"2,1","tone":"teal"}
+{"op":"add_site","id":"ops","label":"Management, OOB and telemetry","at":"0,2","span":3,"kind":"band","tone":"amber"}

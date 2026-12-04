@@ -1,0 +1,7 @@
+site cpe "Control-plane edge (DX)" at=1,1 tone=purple
+  edge: pair de "Direct Connect edge" 7280R3 badge=MACsec,VOQ
+  leaf: pair cl "Control leaf" 7050X4
+  svc:  svc steer "Steering / cache control" service
+  de == cl "2x100G"
+  cl -- steer "25G"
+end

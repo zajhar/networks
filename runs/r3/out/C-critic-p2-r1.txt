@@ -1,0 +1,84 @@
+%% PLAN: Users/ISP zone on top; two edge PoPs (like=) in row 1, two regional DCs (like=) in row 2 directly beneath, ops band last.
+%% PoPs: R-series border (7280R3, deep buffer for streaming egress microbursts), X-series 7050X4 cache leaf; DCs: 7280R3 border/DCI, 7060X5 spine and GPU leaf (latency), 7280R3 origin+storage leaf (incast).
+%% Sizing assumption: 5M viewers x ~5 Mbps = ~25 Tbps egress spread over N PoPs (~1 Tbps each); 10M uploads/day = ~115/s, bulk ingest well under 1 Tbps.
+%% Planes: VRF APP (latency-sensitive), VRF BULK (transcode), VRF STORE (storage, origin); replication DC-to-DC over DCI, backup backbone for regional recovery.
+%% Flows: upload in two legs (up1 ingest, up2 transcode and publish), viewer playback, and cache fill from the PoP's own region.
+title "Video platform: 2 regions + 2 edge PoPs" sub="Arista L3LS, eBGP underlay, EVPN-VXLAN, VRFs APP / BULK / STORE; sizing: ~25 Tbps playback egress over N PoPs"
+tiers ext:"Users" edge:"Edge / DCI" spine:"Spine" leaf:"Leaf" app:"Services" store:"Storage"
+site net "Users & ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc up "Uploaders 10M/day" user | svc isp "ISPs / Internet" internet | svc view "Viewers 5M concurrent" user
+  up -- isp "Upload"
+  view -- isp "Playback"
+end
+site pop1 "Edge PoP 1 (of N)" at=0,1 tone=teal
+  edge: pair pe "PoP border" 7280R3
+  leaf: pair cl "Cache leaf" 7050X4
+  app:  svc cache "Edge cache" cdn x200
+  pe == cl "stream 2x400G"
+  cl == cache "stream 2x100G"
+end
+site pop2 "Edge PoP 2 (of N)" at=1,1 like=pop1
+site dc1 "Region DC1" at=0,2 tone=blue
+  edge:  pair be "Border / DCI" 7280R3
+  spine: pair sp "Spine" 7060X5
+  leaf:  pair al "App leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair osl "Origin + storage leaf" 7280R3
+  app:   [ing "VRF APP: upload + queues" tone=blue: svc in "Upload ingest" service x40, svc q "Job queues" queue] | [tc "VRF BULK: transcode" tone=purple: svc gpu "GPU workers" gpu x500] | [md "VRF APP: metadata" tone=teal: svc db "Metadata DB" database x20] | [og "VRF STORE: origin" tone=green: svc org "Origin cache" cdn x60]
+  store: svc obj "Object storage" storage x200
+  be == sp "2x400G"
+  mesh spine -- leaf "eBGP 2x400G"
+  al == in "app 2x100G"
+  al == q "app 2x100G"
+  al == db "app 2x100G"
+  gl == gpu "bulk 2x400G"
+  osl == org "origin 4x100G"
+  osl == obj "bulk 4x100G"
+  in -- q "enqueue"
+  obj -- org "origin read"
+end
+site dc2 "Region DC2" at=1,2 like=dc1
+site ops "Management & telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / sFlow" database | dev oob "OOB mgmt" 720XP x8
+end
+net.isp -p- pop1.pe "100G peering"
+net.isp -p- pop2.pe "100G peering"
+pop1.pe -w- dc1.be "Backbone 2x400G"
+pop2.pe -w- dc2.be "Backbone 2x400G"
+pop1.pe -w- dc2.be "Backup backbone"
+pop2.pe -w- dc1.be "Backup backbone"
+dc1.be -w- dc2.be "DCI repl+EVPN"
+dc1.obj >> dc2.obj "Async repl (DCI)"
+dc1.db >> dc2.db "Meta repl"
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+ops.cvp .. pop1 "gNMI"
+ops.cvp .. pop2 "gNMI"
+ops.tel .. dc1 "sFlow"
+ops.tel .. pop1 "sFlow"
+flow up1 "Upload ingest" tone=purple: net.up > net.isp > pop1.pe > dc1.be > dc1.sp > dc1.al > dc1.in > dc1.q
+flow up2 "Transcode and publish" tone=blue: dc1.q > dc1.al > dc1.sp > dc1.gl > dc1.gpu > dc1.gl > dc1.sp > dc1.osl > dc1.obj > dc1.osl > dc1.sp > dc1.al > dc1.db
+flow play "Viewer playback" tone=green: net.view > net.isp > pop2.pe > pop2.cl > pop2.cache
+flow fill "Cache fill from origin" tone=amber: pop2.cache > pop2.cl > pop2.pe > dc2.be > dc2.sp > dc2.osl > dc2.org
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: PoP / DC border | 7280R3 | 8 | 32x400G, deep buffer, FlexRoute; ~1 Tbps per PoP, DCI 4x400G
+  row: Spine | 7060X5 | 4 | 32x400G, ECMP to 3 leaf pairs, low latency
+  row: App / PoP cache leaf | 7050X4 | 8 | EVPN leaf, 100G hosts
+  row: GPU leaf | 7060X5 | 4 | 400G transcode fabric
+  row: Origin + storage leaf | 7280R3 | 4 | incast absorption, VOQ
+  row: OOB | 720XP | 8 | management
+panel risks "Top 3 risks"
+  - "Playback egress microbursts at PoP border -> VOQ deep buffer + ECN" @pop1.pe
+  - "Bulk replication starves app traffic on DCI -> scavenger QoS + DCI shaping" @dc1.obj
+  - "Transcode GPU incast onto object storage -> per-rack GPU leaf buffers + VOQ storage leaf" @dc1.osl
+panel day2 "Day-2 operations"
+  - "CloudVision change control, hitless upgrades"
+  - "AVD + Git CI renders configs per region"
+  - "gNMI streaming plus sFlow collectors for microburst and congestion visibility"
+panel notes "Design notes"
+  - "R-series: border, origin, storage; X-series: spine, app, GPU leaves"
+  - "Sizing: ~25 Tbps playback egress over N PoPs (~1 Tbps each); 7280R3 border suffices per PoP share, 7800R3 only if a PoP exceeds ~3 Tbps"
+  - "DCI 4x400G carries ~115 uploads/s of bulk plus replication; shaped so app traffic keeps priority"
+  - "Segmentation: VRF APP (ingest, queues, metadata), VRF BULK (transcode), VRF STORE (origin, object storage)"
+  - "Failure containment: per-DC VRFs and EVPN fault domains"
+  - "Regional recovery: PoP re-homing over backup backbone, replicated metadata and objects, target RPO minutes, RTO under 15 min"
+  - "Raw uploads land in object storage via osl before transcode reads them"
+  - "QoS: app and metadata in strict-priority class, bulk and replication in scavenger"

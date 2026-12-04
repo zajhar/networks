@@ -1,0 +1,73 @@
+%% PLAN: Internet zone on top (creators and viewers around a shared ISP node); two edge PoPs in row 1, two mirrored regional DCs in row 2 directly below their PoPs so links are short and straight; ops band at the bottom.
+%% Assumptions: 5M viewers x ~5 Mbps = ~25 Tbps peak egress, served mainly at PoPs/CDN; 10M uploads/day x ~100 MB = ~1 PB/day = ~100 Gbps average, ~300 Gbps peak ingest.
+%% R-series for border/DCI, storage/origin leaves (incast, replication, deep buffer) and PoP edge routers (full tables, VOQ); X-series for spines, GPU/transcode and app leaves, cache leaves (low latency, high radix).
+%% Latency-sensitive app traffic (ingress, queues, metadata) is on its own leaf and VRF; bulk video, storage replication and streaming egress ride the R-series storage/origin leaf and border.
+%% Flows: upload-to-publish (creator > PoP A > DC1 > queue > GPU > storage > metadata) and playback (viewer > ISP > PoP B > edge cache).
+title "Video platform: 2 regions + 2 edge PoPs" sub="10M uploads/day, 5M concurrent viewers; eBGP L3LS, EVPN-VXLAN VRFs APP / MEDIA, async cross-region replication"
+tiers ext:"Internet" edge:"PoP / DC edge" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Creators, viewers & ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc cr "Creators (10M uploads/day)" user | svc isp "ISPs & transit" internet | svc vw "Viewers (5M concurrent)" user
+  cr -- isp "upload"
+  vw -- isp "playback"
+end
+site pop1 "Edge PoP A" at=0,1 tone=teal
+  edge: pair pe "PoP edge router" 7280R3 badge=FlexRoute,VOQ
+  leaf: pair el "Cache leaf" 7050X4
+  svc:  [cdn "Edge delivery" tone=pink: svc cache "Edge cache servers" cdn x200]
+  pe == el "2x100G"
+  el == cdn "25G"
+end
+site pop2 "Edge PoP B" at=1,1 like=pop1
+site dc1 "Region 1 DC" at=0,2 tone=blue
+  edge:  pair be "Border / DCI" 7280R3A badge=MACsec,VOQ
+  spine: pair sp "Spine" 7060X5
+  leaf:  pair al "App leaf" 7050X4 | pair gl "GPU / transcode leaf" 7060X5 | pair sl "Storage / origin leaf" 7280R3
+  svc:   [app "Latency-sensitive app" tone=blue: svc ing "Upload ingress" service x40, svc q "Processing queues" queue, svc meta "Metadata services" database] | [tc "Transcoding" tone=purple: svc gw "GPU workers" gpu x500] | [stg "Object storage" tone=amber: svc obj "Object store" storage x30] | [od "Origin delivery" tone=green: svc orig "Origin cache" cdn x40]
+  be == sp "2x400G"
+  mesh spine -- leaf "eBGP 400G"
+  al == app "2x25G"
+  gl == tc "2x100G"
+  sl == stg "4x100G"
+  sl == od "4x100G"
+  ing -- q "enqueue"
+  q -- gw "jobs"
+  gw -- obj "renditions"
+  obj -- meta "publish"
+  obj -- orig "origin fill"
+end
+site dc2 "Region 2 DC" at=1,2 like=dc1
+site ops "CloudVision, automation & telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI + LANZ collector" database | dev oob "OOB mgmt" 720XP x8
+end
+net.isp -p- pop1.pe "transit + PNI"
+net.isp -p- pop2.pe "transit + PNI"
+pop1.pe -w- dc1.be "backbone 2x400G"
+pop2.pe -w- dc2.be "backbone 2x400G"
+dc1.be -w- dc2.be "DCI EVPN 4x400G"
+dc1.obj >> dc2.obj "async replication"
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+ops.cvp .. pop1 "gNMI"
+ops.cvp .. pop2 "gNMI"
+flow upload "Upload to publish" tone=purple: net.cr > net.isp > pop1.pe > dc1.be > dc1.sp > dc1.al > dc1.ing > dc1.q > dc1.gw > dc1.obj > dc1.meta
+flow play "Viewer playback" tone=pink: net.vw > net.isp > pop2.pe > pop2.el > pop2.cache
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: PoP edge router | 7280R3 | 4 | full tables, VOQ for egress bursts
+  row: Border / DCI | 7280R3A | 4 | MACsec DCI, deep buffer
+  row: Spine | 7060X5 | 4 | 400G radix, low latency
+  row: App / cache leaf | 7050X4 | 8 | 25G hosts, EVPN leaf
+  row: GPU / transcode leaf | 7060X5 | 4 | 400G GPU hosts, low latency
+  row: Storage / origin leaf | 7280R3 | 4 | incast and bulk replication
+  row: OOB | 720XP | 8 | management
+panel risks "Top 3 risks"
+  - "Storage leaf incast during transcode write bursts and replication" @dc1.sl
+  - "Upload ingress concentrated in one region; loss shifts load to DC2" @dc1.ing
+  - "Edge PoP router failure shifts viewers to the other PoP" @pop2.pe
+panel day2 "Day-2 operations"
+  - "CloudVision change control, hitless upgrades one pair member at a time"
+  - "AVD + Git CI renders and validates configs"
+  - "gNMI streaming telemetry and LANZ for congestion visibility"
+panel notes "Design notes"
+  - "Traffic classes: app (low latency, VRF APP), bulk video and replication (VRF MEDIA), streaming egress via PoP/CDN"
+  - "Failure containment: per-region fault domains, MLAG pairs, ECMP; regional recovery by DCI plus async replication"
+  - "Sizing: ~25 Tbps peak egress at edge; ~300 Gbps peak upload ingest; ~100 Gbps average"

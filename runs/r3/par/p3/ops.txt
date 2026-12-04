@@ -1,0 +1,3 @@
+site ops "Out-of-band management" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI telemetry" database | dev oob "OOB switches" 720XP x24
+end

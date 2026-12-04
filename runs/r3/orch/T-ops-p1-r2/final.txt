@@ -1,0 +1,65 @@
+title "Netflix on Arista: Open Connect PoP, peering edge, AWS control plane split, studio fabric" sub="Split-plane: N-S video egress via OCA PoPs, eBGP L3LS underlay, CloudVision + AVD + gNMI, optional low-latency studio fabric"
+tiers ext:"Internet / AWS" edge:"Peering edge / DX" spine:"Core / spine" leaf:"OCA / studio leaf" svc:"Appliances / services"
+%% Internet zone (ISPs, IXPs, transit) top-left; AWS control plane is a separate plane top-right, reached only via Direct Connect.
+%% PoP: R-series 7280R3 peering edge (FlexRoute full tables, RPKI, graceful shutdown), 7800R3 core (VOQ deep buffer for egress microbursts/speed mismatch), X-series 7060X5 OCA leaf with LACP LAGs.
+%% Studio fabric optional: 7060X5 spine + 7050X4 leaf, EVPN-VXLAN, shallow buffer low latency. Mgmt band: CloudVision, AVD GitOps, gNMI telemetry.
+site aws "AWS control plane (separate plane)" at=2,0 kind=plane tone=amber
+  ext: svc ctl "AWS control plane" cloud | svc steer "Steering / playback API" service
+  ctl -- steer "API"
+end
+site pop "Open Connect PoP" at=0,1 tone=blue
+  edge: pair pe "Peering edge" 7280R3 badge=FlexRoute,RPKI | dev dx "Direct Connect edge" 7280R3A badge=MACsec
+  spine: pair core "Core" 7800R3 badge=VOQ,AlgoMatch
+  leaf: pair ocal "OCA leaf" 7060X5 badge=LACP
+  svc: svc oca "Open Connect appliances" cdn x200 badge=LACP
+  pe == core "2x400G"
+  dx -- core "100G"
+  mesh spine -- leaf "eBGP 400G"
+  ocal == oca "LACP 2x100G"
+end
+site stu "Studio media fabric (optional)" at=1,1 tone=teal
+  spine: pair ssp "Studio spine" 7060X5
+  leaf: pair sl "Studio leaf" 7050X4
+  svc: svc ws "Edit / VFX" user x300 | svc nas "Media storage" storage
+  mesh spine -- leaf "eBGP EVPN"
+  sl == ws "25G"
+  sl == nas "2x100G"
+end
+site ops "Management & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + Git CI" service | svc tel "gNMI/OpenConfig collector" database | dev oob "OOB mgmt" 720XP x6
+end
+site net "Internet: ISPs, IXPs, transit" at=0,0 span=2 kind=zone tone=slate
+  ext: svc subs "ISP subscribers" user | svc isp "Eyeball ISPs" internet | svc ixp "IXPs" internet | svc tr "Transit" cloud
+end
+net.isp -p- pop.pe "PNI 2x100G"
+net.ixp -p- pop.pe "IXP 4x100G"
+net.tr -p- pop.pe "Transit 2x100G"
+net.isp -- net.subs "last mile"
+aws.ctl -w- pop.dx "Direct Connect"
+stu.ssp -w- pop.core "opt. backbone"
+stu.ssp ~~ pop.core "EVPN / SR"
+ops.cvp .. pop "gNMI"
+ops.cvp .. stu "gNMI"
+flow e2e "AWS request to OCA stream" tone=red: aws.steer > aws.ctl > pop.dx > pop.core > pop.ocal > pop.oca > pop.ocal > pop.core > pop.pe > net.isp > net.subs
+panel bom "Hardware BoM" table: Tier | Model | Qty | Why
+  row: Peering edge | 7280R3 | 2 | FlexRoute full tables, VOQ deep buffer, RPKI
+  row: Direct Connect edge | 7280R3A | 2 | MACsec, isolates AWS plane
+  row: PoP core | 7800R3 | 2 | VOQ, AlgoMatch ACLs, speed mismatch
+  row: OCA leaf | 7060X5 | 2 | low latency, 400G radix, LACP
+  row: Studio spine | 7060X5 | 2 | shallow buffer, EVPN-VXLAN
+  row: Studio leaf | 7050X4 | 2 | 25G hosts, feature-rich
+  row: OOB | 720XP | 6 | management
+panel risks "Top 3 risks and mitigations"
+  - "Egress microbursts and speed mismatch drop video: 7800R3 VOQ deep buffers + gNMI microburst alerts" @pop.core
+  - "Peering leak/hijack or full-table loss: RPKI ROV, FlexRoute, graceful shutdown, dual edge" @pop.pe
+  - "AWS dependency couples control plane: isolated DX, steering cached at PoP, OCAs keep serving" @pop.dx
+panel day2 "Day-2 operations"
+  - "CloudVision change control, studio and PoP inventory"
+  - "AVD + Git CI/CD (GitOps) renders and validates configs"
+  - "gNMI/OpenConfig streaming telemetry: microbursts, degraded paths"
+  - "Hitless EOS upgrades: SSU/ISSU with redundant pairs, no single point of failure"
+panel notes "Routing and resiliency"
+  - "eBGP L3LS underlay; EVPN-VXLAN in studio, Segment Routing optional on backbone"
+  - "BGP graceful shutdown drains peers before maintenance; RPKI ROV on all sessions"
+  - "LACP LAGs to OCAs; ECMP across core pair"
+  - "X-series where latency matters (leaf, studio); R-series for tables, buffers, egress"

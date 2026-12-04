@@ -1,0 +1,65 @@
+title "Netflix on Arista: Open Connect PoP, peering edge, AWS control plane, studio fabric" sub="Split-plane: video egress via Open Connect PoPs, AWS control plane over Direct Connect, eBGP L3LS, CloudVision + AVD"
+tiers ext:"External" edge:"Peering edge / DX / DCI" core:"Core / spine" leaf:"OCA / media leaf" svc:"Services"
+%% Internet zone on top (viewers, ISPs, IXPs, transit); Open Connect PoP in the centre column under it; studio fabric left, AWS control plane plane right (Direct Connect only, no shared fabric).
+%% R-series (7280R3, 7800R3) for peering edge, DX edge, core and OCA leaf: deep buffer VOQ absorbs 400G-to-100G speed mismatch and egress microbursts, FlexRoute holds full tables, AlgoMatch for ACL scale.
+%% X-series (7060X5 spine/leaf, 7050X4 leaf, 7130 low latency) for studio east-west where latency and radix matter.
+site net "Internet, ISPs, IXPs" at=0,0 span=3 kind=zone tone=slate
+  ext: svc viewer "Subscribers" user x1000 | svc isp "ISP networks" internet | svc ixp "IXPs" internet | svc transit "Transit" cloud
+  viewer -- isp "Last mile"
+end
+site studio "Studio media fabric (optional)" at=0,1 tone=purple
+  edge: dev se "Studio edge" 7280R3
+  core: pair ss "Studio spine" 7060X5
+  leaf: pair sl "Media leaf" 7050X4 | dev ll "Low-latency leaf" 7130
+  svc: svc edit "Edit / render" gpu x50 | svc stor "Media storage" storage
+  se == ss "2x400G"
+  mesh core -- leaf "EVPN-VXLAN"
+  sl == edit "2x100G"
+  sl == stor "2x100G"
+end
+site pop "Open Connect PoP" at=1,1 tone=blue
+  edge: pair pe "Peering edge" 7280R3 | pair dx "DX edge" 7280R3A badge=MACsec
+  core: pair core "Core" 7800R3
+  leaf: pair ol "OCA leaf" 7280R3
+  svc: svc oca "Open Connect appliances" cdn x400
+  pe == core "4x400G eBGP"
+  dx == core "2x100G eBGP"
+  mesh core -- leaf "eBGP L3LS"
+  ol == oca "LACP 2x100G"
+end
+site aws "AWS control plane" at=2,1 kind=plane tone=amber
+  ext: svc cp "AWS control plane" cloud | svc dcx "Direct Connect" cloud
+  cp -- dcx "private VIF"
+end
+site ops "CloudVision, AVD, telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / OpenConfig" database | dev oob "OOB mgmt" 720XP x8
+end
+net.isp -p- pop.pe "PNI 100G"
+net.ixp -p- pop.pe "IXP RPKI"
+net.transit -p- pop.pe "Transit"
+aws.dcx -- pop.dx "Direct Connect"
+studio.se -w- pop.core "SR backbone"
+ops.cvp .. pop "gNMI"
+ops.cvp .. studio "gNMI"
+flow e2e "AWS request to OCA stream to ISP" tone=red: aws.cp > aws.dcx > pop.dx > pop.core > pop.ol > pop.oca > pop.ol > pop.core > pop.pe > net.isp > net.viewer
+panel bom "Bill of materials" table: Tier | Model | Qty | Why
+  row: Peering edge | 7280R3 | 4 | FlexRoute full tables, VOQ deep buffer, AlgoMatch ACLs
+  row: DX edge | 7280R3A | 2 | MACsec, control-plane isolation
+  row: Core / spine | 7800R3 | 4 | Modular VOQ, 400G speed mismatch
+  row: OCA leaf | 7280R3 | 8 | Microburst absorption, 100G LACP
+  row: Studio spine/leaf | 7060X5 / 7050X4 | 6 | Low latency, high radix
+  row: Low-latency leaf | 7130 | 2 | Ultra low latency media
+  row: OOB | 720XP | 8 | Management
+panel risks "Top 3 risks"
+  - "Egress microbursts and 400G-to-100G speed mismatch drop video: mitigated by deep-buffer VOQ R-series, LANZ telemetry" @pop.ol
+  - "Route leaks or hijacks at IXP and transit: RPKI origin validation, prefix limits, graceful shutdown" @pop.pe
+  - "AWS control-plane dependency over Direct Connect: dual DX edge, MACsec, OCAs keep serving cached video" @pop.dx
+panel day2 "Day-2 operations"
+  - "CloudVision change control and hitless EOS upgrades (SSU, MLAG ISSU, BGP graceful shutdown drain)"
+  - "AVD + Git CI/CD renders and validates configs (GitOps)"
+  - "gNMI / OpenConfig streaming telemetry, LANZ microburst and degraded path alerts in real time"
+panel notes "Design notes"
+  - "eBGP L3LS underlay in PoP; EVPN-VXLAN in studio fabric, Segment Routing on the backbone"
+  - "RPKI ROV and BGP graceful shutdown on all peering sessions"
+  - "Dual-homed OCAs via LACP LAGs; no single point of failure with paired devices"
+  - "R-series: deep buffer VOQ, FlexRoute, AlgoMatch for edge/core/OCA leaf. X-series: shallow buffer for studio east-west"

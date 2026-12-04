@@ -1,0 +1,69 @@
+%% PLAN: Row 0: backend rail fabric (col 0), frontend (col 1), storage network (col 2) side by side; GPU servers span all three columns in row 1; OOB band last.
+%% Sizing: 256 servers x 8 x 400G = 2048 GPUs; 8 rails of 256 GPUs; each rail = 4 leaves with 64x400G down and 64x400G up (32 leaves total, non-blocking).
+%% Backend leaf 7060X6 (64x800G, shallow buffer fine with ECN/DCQCN); backend spine 16x 7060X6 (32 leaves x 2x800G = 64 ports each), so one spine loss = 1/16 of bandwidth. 7800R4 kept for storage spine (deep-buffer checkpoint incast).
+%% Frontend and storage leaves 7060X5 (400G, high radix); frontend spine 4x 7060X5; OOB 720XP.
+%% Flows: GPU collective (server, rail leaf, spine, rail leaf, peer server) and checkpoint (server, frontend, storage spine, parallel FS) shown separately.
+title "2,048-GPU AI training cluster" sub="Rail-optimized RoCEv2 backend, separate frontend, storage and OOB networks; PFC/ECN/DCQCN, adaptive load balancing"
+tiers spine:"Spine" leaf:"Leaf" comp:"GPU servers" svc:"Services / storage"
+site be "Backend scale-out fabric" at=0,0 kind=plane tone=blue
+  spine: dev sp "Backend spine" 7060X6 x16 badge=ECN,PFC-WD
+  leaf:  [rails "8 rails x 4 leaves" tone=blue: dev bl "Rail leaf" 7060X6 x32 badge=RoCEv2,ECN,ALB sub="64x400G down, 64x400G up"]
+  mesh spine -- leaf "800G ECMP"
+end
+site fe "Frontend network" at=1,0 tone=teal
+  spine: dev fsp "Frontend spine" 7060X5 x4
+  leaf:  dev fl "Frontend leaf" 7060X5 x8
+  svc:   svc sch "Scheduler" service
+  mesh spine -- leaf "eBGP 2x400G"
+  fl -- sch "job control"
+end
+site st "Storage network" at=2,0 tone=amber
+  spine: pair ssp "Storage spine" 7800R4 badge=VOQ,deep buffer
+  leaf:  dev sl "Storage leaf" 7060X5 x4
+  svc:   svc pfs "Parallel FS nodes" storage x64 | svc meta "FS metadata" database x8
+  mesh spine -- leaf "eBGP 2x400G"
+  sl == pfs "2x400G"
+  sl == meta "2x100G"
+end
+site gpu "GPU compute" at=0,1 span=3 kind=zone tone=purple
+  comp: svc srv "GPU servers 256 x 8 GPU" gpu x256 | svc peer "Peer GPU servers" gpu x255
+end
+site ops "OOB management & telemetry" at=0,2 span=3 kind=band tone=slate
+  svc: svc cvp "CloudVision" controller | svc tel "gNMI / INT telemetry" database | svc avd "AVD + GitOps" service | dev oob "OOB mgmt" 720XP x24
+end
+gpu.srv -- be.bl "8 rails x 400G"
+gpu.peer -- be.bl "8 rails x 400G"
+gpu.srv == fe.fl "2x200G"
+fe.fsp -- st.ssp "8x400G"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+ops.oob .. gpu "OOB"
+ops.oob .. be "OOB"
+ops.tel .. gpu "NIC counters"
+flow coll "GPU-to-GPU collective" tone=blue: gpu.srv > be.bl > be.sp > be.bl > gpu.peer
+flow ckpt "Checkpoint to storage" tone=amber: gpu.srv > fe.fl > fe.fsp > st.ssp > st.sl > st.pfs
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend rail leaf | 7060X6 | 32 | 64x400G down, 64x400G up, shallow buffer OK with ECN
+  row: Backend spine | 7060X6 | 16 | 64x800G, 32 leaves x 2x800G each
+  row: Frontend spine | 7060X5 | 4 | 64x400G, 8 leaves x 8x400G
+  row: Frontend leaf | 7060X5 | 8 | 32 servers x 2x200G down, 32x400G up
+  row: Storage spine | 7800R4 | 2 | 576x800G, VOQ, deep buffer for checkpoint incast
+  row: Storage leaf | 7060X5 | 4 | 32x400G to 16 PFS nodes, 32x400G up
+  row: OOB | 720XP | 24 | management
+panel risks "Top 3 risks"
+  - "PFC storms or deadlock in the lossless backend -> PFC watchdog + DCQCN tuning" @be.sp
+  - "Elephant-flow hash collisions cut collective bandwidth -> dynamic/flowlet ECMP" @be.bl
+  - "Checkpoint incast overloads storage leaves -> deep-buffer 7800R4 spine + leaf count" @st.sl
+panel day2 "Day-2 operations"
+  - "CloudVision flags congested and flapping links via gNMI streaming plus NIC counters"
+  - "AVD + Git CI renders configs; hitless EOS upgrades per rail"
+  - "PFC watchdog, ECN mark and queue-depth telemetry alerts"
+panel notes "Design notes"
+  - "RoCEv2: PFC on lossless class only, ECN/DCQCN thresholds tuned below PFC so ECN marks before PFC; PFC watchdog on spines"
+  - "Load balancing: adaptive dynamic and flowlet ECMP on rail leaf uplinks (ALB), per-packet spraying where NICs reorder"
+  - "Failure domains: rail NICs are single-homed, so one leaf loss cuts 64 of 256 GPUs (1/4 of one rail); one spine loss costs 1/16 of backend bandwidth"
+  - "Backend spine: 16x 7060X6 chosen over 2x 7800R4 chassis, where one chassis loss would halve all 8 rails"
+  - "Same-rail traffic under one leaf skips the spine; NVLink handles intra-server hops"
+  - "Frontend-to-storage trunk 8x400G (3.2 Tbps): a ~10 TB checkpoint drains in about 25 s (assumption)"
+  - "Scheduler and storage traffic share the frontend, separated by VRF and QoS"

@@ -1,0 +1,76 @@
+%% PLAN: Creators/viewers/ISP zone at row 0; PoP 1 and PoP 2 (clone) in row 1; Region A and Region B (clone) in row 2 directly below their PoPs for short straight backbone links; ops band at the bottom.
+%% Sizing assumption: 10M uploads/day x ~100 MB ~ 1 PB/day, ~100 Gbps average (~300 Gbps peak); 5M concurrent x 5 Mbps ~ 25 Tbps streaming egress, ~90% terminated at PoP caches.
+%% R-series by role: PoP edge, DC border/DCI and storage+origin leaves (full tables, VOQ deep buffers absorb cache-fill and replication incast). X-series: spines, app, GPU and metadata leaves (shallow buffer, low latency, high radix).
+%% Traffic classes split by leaf and VRF: APP (latency-sensitive API/metadata), BULK (upload, transcode, cache fill), STOR (replication), STREAM (PoP egress).
+%% Flows: upload-to-publish inside the region, and viewer-to-edge playback with origin fill as a separate flow.
+title "Global video platform on Arista: 2 regions, 2 PoPs" sub="eBGP L3LS per region, EVPN-VXLAN VRFs, SR-MPLS between PoPs and regions, 5M concurrent viewers"
+tiers ext:"Users" pop:"PoP edge" edge:"Region border" spine:"Spine" leaf:"Leaf" svc:"Representative services"
+site net "Users, creators and ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc cre "Uploaders" user x10000000 | svc view "Viewers" user x5000000 | svc isp "ISPs / IXPs" internet
+end
+site p1 "PoP 1 (Americas)" at=0,1 tone=teal
+  pop: pair pe "PoP router" 7280R3 badge=FlexRoute,VOQ
+  leaf: dev cl "Edge cache leaf" 7050X4 x6
+  svc: svc ec "Edge cache nodes" cdn x300 badge=LACP
+  pe == cl "4x100G"
+  cl == ec "2x100G"
+end
+site p2 "PoP 2 (EMEA)" at=1,1 like=p1
+site ra "Region A" at=0,2 tone=blue
+  edge: pair bd "Border / DCI" 7280R3 badge=VOQ,MACsec
+  spine: dev sp "Spine" 7060X5 x4
+  leaf: dev app "App leaf" 7050X4 x8 | dev gpl "GPU leaf" 7060X5 x8 | dev stl "Storage leaf" 7280R3 x6 | dev mdl "Metadata leaf" 7050X4 x4
+  svc: [ing "Ingress and queues" tone=blue: svc ug "Upload gateways" service x40, svc pq "Processing queues" queue] | [trn "Transcoding" tone=purple: svc gw "GPU / CPU workers" gpu x800] | [sto "Storage and origin" tone=amber: svc os "Object storage" storage badge=EB-scale, svc og "Origin servers" cdn x60] | [met "Metadata" tone=green: svc ms "Metadata DB / API" database x12]
+  bd == sp "4x400G"
+  mesh spine -- leaf "eBGP 400G"
+  app == ug "2x25G"
+  ug -- pq "enqueue"
+  pq -- gw "jobs"
+  gpl == gw "2x100G"
+  gw -- os "renditions"
+  stl == os "4x100G"
+  stl == og "2x100G"
+  os -- ms "publish"
+  mdl == ms "2x25G"
+end
+site rb "Region B" at=1,2 like=ra
+site ops "Management, automation, telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc git "AVD + Git CI" service | svc stm "gNMI + sFlow collectors" database | dev oob "OOB mgmt" 720XP x10
+end
+net.cre -- p1.pe "HTTPS upload"
+net.view -- p1.pe "QUIC playback"
+net.view -- p2.pe "QUIC playback"
+net.isp -p- p1.pe "PNI / IXP"
+net.isp -p- p2.pe "PNI / IXP"
+p1.pe -w- ra.bd "Backbone 4x400G"
+p2.pe -w- rb.bd "Backbone 4x400G"
+ra.bd -w- rb.bd "DCI 8x400G"
+ra.os >> rb.os "Async geo-repl"
+ops.cvp .. p1 "gNMI"
+ops.cvp .. p2 "gNMI"
+ops.cvp .. ra "gNMI"
+ops.cvp .. rb "gNMI"
+flow pub "Upload to publish" tone=red: net.cre > p1.pe > ra.bd > ra.sp > ra.app > ra.ug > ra.pq > ra.gw > ra.os > ra.ms
+flow watch "Playback from edge cache" tone=purple: net.view > p2.pe > p2.cl > p2.ec
+flow fill "Origin fill to PoP" tone=green: rb.og > rb.stl > rb.sp > rb.bd > p2.pe > p2.cl > p2.ec
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: PoP router | 7280R3 | 8 | Full table, VOQ for egress bursts
+  row: PoP cache leaf | 7050X4 | 12 | 100G to cache nodes
+  row: Region border / DCI | 7280R3 | 8 | Deep buffer, MACsec
+  row: Spine | 7060X5 | 8 | 400G, low latency
+  row: App / metadata leaf | 7050X4 | 24 | Latency-sensitive VRF
+  row: GPU leaf | 7060X5 | 16 | Transcode traffic
+  row: Storage / origin leaf | 7280R3 | 12 | Incast and bulk copy
+  row: OOB | 720XP | 10 | Management
+panel risks "Top 3 risks"
+  - "Viral-title cache misses overload origin; coalesce requests, deep-buffer origin leaves" @rb.og
+  - "Upload surge saturates GPU leaf uplinks and queues; ECN visibility drives autoscale" @ra.pq
+  - "Border pair failure isolates a region; the peer region and PoP anycast absorb traffic" @ra.bd
+panel day2 "Day-2 operations"
+  - "CloudVision with AVD from Git; ANTA tests gate each change"
+  - "gNMI queue-depth and drop streams plus sFlow show congestion per VRF"
+  - "ISSU on spines and BGP graceful shutdown for region maintenance"
+panel notes "Design notes"
+  - "VRF APP is isolated from BULK and STOR; ECN marks bulk, strict priority for APP"
+  - "Failure containment: separate fabric per region, Type-5 routes only at borders, prefix limits"
+  - "Regional recovery: object replicas in the other region, DNS/anycast steers viewers away"

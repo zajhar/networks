@@ -1,0 +1,76 @@
+%% PLAN: GPU server zone on top (pod A / pod B, 128 servers each = 256 servers, 2,048 GPUs); backend fabric in the centre column (shortest GPU links), frontend left, storage right; OOB/CloudVision band at the bottom.
+%% Backend: rail-optimized, non-blocking 2-tier. 7060X6 (64x800G, shallow buffer, lowest latency) for leaf and spine: each pod has 16 rail leaves x (64x400G down, 32x800G up), 16 spines. PFC/ECN/DCQCN keep queues short so deep buffers are not needed; 7800R4 not used here (cost, latency).
+%% Storage: checkpoint writes are synchronized incast on node-leaf downlinks, so 7800R4 (deep buffer VOQ) spine and 7280R3 node leaf; 7060X5 client leaves. Frontend: 7060X5, 2x200G per server, scheduler and data-prep path with an uplink to datasets.
+%% Flows: GPU-to-GPU all-reduce crosses pod rail leaf -> spine -> pod rail leaf (backend only); checkpoint goes server -> storage NIC -> client leaf -> storage spine -> node leaf -> parallel FS (storage network only).
+title "AI training cluster: 2,048 GPUs on Arista" sub="256 servers x 8 GPUs x 400G; separate backend, frontend, storage and OOB networks; RoCEv2, eBGP L3"
+tiers ext:"GPU servers" spine:"Spine" leaf:"Leaf" svc:"Services"
+site srv "GPU server pods" at=0,0 span=3 kind=zone tone=slate
+  ext: svc ga "GPU pod A (128 servers)" gpu x128 | svc gb "GPU pod B (128 servers)" gpu x128
+end
+site fe "Frontend network" at=0,1 tone=blue
+  ext:   svc lake "Datasets / corp WAN" cloud
+  spine: pair fsp "Frontend spine" 7060X5
+  leaf:  pair fl "Frontend leaf" 7060X5 x8
+  svc:   [ctl "Control services" tone=green: svc sch "Job scheduler" service, svc reg "Registry / data prep" service]
+  mesh spine -- leaf "eBGP 2x400G"
+  lake -- fsp "Uplink"
+  fl == sch "2x100G"
+  fl == reg "2x100G"
+end
+site bk "Backend fabric (RoCEv2)" at=1,1 kind=plane tone=purple
+  spine: dev bsp "Backend spine" 7060X6 x16 badge=ECN,PFC
+  leaf:  dev rla "Pod A rail leaves (rails 0-7)" 7060X6 x16 badge=PFC,ECN,DLB | dev rlb "Pod B rail leaves (rails 0-7)" 7060X6 x16 badge=PFC,ECN,DLB
+  mesh spine -- leaf "ECMP+DLB"
+end
+site st "Storage network" at=2,1 tone=amber
+  spine: pair ssp "Storage spine" 7800R4 badge=VOQ,Deep buffer
+  leaf:  pair cl "Client leaf" 7060X5 x8 | pair nl "Node leaf" 7280R3 x4
+  svc:   [fs "Parallel filesystem" tone=amber: svc pfs "Storage nodes" storage x64]
+  mesh spine -- leaf "eBGP 2x400G"
+  nl == pfs "2x400G"
+end
+site ops "OOB management & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / LANZ" database | dev oob "OOB mgmt" 720XP x16
+end
+srv.ga -- bk.rla "4x400G rails"
+srv.gb -- bk.rlb "4x400G rails"
+srv.ga -- fe.fl "Frontend 2x200G"
+srv.gb -- fe.fl "Frontend 2x200G"
+srv.ga -- st.cl "Storage NIC 2x200G"
+srv.gb -- st.cl "Storage NIC 2x200G"
+fe.fsp -- st.ssp "Storage access"
+ops.cvp .. bk "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+ops.tel .. bk "LANZ/gNMI"
+ops.tel .. fe "gNMI"
+ops.tel .. st "LANZ/gNMI"
+ops.oob .. bk "OOB"
+ops.oob .. fe "OOB"
+ops.oob .. st "OOB"
+flow coll "GPU-to-GPU collective (backend)" tone=purple: srv.ga > bk.rla > bk.bsp > bk.rlb > srv.gb
+flow ckpt "Checkpoint to storage (storage net)" tone=amber: srv.ga > st.cl > st.ssp > st.nl > st.pfs
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: Backend leaf | 7060X6 | 32 | 64x800G = 64x400G down + 32x800G up; 16 per pod, rail-optimized
+  row: Backend spine | 7060X6 | 16 | 32 leaves x 32 uplinks = 1024 links over 16 x 64x800G; non-blocking, lowest latency
+  row: Storage spine | 7800R4 | 2 | deep buffer VOQ and high radix for checkpoint incast
+  row: Storage client leaf | 7060X5 | 16 | 8 pairs; 400G radix for 256 servers x 2x200G
+  row: Storage node leaf | 7280R3 | 8 | 4 pairs; deep buffer where writes converge on storage nodes
+  row: Frontend leaf | 7060X5 | 16 | 8 pairs; 2x200G servers, scheduler
+  row: Frontend spine | 7060X5 | 2 | 1 pair
+  row: OOB | 720XP | 16 | 48x1G = 768 ports for 256 BMCs and ~110 fabric devices
+panel risks "Top 3 risks"
+  - "PFC storm or deadlock stalls a collective job; PFC watchdog, single lossless priority, ECN before PFC thresholds" @bk.bsp
+  - "Checkpoint incast overruns the node-leaf downlinks; deep-buffer 7800R4/7280R3, staggered checkpoints, DCQCN" @st.nl
+  - "Flapping optic or degraded link creates straggler GPUs; CloudVision flap/CRC alerts, auto-drain by rail, BFD" @bk.rla
+panel day2 "Day-2 operations"
+  - "CloudVision: flap, CRC and optics alerts; LANZ queue-depth streaming"
+  - "gNMI counters for PFC pauses, ECN marks and per-link utilisation"
+  - "AVD + Git CI renders and validates configs; hitless upgrades by rail"
+panel notes "Design notes"
+  - "RoCEv2: PFC on lossless class, ECN marking at low thresholds, DCQCN at NICs"
+  - "Elephant flows: dynamic load balancing / flowlet spraying, rail-aware ECMP; 2x800G is per leaf-spine pair (32 uplinks / 16 spines)"
+  - "Buffer: X-series shallow buffer is enough when ECN keeps queues short; R-series where incast converges (storage)"
+  - "Failure domains: spine loss removes 1/16 of capacity (ECMP); leaf loss drops 64 GPU links, job restarts from checkpoint; fabrics fully isolated"
+  - "Oversubscription: backend 1:1; frontend and storage 2:1 (NIC burst is short, checkpoints staggered)"
+  - "Frontend carries scheduling, data prep and storage metadata/access; checkpoint bulk uses the storage NICs"

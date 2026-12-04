@@ -1,0 +1,8 @@
+{"op":"add_row","site":"be","tier":"leaf","items":"dev rl \"Rail leaf (8 rails x 8)\" 7060X5 x64 badge=1:1,non-blocking"}
+{"op":"add_row","site":"st","tier":"spine","items":"pair ss \"Storage spine\" 7800R4 badge=deepbuffer,VOQ"}
+{"op":"add_mesh","site":"be","from":"leaf","to":"spine","type":"--","label":"32x400G per leaf"}
+{"op":"add_mesh","site":"st","from":"leaf","to":"spine","label":"eBGP 400G"}
+{"op":"add_link","site":"st","a":"ss","type":"==","b":"pfs","label":"2x400G"}
+{"op":"add_link","a":"cmp.srv","type":"--","b":"be.rl","label":"8x400G rails"}
+{"op":"add_flow","id":"coll","label":"GPU collective (all-reduce)","tone":"purple","hops":["cmp.srv","be.rl","be.bs","be.rl","cmp.srv"]}
+{"op":"add_flow","id":"ckpt","label":"Checkpoint to storage","tone":"teal","hops":["cmp.srv","st.sl","st.ss","st.pfs"]}

@@ -1,0 +1,20 @@
+{"op":"add_panel","kind":"bom","title":"Bill of materials and model choice","columns":["Role","Model","Qty","Why (buffer / radix)"]}
+{"op":"add_panel_row","panel":"bom","cells":["Backend rail leaf","7060X5","64","Tomahawk4 64x400G: 32 down/32 up, 1:1; shallow buffer, low latency"]}
+{"op":"add_panel_row","panel":"bom","cells":["Backend spine","7060X6","16","64x800G = 128x400G radix, 2 tiers cover 2,048 GPUs; no deep buffer needed"]}
+{"op":"add_panel_row","panel":"bom","cells":["Storage spine","7800R4","2","Deep buffer + VOQ absorb checkpoint incast"]}
+{"op":"add_panel_row","panel":"bom","cells":["Storage + frontend leaf","7060X5","16","400G high radix to servers and PFS"]}
+{"op":"add_panel_row","panel":"bom","cells":["Frontend spine","7060X5","2","scheduler, login and storage access"]}
+{"op":"add_panel_row","panel":"bom","cells":["OOB","720XP","16","1G management"]}
+{"op":"add_panel","kind":"risks","title":"Top 3 risks"}
+{"op":"add_panel_row","panel":"risks","text":"Hash polarization / elephant flows overload a spine link, stalls all-reduce","ref":"be.bs"}
+{"op":"add_panel_row","panel":"risks","text":"PFC storm or deadlock on lossless RoCE fabric","ref":"be.rl"}
+{"op":"add_panel_row","panel":"risks","text":"Checkpoint incast saturates storage fabric and PFS nodes","ref":"st.pfs"}
+{"op":"add_panel","kind":"notes","title":"RoCEv2, load balancing, failure domains"}
+{"op":"add_panel_row","panel":"notes","text":"Congestion control: ECN marking (DCQCN) first, PFC only as lossless backstop on one priority with watchdog; headroom sized per cable length"}
+{"op":"add_panel_row","panel":"notes","text":"Elephant flows: dynamic load balancing (flowlet) + cluster load balancing and RoCE-aware hashing with entropy in UDP src port, or packet spraying on NICs"}
+{"op":"add_panel_row","panel":"notes","text":"Failure domains: one rail leaf failure impacts 1 of 8 rails of 32 GPUs; rails isolated; losing one spine = 1/16 capacity; separate FE/storage/backend fabrics"}
+{"op":"add_panel_row","panel":"notes","text":"Rail-optimized: GPU n of every server on rail n leaf, so collectives stay one hop from the leaf; non-blocking 1:1, no oversubscription"}
+{"op":"add_panel","kind":"day2","title":"CloudVision and telemetry"}
+{"op":"add_panel_row","panel":"day2","text":"gNMI streaming: per-port queue depth, ECN marks, PFC pause counters, CRC/FCS errors and optics DOM"}
+{"op":"add_panel_row","panel":"day2","text":"CloudVision flags congested links (ECN/PFC rate) and flapping links (link-state changes), correlates to job via tags"}
+{"op":"add_panel_row","panel":"day2","text":"Latency Analyzer and microburst/INT telemetry; AVD GitOps configs, CloudVision change control and hitless upgrades"}

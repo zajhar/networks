@@ -1,0 +1,18 @@
+{"op":"title","text":"Netflix on Arista: Open Connect PoP, peering edge, AWS control plane split, studio fabric","sub":"Split-plane: N-S video egress via OCA PoPs, eBGP L3LS underlay, CloudVision + AVD + gNMI, optional low-latency studio fabric"}
+{"op":"tiers","tiers":{"ext":"Internet / AWS","edge":"Peering edge / DX","spine":"Core / spine","leaf":"OCA / studio leaf","svc":"Appliances / services"}}
+{"op":"plan","text":"Internet zone (ISPs, IXPs, transit) top-left; AWS control plane is a separate plane top-right, reached only via Direct Connect."}
+{"op":"plan","text":"PoP: R-series 7280R3 peering edge (FlexRoute full tables, RPKI, graceful shutdown), 7800R3 core (VOQ deep buffer for egress microbursts/speed mismatch), X-series 7060X5 OCA leaf with LACP LAGs."}
+{"op":"plan","text":"Studio fabric optional: 7060X5 spine + 7050X4 leaf, EVPN-VXLAN, shallow buffer low latency. Mgmt band: CloudVision, AVD GitOps, gNMI telemetry."}
+{"op":"add_site","id":"net","label":"Internet: ISPs, IXPs, transit","at":"0,0","span":2,"kind":"zone","tone":"slate","rows":["ext: svc subs \"ISP subscribers\" user x1M | svc isp \"Eyeball ISPs\" internet | svc ixp \"IXPs\" internet | svc tr \"Transit\" cloud"]}
+{"op":"add_site","id":"aws","label":"AWS control plane (separate plane)","at":"2,0","kind":"plane","tone":"amber","rows":["ext: svc ctl \"AWS control plane\" cloud | svc steer \"Steering / playback API\" service"]}
+{"op":"add_link","site":"aws","a":"ctl","type":"--","b":"steer","label":"API"}
+{"op":"add_site","id":"pop","label":"Open Connect PoP","at":"0,1","tone":"blue","rows":["edge: pair pe \"Peering edge\" 7280R3 badge=FlexRoute,RPKI | dev dx \"Direct Connect edge\" 7280R3A badge=MACsec","spine: pair core \"Core\" 7800R3 badge=VOQ,AlgoMatch","leaf: pair ocal \"OCA leaf\" 7060X5 badge=LACP","svc: svc oca \"Open Connect appliances\" cdn x200 badge=LACP"]}
+{"op":"add_link","site":"pop","a":"pe","type":"==","b":"core","label":"2x400G"}
+{"op":"add_link","site":"pop","a":"dx","type":"--","b":"core","label":"100G"}
+{"op":"add_mesh","site":"pop","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_link","site":"pop","a":"ocal","type":"==","b":"oca","label":"LACP 2x100G"}
+{"op":"add_site","id":"stu","label":"Studio media fabric (optional)","at":"1,1","tone":"teal","rows":["spine: pair ssp \"Studio spine\" 7060X5","leaf: pair sl \"Studio leaf\" 7050X4","svc: svc ws \"Edit / VFX\" user x300 | svc nas \"Media storage\" storage"]}
+{"op":"add_mesh","site":"stu","from":"spine","to":"leaf","label":"eBGP EVPN"}
+{"op":"add_link","site":"stu","a":"sl","type":"==","b":"ws","label":"25G"}
+{"op":"add_link","site":"stu","a":"sl","type":"==","b":"nas","label":"2x100G"}
+{"op":"add_site","id":"ops","label":"Management & telemetry","at":"0,2","span":3,"kind":"band","tone":"amber","rows":["svc: svc cvp \"CloudVision\" controller | svc avd \"AVD + Git CI\" service | svc tel \"gNMI/OpenConfig collector\" database | dev oob \"OOB mgmt\" 720XP x6"]}

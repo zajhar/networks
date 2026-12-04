@@ -1,0 +1,4 @@
+site aws "AWS control plane" at=1,0 kind=plane tone=purple
+  ext: svc ctl "Control plane (API, steering)" cloud | svc dx "Direct Connect" cloud
+  ctl -- dx "private VIF"
+end

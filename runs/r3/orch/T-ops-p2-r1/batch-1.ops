@@ -1,0 +1,26 @@
+{"op":"title","text":"Video platform: 2 regions + 2 edge PoPs","sub":"10M uploads/day, 5M concurrent viewers; L3LS eBGP, EVPN-VXLAN, VRF UPLOAD/APP/BULK/EGRESS"}
+{"op":"tiers","tiers":{"ext":"Internet","pop":"Edge PoP","edge":"DC edge / DCI","spine":"Spine","leaf":"Leaf","svc":"Services"}}
+{"op":"plan","text":"Creators and viewers reach PoPs via transit/IXP; PoPs sit above their region (PoP1->DC1, PoP2->DC2), so links are straight."}
+{"op":"plan","text":"R-series (7280R3) for DC border/DCI, storage and origin leaves (deep buffer, incast, FlexRoute); X-series (7060X5/7050X4) for spines and GPU/ingress leaves (low latency)."}
+{"op":"plan","text":"Sizing: 10M uploads/day ~115/s avg, ~1 Gbps ingest at 1 GB avg; 5M viewers x 5 Mbps = 25 Tbps egress, served mostly from PoP caches (~90% hit)."}
+{"op":"plan","text":"Flows: upload-to-publish in DC1, viewer playback at PoP2 plus cache fill from DC2 origin. Management band with CloudVision at the bottom."}
+{"op":"add_site","id":"net","label":"Internet & users","at":"0,0","span":2,"kind":"zone","tone":"slate","rows":["ext: svc cre \"Creators (uploads)\" user | svc isp \"Transit / IXP\" internet | svc view \"Viewers (5M)\" user"]}
+{"op":"add_site","id":"pop1","label":"Edge PoP 1","at":"0,1","tone":"teal","rows":["pop: pair pe \"PoP edge\" 7280R3","leaf: pair el \"Cache leaf\" 7050X4","svc: svc cache \"CDN cache nodes\" cdn x200"]}
+{"op":"add_link","site":"pop1","a":"pe","type":"==","b":"el","label":"2x100G"}
+{"op":"add_link","site":"pop1","a":"el","type":"==","b":"cache","label":"25G"}
+{"op":"add_site","id":"pop2","label":"Edge PoP 2","at":"1,1","like":"pop1"}
+{"op":"add_site","id":"dc1","label":"Region DC1","at":"0,2","tone":"blue","rows":["edge: pair be \"Border / DCI\" 7280R3 badge=MACsec,VOQ","spine: pair sp \"Spine\" 7060X5","leaf: pair il \"Ingress leaf\" 7050X4 | pair gl \"GPU leaf\" 7060X5 | pair sl \"Storage / origin leaf\" 7280R3","svc: [ing \"Upload ingress\" tone=amber: svc up \"Upload gateways\" service x40, svc q \"Processing queues\" queue] | [prc \"Transcode + metadata\" tone=purple: svc tc \"Transcoders\" gpu x2000, svc md \"Metadata\" database] | [sto \"Storage + origin\" tone=green: svc os \"Object storage\" storage, svc org \"Origin cache\" cdn x50]"]}
+{"op":"add_link","site":"dc1","a":"be","type":"==","b":"sp","label":"2x400G"}
+{"op":"add_mesh","site":"dc1","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_link","site":"dc1","a":"il","type":"==","b":"up","label":"2x100G"}
+{"op":"add_link","site":"dc1","a":"il","type":"--","b":"q","label":"25G"}
+{"op":"add_link","site":"dc1","a":"gl","type":"==","b":"tc","label":"2x400G"}
+{"op":"add_link","site":"dc1","a":"gl","type":"--","b":"md","label":"100G"}
+{"op":"add_link","site":"dc1","a":"sl","type":"==","b":"os","label":"4x100G"}
+{"op":"add_link","site":"dc1","a":"sl","type":"==","b":"org","label":"2x100G"}
+{"op":"add_link","site":"dc1","a":"up","type":"--","b":"q","label":"enqueue"}
+{"op":"add_link","site":"dc1","a":"q","type":"--","b":"tc","label":"jobs"}
+{"op":"add_link","site":"dc1","a":"tc","type":"--","b":"os","label":"write"}
+{"op":"add_link","site":"dc1","a":"os","type":"--","b":"md","label":"index"}
+{"op":"add_site","id":"dc2","label":"Region DC2","at":"1,2","like":"dc1"}
+{"op":"add_site","id":"ops","label":"Management & telemetry","at":"0,3","span":2,"kind":"band","tone":"amber","rows":["svc: svc cvp \"CloudVision\" controller | svc avd \"AVD + GitOps\" service | svc tel \"gNMI/INT telemetry\" database | dev oob \"OOB mgmt\" 720XP x8"]}

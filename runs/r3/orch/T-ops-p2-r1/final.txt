@@ -1,0 +1,79 @@
+title "Video platform: 2 regions + 2 edge PoPs" sub="10M uploads/day, 5M concurrent viewers; L3LS eBGP, EVPN-VXLAN, VRF UPLOAD/APP/BULK/EGRESS"
+tiers ext:"Internet" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+%% Creators and viewers reach PoPs via transit/IXP; PoPs sit above their region (PoP1->DC1, PoP2->DC2), so links are straight.
+%% R-series (7280R3) for DC border/DCI, storage and origin leaves (deep buffer, incast, FlexRoute); X-series (7060X5/7050X4) for spines and GPU/ingress leaves (low latency).
+%% Sizing: 10M uploads/day ~115/s avg, ~1 Gbps ingest at 1 GB avg; 5M viewers x 5 Mbps = 25 Tbps egress, served mostly from PoP caches (~90% hit).
+%% Flows: upload-to-publish in DC1, viewer playback at PoP2 plus cache fill from DC2 origin. Management band with CloudVision at the bottom.
+site net "Internet & users" at=0,0 span=2 kind=zone tone=slate
+  ext: svc cre "Creators (uploads)" user | svc isp "Transit / IXP" internet | svc view "Viewers (5M)" user
+end
+site pop1 "Edge PoP 1" at=0,1 tone=teal
+  pop: pair pe "PoP edge" 7280R3
+  leaf: pair el "Cache leaf" 7050X4
+  svc: svc cache "CDN cache nodes" cdn x200
+  pe == el "2x100G"
+  el == cache "25G"
+end
+site pop2 "Edge PoP 2" at=1,1 like=pop1
+end
+site dc1 "Region DC1" at=0,2 tone=blue
+  edge: pair be "Border / DCI" 7280R3 badge=MACsec,VOQ
+  spine: pair sp "Spine" 7060X5
+  leaf: pair il "Ingress leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair sl "Storage / origin leaf" 7280R3
+  svc: [ing "Upload ingress" tone=amber: svc up "Upload gateways" service x40, svc q "Processing queues" queue] | [prc "Transcode + metadata" tone=purple: svc tc "Transcoders" gpu x2000, svc md "Metadata" database] | [sto "Storage + origin" tone=green: svc os "Object storage" storage, svc org "Origin cache" cdn x50]
+  be == sp "2x400G"
+  mesh spine -- leaf "eBGP 400G"
+  il == up "2x100G"
+  il -- q "25G"
+  gl == tc "2x400G"
+  gl -- md "100G"
+  sl == os "4x100G"
+  sl == org "2x100G"
+  up -- q "enqueue"
+  q -- tc "jobs"
+  tc -- os "write"
+  os -- md "index"
+end
+site dc2 "Region DC2" at=1,2 like=dc1
+end
+site ops "Management & telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI/INT telemetry" database | dev oob "OOB mgmt" 720XP x8
+end
+net.cre -- net.isp "HTTPS upload"
+net.view -- net.isp "HTTPS/QUIC"
+net.isp -p- pop1.pe "2x100G transit"
+net.isp -p- pop2.pe "2x100G transit"
+pop1.pe -w- dc1.be "4x400G backhaul"
+pop2.pe -w- dc2.be "4x400G backhaul"
+dc1.be -w- dc2.be "DCI EVPN 8x400G"
+dc1.os >> dc2.os "Async replication"
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+ops.cvp .. pop1 "gNMI"
+ops.cvp .. pop2 "gNMI"
+flow upl "Upload to publish" tone=amber: net.cre > net.isp > pop1.pe > dc1.be > dc1.sp > dc1.il > dc1.up > dc1.q > dc1.tc > dc1.os > dc1.md
+flow play "Viewer playback (edge hit)" tone=green: net.view > net.isp > pop2.pe > pop2.el > pop2.cache
+flow fill "Cache fill from origin" tone=blue: dc2.org > dc2.sl > dc2.sp > dc2.be > pop2.pe > pop2.el > pop2.cache
+panel bom "Network BoM (sizing assumptions in notes)" table: Role | Model | Qty | Why
+  row: DC border / DCI, PoP edge | 7280R3 | 12 | deep buffer, FlexRoute, VOQ
+  row: Spine | 7060X5 | 8 | 32x400G, low latency
+  row: GPU leaf | 7060X6 | 8 | 800G to GPU hosts
+  row: Ingress / cache leaf | 7050X4 | 12 | 25/100G servers
+  row: Storage / origin leaf | 7280R3 | 12 | incast absorption
+  row: OOB | 720XP | 8 | management
+panel risks "Top 3 risks"
+  - "Replication or fill bursts congest DCI and starve live traffic" @dc1.be
+  - "Viral video cache-miss storm hits origin" @dc2.org
+  - "GPU incast on shallow-buffer leaves drops RoCE/RPC traffic" @dc1.gl
+panel day2 "Day-2 operations"
+  - "CloudVision change control, hitless upgrades, rollback"
+  - "AVD + Git CI renders configs; EVPN-VXLAN validated pre-deploy"
+  - "Streaming telemetry (gNMI, INT, LANZ) for queue depth, microbursts and drops"
+  - "Congestion visibility: LANZ on R-series leaves, ECN marking, per-VRF dashboards"
+panel notes "Design notes: sizing, routing, recovery"
+  - "Sizing: 10M uploads/day ~115/s avg, ~1 Gbps ingest at 1 GB avg; 5M viewers x 5 Mbps = 25 Tbps egress, ~90% served at PoPs"
+  - "R vs X: R-series for border, DCI, storage, origin (deep buffer, incast, large tables); X-series for spines, GPU and ingress leaves (latency)"
+  - "Routing: eBGP L3LS underlay, EVPN-VXLAN overlay, BGP anycast to PoPs for steering"
+  - "Segmentation: VRF UPLOAD (latency-sensitive app), VRF BULK (transcode, replication), VRF EGRESS (streaming); QoS classes per VRF"
+  - "Failure containment: per-region fault domains, MLAG pairs, BFD, max-paths, prefix limits at border"
+  - "Regional recovery: async replication DC1<->DC2, anycast failover of PoPs to surviving region, queues replayed from replicated log"

@@ -1,0 +1,61 @@
+title "2,048-GPU AI training cluster on Arista" sub="256 servers x 8 GPUs x 400G | rail-optimized non-blocking backend, separate frontend, storage and OOB | RoCEv2"
+tiers gpu:"GPU compute" leaf:"Leaf" spine:"Spine" svc:"Services / storage"
+%% Backend: 8 rails x 8 leaves (7060X5, 32 down/32 up 400G) = 64 leaves; 16 spines 7060X6 (64x800G = 128x400G), 1:1 non-blocking, shallow buffer low latency for synchronous collectives.
+%% Storage fabric uses 7800R4 deep-buffer spines to absorb checkpoint incast; frontend 7060X5; OOB 720XP; CloudVision band at bottom.
+%% Flows: collective (GPU > rail leaf > spine > rail leaf > GPU) and checkpoint (GPU server > storage leaf > storage spine > PFS) kept separate.
+site cmp "GPU compute pod: 256 servers x 8 GPUs" at=0,0 span=3 kind=zone tone=purple
+  gpu: svc srv "GPU server 8x H-class GPU, 8x400G rail NICs + 2x frontend" server x256 badge=2048 GPUs
+  gpu: svc sch "Slurm / K8s scheduler" service
+end
+site be "Backend scale-out fabric (RoCEv2)" at=0,1 tone=purple
+  leaf: dev rl "Rail leaf (8 rails x 8)" 7060X5 x64 badge=1:1,non-blocking
+  spine: dev bs "Backend spine" 7060X6 x16 badge=128x400G
+  mesh leaf -- spine "32x400G per leaf"
+end
+site fe "Frontend network" at=1,1 tone=blue
+  leaf: dev fl "Frontend leaf" 7060X5 x8
+  spine: pair fs "Frontend spine" 7060X5
+  svc: svc jb "Login / job services" service
+  mesh leaf -- spine "eBGP 4x400G"
+  fs -- jb "100G"
+end
+site st "Storage network" at=2,1 tone=teal
+  leaf: dev sl "Storage leaf" 7060X5 x8
+  spine: pair ss "Storage spine" 7800R4 badge=deepbuffer,VOQ
+  svc: svc pfs "Parallel FS nodes" storage x32 badge=NVMe
+  mesh leaf -- spine "eBGP 400G"
+  ss == pfs "2x400G"
+end
+site ops "Management, OOB and telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc tel "gNMI telemetry + INT" database | svc avd "AVD GitOps" service | dev oob "OOB switches" 720XP x16
+end
+cmp.srv -- fe.fl "2x200G FE"
+cmp.srv -- st.sl "2x200G storage"
+cmp.sch -- fe.jb "control"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+ops.oob .. cmp "1G OOB"
+cmp.srv -- be.rl "8x400G rails"
+flow coll "GPU collective (all-reduce)" tone=purple: cmp.srv > be.rl > be.bs > be.rl > cmp.srv
+flow ckpt "Checkpoint to storage" tone=teal: cmp.srv > st.sl > st.ss > st.pfs
+panel bom "Bill of materials and model choice" table: Role | Model | Qty | Why (buffer / radix)
+  row: Backend rail leaf | 7060X5 | 64 | Tomahawk4 64x400G: 32 down/32 up, 1:1; shallow buffer, low latency
+  row: Backend spine | 7060X6 | 16 | 64x800G = 128x400G radix, 2 tiers cover 2,048 GPUs; no deep buffer needed
+  row: Storage spine | 7800R4 | 2 | Deep buffer + VOQ absorb checkpoint incast
+  row: Storage + frontend leaf | 7060X5 | 16 | 400G high radix to servers and PFS
+  row: Frontend spine | 7060X5 | 2 | scheduler, login and storage access
+  row: OOB | 720XP | 16 | 1G management
+panel risks "Top 3 risks"
+  - "Hash polarization / elephant flows overload a spine link, stalls all-reduce" @be.bs
+  - "PFC storm or deadlock on lossless RoCE fabric" @be.rl
+  - "Checkpoint incast saturates storage fabric and PFS nodes" @st.pfs
+panel notes "RoCEv2, load balancing, failure domains"
+  - "Congestion control: ECN marking (DCQCN) first, PFC only as lossless backstop on one priority with watchdog; headroom sized per cable length"
+  - "Elephant flows: dynamic load balancing (flowlet) + cluster load balancing and RoCE-aware hashing with entropy in UDP src port, or packet spraying on NICs"
+  - "Failure domains: one rail leaf failure impacts 1 of 8 rails of 32 GPUs; rails isolated; losing one spine = 1/16 capacity; separate FE/storage/backend fabrics"
+  - "Rail-optimized: GPU n of every server on rail n leaf, so collectives stay one hop from the leaf; non-blocking 1:1, no oversubscription"
+panel day2 "CloudVision and telemetry"
+  - "gNMI streaming: per-port queue depth, ECN marks, PFC pause counters, CRC/FCS errors and optics DOM"
+  - "CloudVision flags congested links (ECN/PFC rate) and flapping links (link-state changes), correlates to job via tags"
+  - "Latency Analyzer and microburst/INT telemetry; AVD GitOps configs, CloudVision change control and hitless upgrades"

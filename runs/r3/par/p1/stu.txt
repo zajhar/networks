@@ -1,0 +1,9 @@
+site stu "Studio media fabric" at=2,1 tone=teal
+  spine: pair sp "Studio spine" 7060X5
+  leaf:  pair lf "Studio leaf" 7050X4
+  svc:   svc ws "Editing / render x300" gpu x300 | svc nas "Media storage" storage
+  mesh spine -- leaf "eBGP 100G"
+  lf -- ws "25G"
+  lf -- nas "100G"
+  sp ~~ lf "EVPN-VXLAN"
+end

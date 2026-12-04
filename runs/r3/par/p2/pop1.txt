@@ -1,0 +1,7 @@
+site pop1 "Edge PoP A" at=0,1 tone=teal
+  edge: pair pe "PoP edge" 7280R3
+  leaf: pair el "Cache leaf" 7060X5
+  svc:  svc cache "Edge cache servers" cdn x200
+  pe == el "2x400G"
+  el == cache "2x100G"
+end

@@ -1,0 +1,76 @@
+%% PLAN: Users/ISPs zone on top; two edge PoPs (West, East clone) in row 1; two regional DCs (DC1 under West, DC2 clone under East) in row 2; ops band last.
+%% Sizing: 10M uploads/day at ~100 MB = ~1 PB/day = ~100 Gbps average, ~300 Gbps peak ingest; 5M viewers at ~5 Mbps = ~25 Tbps egress, mostly served from PoP caches.
+%% R-series (7280R3 / 7800R3 class buffers) for PoP edge, DC border and storage/origin leaves: full tables, deep buffers for bulk copy and cache-fill incast. X-series 7060X5 spine, 7050X4 app/metadata leaves, 7060X5 GPU leaves for low latency and radix.
+%% Latency-sensitive app and metadata traffic stays on its own leaf pair and VRF; bulk transfer, storage replication and cache fill use separate leaves and deep-buffer paths.
+%% Flows: upload-to-publish (creator > PoP > DC ingress > queue > GPU workers > object store > metadata) and playback (viewer > PoP cache, with origin fill shown separately).
+title "Video platform: 2 regions + 2 edge PoPs on Arista" sub="10M uploads/day, 5M concurrent viewers; eBGP L3LS, EVPN-VXLAN VRFs APP / BULK / STOR, SR-MPLS backbone"
+tiers ext:"Users" pop:"Edge PoP" edge:"DC border / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Creators, viewers and ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc cr "Creators (uploads)" user x10000000 | svc vw "Viewers (streaming)" user x5000000 | svc isp "ISPs and IXPs" internet
+end
+site w "Edge PoP West" at=0,1 tone=teal
+  pop: pair pe "Edge router" 7280R3 badge=FlexRoute,VOQ
+  leaf: dev cl "Cache leaf" 7050X4 x6
+  svc: svc cache "Edge cache servers" cdn x300 badge=LACP
+  pe == cl "4x100G"
+  cl == cache "2x100G"
+end
+site e "Edge PoP East" at=1,1 like=w
+site dc1 "Region DC1" at=0,2 tone=blue
+  edge: pair bl "Border / DCI" 7280R3 badge=VOQ,MACsec
+  spine: dev sp "Spine" 7060X5 x4
+  leaf: dev al "App leaf" 7050X4 x8 | dev gl "GPU leaf" 7060X5 x8 | dev sl "Storage / origin leaf" 7280R3 x6 | dev ml "Metadata leaf" 7050X4 x4
+  svc: [ing "Upload ingress" tone=blue: svc up "Upload gateways" service x40, svc q "Processing queues" queue] | [xc "Transcoding" tone=purple: svc gpu "GPU workers" gpu x800] | [data "Object storage and origin" tone=amber: svc obj "Object storage" storage badge=EB-scale, svc org "Origin delivery" cdn x60] | [meta "Metadata" tone=green: svc md "Metadata services" database x12]
+  bl == sp "4x400G"
+  mesh spine -- leaf "eBGP 400G"
+  al == up "2x25G"
+  up -- q "enqueue"
+  q -- gpu "jobs"
+  gl == gpu "2x100G"
+  gpu -- obj "renditions"
+  sl == obj "4x100G"
+  sl == org "2x100G"
+  obj -- md "publish"
+  ml == md "2x25G"
+end
+site dc2 "Region DC2" at=1,2 like=dc1
+site ops "CloudVision, automation, telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / sFlow collectors" database | dev oob "OOB mgmt" 720XP x12
+end
+net.cr -- w.pe "HTTPS / QUIC"
+net.vw -- w.pe "QUIC playback"
+net.vw -- e.pe "QUIC playback"
+net.isp -p- w.pe "PNI / IXP"
+net.isp -p- e.pe "PNI / IXP"
+w.pe -w- dc1.bl "Backbone 4x400G"
+e.pe -w- dc2.bl "Backbone 4x400G"
+dc1.bl -w- dc2.bl "DCI 8x400G"
+dc1.obj >> dc2.obj "Async replication"
+ops.cvp .. w "gNMI"
+ops.cvp .. e "gNMI"
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+flow upl "Upload to publish" tone=red: net.cr > w.pe > dc1.bl > dc1.sp > dc1.al > dc1.up > dc1.q > dc1.gpu > dc1.obj > dc1.md
+flow play "Viewer playback (edge hit)" tone=purple: net.vw > w.pe > w.cl > w.cache
+flow fill "Cache fill from origin" tone=green: dc1.org > dc1.sl > dc1.sp > dc1.bl > w.pe > w.cl > w.cache
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: PoP edge router | 7280R3 | 8 | Full tables, VOQ buffers
+  row: PoP cache leaf | 7050X4 | 12 | 100G LACP to caches
+  row: DC border / DCI | 7280R3 | 8 | Deep buffer, MACsec DCI
+  row: DC spine | 7060X5 | 8 | 400G radix, low latency
+  row: App / metadata leaf | 7050X4 | 24 | EVPN VRF APP
+  row: GPU leaf | 7060X5 | 16 | Transcode fan-in
+  row: Storage / origin leaf | 7280R3 | 12 | Incast, bulk VRF
+  row: OOB | 720XP | 12 | Management
+panel risks "Top 3 risks"
+  - "Cache-miss storms on a viral video overload origin links; deep-buffer R leaves and request coalescing" @dc1.org
+  - "Ingest burst fills queues and GPU leaf uplinks; ECN telemetry and queue autoscale" @dc1.q
+  - "Region loss strands uploads; DC2 takes over via DCI and async replicas, RPO set by lag" @dc1.obj
+panel day2 "Day-2 operations"
+  - "CloudVision change control; AVD renders configs from Git with ANTA tests"
+  - "gNMI streaming of queue depth and drops plus sFlow to see congestion per VRF"
+  - "Hitless ISSU on spines, graceful shutdown to drain a region link"
+panel notes "Design notes"
+  - "Latency-sensitive app and metadata run in VRF APP; bulk copy in BULK; replication in STOR"
+  - "Failure containment: per-DC fabrics, border-only EVPN Type-5 across DCI, BGP prefix limits"
+  - "Regional recovery: DNS/anycast shifts viewers to the surviving PoP-to-DC path"

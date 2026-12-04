@@ -1,0 +1,5 @@
+site be "Backend fabric (RoCEv2)" at=0,1 tone=green
+  spine: dev sp "Backend spine" 7060X6 x16 badge=PFC,ECN,DLB
+  leaf:  dev rl "Rail leaf (8 rails x 8)" 7060X5 x64 badge=Rail,DCQCN
+  mesh spine -- leaf "400G ECMP/DLB"
+end

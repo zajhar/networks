@@ -1,0 +1,62 @@
+%% PLAN: Backend RoCEv2 plane (col 0) and frontend fabric (col 1) on top; compute pods spanning both in the middle; storage fabric below; OOB band last.
+%% Backend: 256 servers x 8 rails x 400G = 2,048 NICs; rail-optimised 7060X6 leaves (64x800G, 400G breakout, 1:1) under 7060X6 spines. Low latency and high radix beat buffer depth for synchronised collectives.
+%% Frontend (scheduler, login, data loaders) on 7060X5 spines and 7050X4 leaves; it never carries collective traffic.
+%% Storage fabric: 7060X5 compute-side leaves, 7800R4 spines (VOQ deep buffer, 800G) and 7280R3 target-side leaves: checkpoint incast from 256 servers into few NVMe targets needs buffers.
+%% Flows: all-reduce between pod A and pod B over the backend; checkpoint write from pod B to the parallel file system.
+title "2,048-GPU AI training cluster on Arista" sub="256 servers x 8 GPUs, 400G per GPU, RoCEv2 backend, separate frontend, storage and OOB networks"
+tiers spine:"Spine" leaf:"Leaf" node:"Compute" ss:"Storage spine" sleaf:"Storage leaf" stor:"Storage" svc:"Operations"
+site be "Backend fabric (RoCEv2)" at=0,0 kind=plane tone=purple
+  spine: dev bs "Backend spine" 7060X6 x16
+  leaf: dev ra "Rail leaves pod A" 7060X6 x16 badge=PFC,ECN | dev rb "Rail leaves pod B" 7060X6 x16 badge=PFC,ECN
+  mesh spine -- leaf "800G"
+end
+site fe "Frontend network" at=1,0 tone=blue
+  spine: pair fs "Frontend spine" 7060X5
+  leaf: pair fl "Frontend leaf" 7050X4 x4 | svc hd "Slurm + login + loaders" server x8
+  fs == fl "4x400G"
+  fl == hd "2x25G"
+end
+site cmp "GPU compute pods" at=0,1 span=2 tone=green
+  node: svc pa "Pod A (128 servers)" gpu x128 | svc pb "Pod B (128 servers)" gpu x128
+end
+site st "Storage network" at=0,2 span=2 tone=teal
+  ss: dev sp "Storage spine" 7800R4 x2 badge=VOQ,deep buffer
+  sleaf: dev cl "Compute-side leaf" 7060X5 x6 | dev tl "Target-side leaf" 7280R3 x4 badge=VOQ
+  stor: svc pfs "Parallel FS nodes" storage x24 badge=8PB | svc nvm "NVMe metadata" storage x4
+  mesh ss -- sleaf "800G / 400G"
+  tl == pfs "4x100G"
+  tl == nvm "2x100G"
+end
+site ops "Out-of-band management" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc ten "Telemetry + flap detection" database | dev oob "OOB mgmt" 720XP x24 | svc bmc "BMC / IPMI" service
+end
+be.ra -- cmp.pa "8 rails x 400G"
+be.rb -- cmp.pb "8 rails x 400G"
+fe.fl -- cmp.pa "2x200G"
+fe.fl -- cmp.pb "2x200G"
+cmp.pa == st.cl "2x200G"
+cmp.pb == st.cl "2x200G"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+flow coll "GPU collective (all-reduce)" tone=red: cmp.pa > be.ra > be.bs > be.rb > cmp.pb
+flow ckpt "Checkpoint to storage" tone=purple: cmp.pb > st.cl > st.sp > st.tl > st.pfs
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend spine | 7060X6 | 16 | 64x800G, low latency
+  row: Rail leaf | 7060X6 | 32 | 1:1, 8 rails, RoCEv2
+  row: Frontend spine / leaf | 7060X5 / 7050X4 | 2 / 8 | IP fabric for jobs and loaders
+  row: Storage spine | 7800R4 | 2 | VOQ deep buffer, 800G
+  row: Storage leaf (compute / target) | 7060X5 / 7280R3 | 6 / 4 | radix / incast buffer
+  row: OOB | 720XP | 24 | BMC + switch mgmt
+panel risks "Top 3 risks"
+  - "PFC storm or deadlock pauses the whole backend; per-queue watchdog and ECN-first tuning" @be.ra
+  - "Checkpoint incast overruns storage leaves; deep-buffer 7800R4 / 7280R3 and staggered writes" @st.tl
+  - "Flapping optics stall a rail and slow every collective; link-health telemetry and drain" @be.bs
+panel day2 "Day-2 operations"
+  - "CloudVision streams per-queue ECN, PFC and drop counters via gNMI"
+  - "Flap and error-rate alerts drain a rail link before Slurm schedules the next job"
+panel notes "Design notes"
+  - "DCQCN: ECN marks first, PFC only as a lossless backstop; dedicated RoCE traffic class"
+  - "Elephant flows: packet spraying / DLB with rail-aligned ECMP, 1:1 non-blocking"
+  - "Failure domain: one rail per leaf group, so a leaf loss degrades only 1/8 of NIC bandwidth"
+  - "Backend, frontend and storage never share switches"

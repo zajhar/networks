@@ -1,0 +1,21 @@
+{"op":"add_panel","kind":"bom","title":"Bill of materials","columns":["Role","Model","Qty","Why (buffer / radix)"]}
+{"op":"add_panel_row","panel":"bom","cells":["Backend rail leaf","7060X5","64","64x400G: 32 down/32 up, 1:1; shallow buffer, low latency"]}
+{"op":"add_panel_row","panel":"bom","cells":["Backend spine","7060X6","16","64x800G = 128x400G radix, 2-tier non-blocking"]}
+{"op":"add_panel_row","panel":"bom","cells":["Frontend leaf","7060X5","8","400G/200G server access"]}
+{"op":"add_panel_row","panel":"bom","cells":["Frontend spine","7800R4","2","deep buffer VOQ for scheduler/storage incast"]}
+{"op":"add_panel_row","panel":"bom","cells":["Storage spine","7800R4","2","deep buffer absorbs many-to-one checkpoint writes"]}
+{"op":"add_panel_row","panel":"bom","cells":["Storage leaf","7280R3","12","deep-buffer leaf to parallel FS nodes"]}
+{"op":"add_panel_row","panel":"bom","cells":["OOB","720XP","24","1G management"]}
+{"op":"add_panel","kind":"risks","title":"Top 3 risks"}
+{"op":"add_panel_row","panel":"risks","text":"PFC storms / deadlock on lossless RoCEv2 backend; needs PFC watchdog and ECN tuned before PFC","ref":"be.rl"}
+{"op":"add_panel_row","panel":"risks","text":"Elephant-flow hash collisions under-use spine uplinks; collective stalls the whole job","ref":"be.sp"}
+{"op":"add_panel_row","panel":"risks","text":"Checkpoint bursts incast on storage leaves; one failed rail leaf degrades 1/8 of every job","ref":"st.lf"}
+{"op":"add_panel","kind":"notes","title":"RoCEv2 congestion control and load balancing"}
+{"op":"add_panel_row","panel":"notes","text":"PFC on one lossless class (priority 3) only as safety net, ECN marking (WRED min/max) on all backend queues so DCQCN throttles senders first; PFC watchdog on all ports"}
+{"op":"add_panel_row","panel":"notes","text":"Elephant-flow LB: dynamic load balancing (flowlet/adaptive) with RoCE-aware ECMP hashing on QP; optional packet spraying with NIC reordering; rail-optimized wiring keeps same-rail traffic one hop to spine"}
+{"op":"add_panel_row","panel":"notes","text":"Failure domains: one rail = 8 leaves; leaf loss costs 1/8 of rail bandwidth; spine loss costs 1/16 of uplinks; backend, frontend, storage and OOB are separate fabrics so a storage or frontend fault never stalls collectives"}
+{"op":"add_panel_row","panel":"notes","text":"Spine choice: 7060X6 for backend (radix, latency, Tomahawk5); 7800R4 where incast matters (frontend/storage); 7060X5 for 400G leaves"}
+{"op":"add_panel","kind":"day2","title":"Day-2: CloudVision and telemetry"}
+{"op":"add_panel_row","panel":"day2","text":"gNMI streaming: per-port ECN-marked, PFC pause, discard and queue-depth counters; CloudVision flags congested links by pause/ECN thresholds"}
+{"op":"add_panel_row","panel":"day2","text":"Flapping links: CloudVision event correlation on link up/down, FEC/CRC error trends, optic DOM; auto-alert and drain via AVD change control"}
+{"op":"add_panel_row","panel":"day2","text":"Hitless upgrades, config rendered by AVD + Git CI; NIC counters correlate GPU stalls to fabric ports"}

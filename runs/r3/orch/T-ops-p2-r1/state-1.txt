@@ -1,0 +1,41 @@
+title "Video platform: 2 regions + 2 edge PoPs" sub="10M uploads/day, 5M concurrent viewers; L3LS eBGP, EVPN-VXLAN, VRF UPLOAD/APP/BULK/EGRESS"
+tiers ext:"Internet" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+%% Creators and viewers reach PoPs via transit/IXP; PoPs sit above their region (PoP1->DC1, PoP2->DC2), so links are straight.
+%% R-series (7280R3) for DC border/DCI, storage and origin leaves (deep buffer, incast, FlexRoute); X-series (7060X5/7050X4) for spines and GPU/ingress leaves (low latency).
+%% Sizing: 10M uploads/day ~115/s avg, ~1 Gbps ingest at 1 GB avg; 5M viewers x 5 Mbps = 25 Tbps egress, served mostly from PoP caches (~90% hit).
+%% Flows: upload-to-publish in DC1, viewer playback at PoP2 plus cache fill from DC2 origin. Management band with CloudVision at the bottom.
+site net "Internet & users" at=0,0 span=2 kind=zone tone=slate
+  ext: svc cre "Creators (uploads)" user | svc isp "Transit / IXP" internet | svc view "Viewers (5M)" user
+end
+site pop1 "Edge PoP 1" at=0,1 tone=teal
+  pop: pair pe "PoP edge" 7280R3
+  leaf: pair el "Cache leaf" 7050X4
+  svc: svc cache "CDN cache nodes" cdn x200
+  pe == el "2x100G"
+  el == cache "25G"
+end
+site pop2 "Edge PoP 2" at=1,1 like=pop1
+end
+site dc1 "Region DC1" at=0,2 tone=blue
+  edge: pair be "Border / DCI" 7280R3 badge=MACsec,VOQ
+  spine: pair sp "Spine" 7060X5
+  leaf: pair il "Ingress leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair sl "Storage / origin leaf" 7280R3
+  svc: [ing "Upload ingress" tone=amber: svc up "Upload gateways" service x40, svc q "Processing queues" queue] | [prc "Transcode + metadata" tone=purple: svc tc "Transcoders" gpu x2000, svc md "Metadata" database] | [sto "Storage + origin" tone=green: svc os "Object storage" storage, svc org "Origin cache" cdn x50]
+  be == sp "2x400G"
+  mesh spine -- leaf "eBGP 400G"
+  il == up "2x100G"
+  il -- q "25G"
+  gl == tc "2x400G"
+  gl -- md "100G"
+  sl == os "4x100G"
+  sl == org "2x100G"
+  up -- q "enqueue"
+  q -- tc "jobs"
+  tc -- os "write"
+  os -- md "index"
+end
+site dc2 "Region DC2" at=1,2 like=dc1
+end
+site ops "Management & telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI/INT telemetry" database | dev oob "OOB mgmt" 720XP x8
+end

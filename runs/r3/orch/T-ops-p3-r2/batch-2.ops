@@ -1,0 +1,25 @@
+{"op":"replace_line","match":"dev srv","text":"gpu: svc srv \"GPU server 8x H-class GPU, 8x400G rail NICs + 2x frontend\" server x256 badge=2048 GPUs"}
+{"op":"add_row","site":"be","tier":"leaf","items":"dev rl \"Rail leaf (8 rails x 8)\" 7060X5 x64 badge=32 down/32 up"}
+{"op":"add_row","site":"be","tier":"spine","items":"dev bs \"Backend spine\" 7060X6 x16 badge=128x400G"}
+{"op":"add_row","site":"fe","tier":"leaf","items":"dev fl \"Frontend leaf\" 7060X5 x8"}
+{"op":"add_row","site":"fe","tier":"spine","items":"pair fs \"Frontend spine\" 7060X5"}
+{"op":"add_row","site":"fe","tier":"svc","items":"svc jb \"Login / job services\" service"}
+{"op":"add_row","site":"st","tier":"leaf","items":"dev sl \"Storage leaf\" 7060X5 x8"}
+{"op":"add_row","site":"st","tier":"spine","items":"pair ss \"Storage spine\" 7800R4 badge=deep buffer,VOQ"}
+{"op":"add_row","site":"st","tier":"svc","items":"svc pfs \"Parallel FS nodes\" storage x32 badge=NVMe"}
+{"op":"add_row","site":"ops","tier":"svc","items":["svc cvp \"CloudVision\" controller","svc tel \"gNMI telemetry + INT\" database","svc avd \"AVD GitOps\" service","dev oob \"OOB switches\" 720XP x16"]}
+{"op":"add_mesh","site":"be","from":"leaf","to":"spine","type":"--","label":"32x400G per leaf"}
+{"op":"add_mesh","site":"fe","from":"leaf","to":"spine","label":"eBGP 4x400G"}
+{"op":"add_mesh","site":"st","from":"leaf","to":"spine","label":"eBGP 400G"}
+{"op":"add_link","site":"fe","a":"fs","type":"--","b":"jb","label":"100G"}
+{"op":"add_link","site":"st","a":"ss","type":"==","b":"pfs","label":"2x400G"}
+{"op":"add_link","a":"cmp.srv","type":"--","b":"be.rl","label":"8x400G rails"}
+{"op":"add_link","a":"cmp.srv","type":"--","b":"fe.fl","label":"2x200G FE"}
+{"op":"add_link","a":"cmp.srv","type":"--","b":"st.sl","label":"2x200G storage"}
+{"op":"add_link","a":"cmp.sch","type":"--","b":"fe.jb","label":"control"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"be","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"fe","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"st","label":"gNMI"}
+{"op":"add_link","a":"ops.oob","type":"..","b":"cmp","label":"1G OOB"}
+{"op":"add_flow","id":"coll","label":"GPU collective (all-reduce)","tone":"purple","hops":["cmp.srv","be.rl","be.bs","be.rl","cmp.srv"]}
+{"op":"add_flow","id":"ckpt","label":"Checkpoint to storage","tone":"teal","hops":["cmp.srv","st.sl","st.ss","st.pfs"]}

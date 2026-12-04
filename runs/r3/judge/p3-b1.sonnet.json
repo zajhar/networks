@@ -1,0 +1,6 @@
+{"P31A":{"layout":7,"completeness":9,"correctness":7,"style":8,"overall":7.5,"problem":"Backend shown as one spine/one leaf with thick red flow lines overlapping; storage and frontend spines use 7800R4 while backend uses X-series (fine) but layout is slightly cluttered."},
+"P31B":{"layout":4,"completeness":6,"correctness":6,"style":5,"overall":4,"problem":"Huge orange checkpoint loop wraps around the whole canvas, GPU servers placed mid-diagram and title clipped."},
+"P31C":{"layout":5,"completeness":4,"correctness":6,"style":6,"overall":4,"problem":"Flow cards are empty and no flow is drawn, so collective and checkpoint paths are not shown."},
+"P31D":{"layout":6,"completeness":7,"correctness":6,"style":6,"overall":6,"problem":"Frontend 7800R4 spines are overkill and the frontend flow line crosses labels and the MLAG link."},
+"P31E":{"layout":7,"completeness":7,"correctness":6,"style":7,"overall":6.5,"problem":"Same design as D but cleaner; frontend and storage flow paths reasonable though 7800R4 in frontend is weakly justified."},
+"P31F":{"layout":2,"completeness":6,"correctness":5,"style":4,"overall":3,"problem":"Server-to-rail links form a tangled bundle of crossing lines through the rail leaves, with truncated labels and clipped edges."}}

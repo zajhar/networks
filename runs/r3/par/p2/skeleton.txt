@@ -1,0 +1,57 @@
+%% PLAN: Row 0 Internet zone (uploaders, viewers, ISPs). Row 1: two edge PoPs (pop2 is like=pop1). Row 2: two regional DCs (dc2 is like=dc1). Row 3 ops band.
+%% Each DC splits concerns by leaf: app leaf (upload ingress, queues, metadata), GPU leaf (transcoding, X-series), storage leaf (object store, R-series), origin leaf (R-series deep buffer for egress).
+%% Edge PoPs: R-series peering edge (full tables, VOQ), X-series cache leaf. Latency-sensitive app traffic stays on the app leaf; bulk video, replication and egress are on separate leaves.
+%% Sizing assumptions: 10M uploads/day ~ 116/s avg, 5M concurrent x ~5 Mbps ~ 25 Tbps egress; DCI async replication.
+%% Flows: upload-to-publish (pop1 -> dc1), viewer playback (pop2), and cache fill (dc2 -> pop2).
+title "Video platform: 2 regions, 2 edge PoPs" sub="Arista L3LS eBGP, EVPN-VXLAN segmentation, 10M uploads/day, 5M concurrent viewers (~25 Tbps egress assumed)"
+tiers ext:"Internet" edge:"Edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Users & ISPs" at=0,0 span=2 kind=zone tone=slate
+@@SITE net
+@@BRIEF net: label "Users & ISPs", at=0,0, span=2, kind=zone, tone=slate, tier ext only. Define exactly: svc net.up "Uploaders" user x10M; svc net.view "Viewers" user x5M; svc net.isp "ISPs & transit" internet. Local links: net.up -- net.isp "uploads"; net.view -- net.isp "playback".
+site pop1 "Edge PoP A" at=0,1 tone=teal
+@@SITE pop1
+@@BRIEF pop1: label "Edge PoP A", at=0,1, kind=site, tone=teal. Tiers edge, leaf, svc. Define exactly: pair pop1.pe "PoP edge" 7280R3 (edge, deep buffer VOQ, full tables); pair pop1.el "Cache leaf" 7060X5 (leaf); svc pop1.cache "Edge cache servers" icon cdn x200 (svc). Local links: pop1.pe == pop1.el "2x400G"; pop1.el == pop1.cache "2x100G".
+site pop2 "Edge PoP B" at=1,1 like=pop1
+site dc1 "Region 1 DC" at=0,2 tone=blue
+@@SITE dc1
+@@BRIEF dc1: label "Region 1 DC", at=0,2, kind=site, tone=blue. Tiers edge, spine, leaf, svc. Define exactly: pair dc1.be "Border / DCI" 7280R3 badge=MACsec,VOQ (edge); pair dc1.sp "Spine" 7060X5 (spine); leaf row in this order: pair dc1.al "App leaf" 7050X4; pair dc1.gl "GPU leaf" 7060X5; pair dc1.sl "Storage leaf" 7280R3; pair dc1.dl "Metadata + origin leaf" 7280R3. Svc row in this order (5 groups, each tone, label them clearly): [ing "Upload ingress" tone=blue: svc gw "Upload gateway" service x40, svc q "Processing queues" queue]; [tc "Transcoding" tone=purple: svc gpu "GPU workers" gpu x500]; [obj "Object storage" tone=amber: svc os "Object store" storage]; [md "Metadata" tone=green: svc meta "Metadata DB" database]; [org "Origin delivery" tone=red: svc origin "Origin servers" server x100]. Resulting ids dc1.gw, dc1.q, dc1.gpu, dc1.os, dc1.meta, dc1.origin (group ids ing, tc, obj, md, org are separate). IMPORTANT: ids dc1.obj, dc1.org etc. are group ids; flows below use dc1.os/dc1.origin. Local links: dc1.be == dc1.sp "2x400G"; mesh spine -- leaf "eBGP 2x400G"; dc1.al == dc1.gw "2x25G"; dc1.al == dc1.q "2x25G"; dc1.gw -- dc1.q "enqueue"; dc1.q -- dc1.gpu "jobs"; dc1.gl == dc1.gpu "4x400G RDMA/bulk"; dc1.gpu -- dc1.os "renditions"; dc1.sl == dc1.os "4x100G"; dc1.os -- dc1.meta "publish"; dc1.dl == dc1.meta "2x25G"; dc1.dl == dc1.origin "4x100G". Keep latency-sensitive (al, meta) apart from bulk (gl, sl, dl).
+site dc2 "Region 2 DC" at=1,2 like=dc1
+site ops "Management & telemetry" at=0,3 span=2 kind=band tone=amber
+@@SITE ops
+@@BRIEF ops: label "Management & telemetry", at=0,3, span=2, kind=band, tone=amber, tier svc only. Define exactly: svc ops.cvp "CloudVision" controller; svc ops.avd "AVD + GitOps" service; svc ops.tel "gNMI + LANZ telemetry" database; dev ops.oob "OOB mgmt" 720XP x24. No local links.
+net.isp -p- pop1.pe "transit / peering"
+net.isp -p- pop2.pe "transit / peering"
+pop1.pe -w- dc1.be "backhaul 2x400G"
+pop2.pe -w- dc2.be "backhaul 2x400G"
+dc1.be -w- dc2.be "DCI EVPN"
+dc1.os >> dc2.os "async replication"
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+ops.cvp .. pop1 "gNMI"
+ops.cvp .. pop2 "gNMI"
+flow upload "Upload to publish" tone=blue: net.up > net.isp > pop1.pe > dc1.be > dc1.sp > dc1.al > dc1.gw > dc1.q > dc1.gpu > dc1.os > dc1.meta
+flow play "Viewer playback" tone=green: net.view > net.isp > pop2.pe > pop2.el > pop2.cache
+flow fill "Cache fill on miss" tone=amber: dc2.origin > dc2.dl > dc2.sp > dc2.be > pop2.pe > pop2.el > pop2.cache
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: PoP edge | 7280R3 | 4 | full tables, VOQ deep buffer for egress
+  row: PoP cache leaf | 7060X5 | 4 | 400G low latency to caches
+  row: DC border / DCI | 7280R3 | 4 | MACsec DCI, deep buffer
+  row: DC spine | 7060X5 | 8 | high radix 400G
+  row: App leaf | 7050X4 | 4 | latency-sensitive EVPN leaf
+  row: GPU leaf | 7060X5 | 8 | transcoding fabric, shallow buffer
+  row: Storage / origin leaf | 7280R3 | 8 | incast and egress absorption
+  row: OOB | 720XP | 24 | management
+panel risks "Top 3 risks"
+  - "Transcoding bursts congest shared spine and starve app traffic" @dc1.gl
+  - "Origin fill storm after a cache miss wave" @dc2.origin
+  - "Regional failure while async replication lags" @dc1.be
+panel day2 "Day-2 operations"
+  - "CloudVision change control and hitless upgrades; AVD + Git CI per region"
+  - "gNMI streaming + LANZ microburst visibility on storage and origin leaves"
+  - "Regional recovery runbook: drain with graceful shutdown, shift DNS/anycast to peer region"
+panel notes "Design notes"
+  - "Sizing assumptions: 10M uploads/day ~116/s; 5M viewers x 5 Mbps ~25 Tbps egress across PoPs"
+  - "R-series (7280R3) at peering, DCI, storage, origin: deep buffer and VOQ absorb speed mismatch and incast"
+  - "X-series (7060X5/7050X4) at spine, GPU and app leaves: low latency, shallow buffer"
+  - "Segmentation: VRFs per traffic class (app, bulk, replication, egress); eBGP underlay, EVPN-VXLAN overlay"
+  - "Failure containment: per-region fault domains, ECMP, MLAG pairs, DCI via EVPN"
