@@ -1,0 +1,62 @@
+%% PLAN: Internet/WAN zone on top spanning 3 columns; HQ campus col 0 (with its server room), two mirrored branches cols 1-2 under the SD-WAN cloud.
+%% HQ: Internet edge 7280R3 pair (full tables, deep buffer) + NGFW HA, WAN hub 7280R3A, campus core 7050X4 pair, per-building 7050X3 distribution, 720XP PoE access.
+%% Server room = 7050X3 leaf pair beside the core with an ERP/NAS group under it in the distribution row; no separate DC fabric at this scale.
+%% Branches are SD-WAN edge + 720XP access, mirrored with like=. CloudVision/AGNI/OOB in the bottom band.
+%% Flows: HQ user to SaaS (access > dist > core > NGFW > edge > ISP) and branch user to ERP in the server room over SD-WAN.
+title "Enterprise campus: HQ + 2 branches + server room" sub="Arista L3 campus spine-leaf, VXLAN macro-segmentation, SD-WAN branches, CloudVision"
+tiers ext:"Internet / WAN" edge:"Edge" core:"Core" dist:"Distribution" access:"Access" svc:"Endpoints"
+site net "Internet & carriers" at=0,0 span=3 kind=zone tone=slate
+  ext: svc saas "SaaS / M365" cloud | svc isp "Dual ISP" internet | svc wan "SD-WAN underlay" cloud
+  saas -- isp "HTTPS"
+end
+site hq "HQ campus" at=0,1 tone=blue
+  edge:   svc fw "NGFW HA pair" firewall | pair ie "Internet edge" 7280R3 | dev wh "WAN hub" 7280R3A
+  core:   pair co "Campus core" 7050X4 | pair sl "Server-room leaf" 7050X3
+  dist:   pair da "Bldg A distribution" 7050X3 | pair db "Bldg B distribution" 7050X3 | [srv "Server room" tone=green: svc erp "ERP / AD / DHCP" server x12, svc nas "Backup NAS" storage badge=120TB]
+  access: dev aa "Access bldg A" 720XP x24 | dev ab "Access bldg B" 720XP x16
+  svc:    svc ua "Staff + Wi-Fi 6E" user x900 | svc ub "Labs + IoT" user x400
+  ie -- fw "2x10G"
+  fw == co "2x40G"
+  wh == co "2x100G"
+  co == da "2x100G"
+  co == db "2x100G"
+  da == aa "2x25G"
+  db == ab "2x25G"
+  aa -- ua "mGig PoE"
+  ab -- ub "1G PoE"
+  co == sl "2x100G"
+  sl == erp "4x25G"
+  sl == nas "2x25G"
+end
+site b1 "Branch North" at=1,1 kind=zone tone=teal
+  edge:   svc sw "SD-WAN edge" router badge=LTE
+  access: dev ac "Branch access" 720XP x2
+  svc:    svc us "Branch users" user x60
+  sw -- ac "2x10G"
+  ac -- us "PoE"
+end
+site b2 "Branch South" at=2,1 like=b1
+site ops "Management & NAC" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc agni "AGNI NAC" service | svc tel "Syslog / gNMI" database | dev oob "OOB mgmt" 720XP x4
+end
+net.isp -p- hq.ie "2x10G transit"
+net.wan -w- hq.wh "2x10G"
+net.wan -w- b1.sw "Broadband + LTE"
+net.wan -w- b2.sw "Broadband + LTE"
+ops.cvp .. hq "gNMI"
+ops.cvp .. b1 "gNMI"
+flow web "HQ user to SaaS" tone=red: hq.ua > hq.aa > hq.da > hq.co > hq.fw > hq.ie > net.isp > net.saas
+flow erp "Branch user to ERP" tone=purple: b1.us > b1.ac > b1.sw > net.wan > hq.wh > hq.co > hq.sl > hq.erp
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Internet edge | 7280R3 | 2 | full tables, deep buffer
+  row: WAN hub | 7280R3A | 1 | SD-WAN/MPLS aggregation
+  row: Campus core | 7050X4 | 2 | 100G spine, EVPN
+  row: Distribution / server leaf | 7050X3 | 6 | 25G downlinks
+  row: Access + OOB | 720XP | 48 | PoE, mGig
+panel risks "Top 3 risks"
+  - "Single WAN hub: branch traffic has no second head-end" @hq.wh
+  - "NGFW throughput caps Internet growth" @hq.fw
+  - "Branch LTE backup is metered; watch failover cost" @b1.sw
+panel day2 "Day-2 operations"
+  - "CloudVision change control and zero-touch for 720XP access"
+  - "AGNI 802.1X / MAB with VXLAN group-based segmentation"

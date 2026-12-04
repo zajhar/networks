@@ -1,0 +1,69 @@
+%% PLAN: Internet/branch zone top-left, colo cloud on-ramp top-right centred over both cloud regions; on-prem DC + 2 cloud regions in row 1.
+%% DC border leaves 7280R3 (Internet + colo DCI); colo on-ramp routers 7280R3A (MACsec, 1M+ routes) terminate Direct Connect and ExpressRoute.
+%% Security stack (NGFW + IPS/TLS inspection) is a group in the edge row between SD-WAN hub and border leaf, so inspection is inline and bl drops straight to the spine.
+%% Cloud regions are kind=plane with only gateway / transit / workload rows; tiers stay aligned with the DC.
+%% Flows: branch user to cloud A app via SD-WAN hub, NGFW and colo; cloud B app reading on-prem database over ExpressRoute.
+title "Hybrid multicloud: on-prem DC + 2 cloud regions + SD-WAN" sub="EVPN-VXLAN DC, private on-ramps via colo, centralised inspection, SASE for remote users"
+tiers ext:"Internet / branches" edge:"Edge / on-ramp" sec:"Security" spine:"Spine / transit" leaf:"Leaf" svc:"Workloads"
+site net "Internet & branches" at=0,0 kind=zone tone=slate
+  ext: svc br "SD-WAN branches" router x80 | svc inet "Internet" internet | svc sase "SASE PoP" firewall
+  sase -- inet "HTTPS"
+end
+site colo "Colo cloud on-ramp" at=1,0 span=2 tone=purple
+  ext: pair cr "Cloud on-ramp" 7280R3A badge=MACsec | svc cx "Cloud exchange" cloud
+  cr -- cx "VLAN handoff"
+end
+site dc "On-prem DC" at=0,1 tone=blue
+  edge:  svc sdh "SD-WAN hub" router | [ss "Security stack" tone=red: svc ngfw "NGFW cluster" firewall, svc ips "IPS / TLS decrypt" firewall] | pair bl "Border leaf" 7280R3 badge=MACsec
+  spine: pair sp "Spine" 7060X5
+  leaf:  pair cl "Compute leaf" 7050X4 x4 | pair sl "Storage leaf" 7280R3
+  svc:   svc k8s "K8s / VM farm" server x150 | svc db "Oracle / SQL" database
+  sdh -- ngfw "2x10G"
+  ngfw == bl "4x100G"
+  bl == sp "4x400G"
+  mesh spine -- leaf "eBGP 100G"
+  cl == k8s "2x25G"
+  sl == db "4x100G"
+end
+site aws "Cloud A region" at=1,1 kind=plane tone=amber
+  edge:  svc dx "Direct Connect GW" router
+  sec:   svc nfw "Cloud firewall" firewall
+  spine: svc tgw "Transit gateway" router
+  svc:   svc vpc "App VPCs" cloud x40
+  dx -- nfw "BGP"
+  nfw -- tgw "inspect"
+  tgw -- vpc "attach"
+end
+site az "Cloud B region" at=2,1 kind=plane tone=teal
+  edge:  svc er "ExpressRoute GW" router
+  sec:   svc afw "Cloud firewall" firewall
+  spine: svc hub "vWAN hub" router
+  svc:   svc vnet "App VNets" cloud x25
+  er -- afw "BGP"
+  afw -- hub "inspect"
+  hub -- vnet "peering"
+end
+site ops "Operations" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc siem "SIEM / NDR" database | svc ipam "IPAM / DNS" service | svc tf "Terraform + AVD" service
+end
+net.br -w- dc.sdh "SD-WAN"
+net.inet -p- dc.bl "2x10G"
+dc.bl -w- colo.cr "DCI 2x100G"
+colo.cr -w- aws.dx "DX 2x10G"
+colo.cr -w- az.er "ER 2x10G"
+ops.cvp .. dc "gNMI"
+flow br "Branch user to cloud A app" tone=red: net.br > dc.sdh > dc.ngfw > dc.bl > colo.cr > aws.dx > aws.nfw > aws.tgw > aws.vpc
+flow db "Cloud B app reads on-prem DB" tone=purple: az.vnet > az.hub > az.afw > az.er > colo.cr > dc.bl > dc.sp > dc.sl > dc.db
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Border leaf | 7280R3 | 2 | Internet + DCI, MACsec
+  row: Cloud on-ramp | 7280R3A | 2 | MACsec, large tables
+  row: Spine | 7060X5 | 2 | 400G
+  row: Compute leaf | 7050X4 | 8 | EVPN, 25G
+  row: Storage leaf | 7280R3 | 2 | DB incast buffer
+panel risks "Top 3 risks"
+  - "Single colo for both cloud on-ramps" @colo.cr
+  - "Hairpin through central NGFW adds latency for branches" @dc.ngfw
+  - "Cloud egress cost for DB reads from cloud B" @az.er
+panel day2 "Day-2 operations"
+  - "Terraform for cloud gateways, AVD for Arista configs, one Git repo"
+  - "CloudVision + SIEM correlate on-ramp BGP flaps with app alerts"

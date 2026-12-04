@@ -37,8 +37,8 @@ sites:                                  # max 7
         items: [ITEM]                   # max 7, left -> right
     links: [LINK]                       # links local to this site (local ids)
 links: [LINK]                           # links BETWEEN sites (site.id refs)
-flows:                                  # max 2
-  - {id: string, label: string, tone: TONE, hops: [ref]}       # max 9 hops
+flows:                                  # max 4
+  - {id: string, label: string, tone: TONE, hops: [ref]}       # max 14 hops
 panels:
   - kind: bom | risks | day2 | notes
     title: string

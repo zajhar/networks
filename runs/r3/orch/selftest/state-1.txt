@@ -1,0 +1,9 @@
+title "Selftest CDN edge" sub="small orch3 test"
+tiers ext:"Internet" edge:"Edge" spine:"Spine" leaf:"Leaf" svc:"Services"
+%% Internet on top, one DC below, ops band at the bottom
+site net "Internet" at=0,0 kind=zone tone=slate
+end
+site dc1 "DC1" at=0,1 tone=blue
+end
+site ops "Management" at=0,2 kind=band tone=amber
+end

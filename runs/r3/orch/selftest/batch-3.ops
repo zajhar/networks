@@ -1,0 +1,7 @@
+{"op":"add_link","a":"net.ixp","type":"-p-","b":"dc1.pe","label":"IXP 4x100G"}
+{"op":"add_link","text":"net.tr -p- dc1.pe \"Transit 2x100G\""}
+{"op":"add_link","site":"dc1","a":"pe","type":"==","b":"sp","label":"2x400G"}
+{"op":"add_mesh","site":"dc1","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_link","site":"dc1","text":"lf == oca \"LACP 2x100G\""}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"dc1","label":"gNMI"}
+{"op":"add_link","a":"dc1.nope","type":"--","b":"dc1.sp"}

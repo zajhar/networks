@@ -1,0 +1,21 @@
+title "Selftest CDN edge" sub="small orch3 test"
+tiers ext:"Internet" edge:"Edge" spine:"Spine" leaf:"Leaf" svc:"Services"
+%% Internet on top, one DC below, ops band at the bottom
+site net "Internet" at=0,0 kind=zone tone=slate
+  ext: svc ixp "IXP peering" internet | svc tr "IP transit" cloud
+end
+site dc1 "DC1" at=0,1 tone=blue
+  edge: pair pe "Peering edge" 7280R3 badge=RPKI
+  spine: pair sp "Spine" 7060X5
+  leaf: pair lf "Leaf" 7050X4
+  svc: svc oca "Cache servers" server x40
+  pe == sp "2x400G"
+  mesh spine -- leaf "eBGP 400G"
+  lf == oca "LACP 2x100G"
+end
+site ops "Management" at=0,2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD GitOps" service
+end
+net.ixp -p- dc1.pe "IXP 4x100G"
+net.tr -p- dc1.pe "Transit 2x100G"
+ops.cvp .. dc1 "gNMI"

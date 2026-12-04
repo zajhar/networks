@@ -104,7 +104,7 @@ Endpoints:
 - An ordered list of node ids for one end-to-end path, with ≤ 9 hops.
 - Consecutive hops should be linked (by a `link` or a `mesh`). The engine draws the flow as numbered orange arrows along those links.
 - A hop can return through a node (`lf1 > ocas > lf1`).
-- At most 2 flows. Show each flow's step list with `panel=flow:<id>`.
+- At most 4 flows. Show each flow's step list with `panel=flow:<id>`.
 
 **`risk`**
 - At most 3 risks. Each is one sentence: the risk, then a semicolon, then the mitigation.
@@ -203,7 +203,7 @@ Role guidance:
 - 16 `link` lines instead of one `mesh`.
 - Edge labels longer than 18 characters. Sentences on the canvas.
 - A flow hop between two nodes that have no link. Link them first.
-- More than 3 risks, 2 flows or 3 notes.
+- More than 3 risks, 4 flows or 3 notes.
 - Putting the management network in the middle of the data path. Give it a side column or the bottom band.
 
 ---

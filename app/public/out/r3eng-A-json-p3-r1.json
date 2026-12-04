@@ -1,0 +1,1291 @@
+{
+ "meta": {
+  "title": "2,048-GPU AI training cluster: backend, frontend, storage and OOB fabrics",
+  "concept": "tr-json",
+  "prompt": "",
+  "notes": "PLAN: Three separate fabrics over one GPU pod: backend (RoCEv2 scale-out, rail-optimized), frontend (scheduler + storage access), storage (parallel filesystem). OOB and CloudVision in a bottom band. / Backend: 256 servers x 8 x 400G = 2,048 ports. 64 rail leaves (7060X5, 32 down / 32 up, 1:1) and 16 spines (7060X6, 64x800G split to 128x400G). Shallow buffer is fine: the fabric is non-blocking, ECN/DCQCN keeps queues short, and low latency matters for collectives. / 7800R4 is kept off the backend because its deep buffer and VOQ cost more than they return on a 1:1 fabric. It is used as the storage spine, where checkpoint writes cause incast and need buffer. / Storage leaves and FS-side leaves are 7280R3 (deep buffer, absorbs incast at the filesystem nodes). The frontend uses 7050X4 leaves and a 7060X5 spine pair for feature-rich, cheap 100G access. / Rail-optimized: rail N of every server lands on the same leaf, so most all-reduce traffic stays one hop from its rail leaf. Leaf groups A and B each serve 128 servers; cross-group traffic goes through the spines. / Flows: GPU collective (server A -> rail leaf A -> spine -> rail leaf B -> server B) and checkpoint (server B -> storage leaf -> storage spine -> FS leaf -> parallel FS), drawn separately."
+ },
+ "nodes": [
+  {
+   "id": "be",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "width": 600,
+   "height": 360,
+   "zIndex": -2,
+   "data": {
+    "label": "Backend fabric (scale-out, RoCEv2)",
+    "tone": "purple",
+    "variant": "plane"
+   }
+  },
+  {
+   "id": "fe",
+   "type": "group",
+   "position": {
+    "x": 696,
+    "y": 0
+   },
+   "width": 600,
+   "height": 360,
+   "zIndex": -2,
+   "data": {
+    "label": "Frontend network",
+    "tone": "blue",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "st",
+   "type": "group",
+   "position": {
+    "x": 1392,
+    "y": 0
+   },
+   "width": 600,
+   "height": 360,
+   "zIndex": -2,
+   "data": {
+    "label": "Storage network",
+    "tone": "green",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "gpu",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 464
+   },
+   "width": 1296,
+   "height": 168,
+   "zIndex": -2,
+   "data": {
+    "label": "GPU compute pod (256 servers, 2,048 GPUs)",
+    "tone": "amber",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "fsn",
+   "type": "group",
+   "position": {
+    "x": 1392,
+    "y": 464
+   },
+   "width": 600,
+   "height": 168,
+   "zIndex": -2,
+   "data": {
+    "label": "Parallel filesystem",
+    "tone": "green",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "ops",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 736
+   },
+   "width": 1992,
+   "height": 168,
+   "zIndex": -2,
+   "data": {
+    "label": "Management, telemetry and OOB",
+    "tone": "amber",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "tier-0-spine",
+   "type": "text",
+   "position": {
+    "x": -61,
+    "y": 92
+   },
+   "selectable": false,
+   "data": {
+    "text": "SPINE",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-0-leaf",
+   "type": "text",
+   "position": {
+    "x": -54,
+    "y": 276
+   },
+   "selectable": false,
+   "data": {
+    "text": "LEAF",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-host",
+   "type": "text",
+   "position": {
+    "x": -195,
+    "y": 552
+   },
+   "selectable": false,
+   "data": {
+    "text": "COMPUTE / STORAGE NODES",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-2-svc",
+   "type": "text",
+   "position": {
+    "x": -98,
+    "y": 824
+   },
+   "selectable": false,
+   "data": {
+    "text": "MANAGEMENT",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "title",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -112
+   },
+   "data": {
+    "text": "2,048-GPU AI training cluster: backend, frontend, storage and OOB fabrics",
+    "size": "xl"
+   }
+  },
+  {
+   "id": "subtitle",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -64
+   },
+   "data": {
+    "text": "256 servers x 8 GPUs, 400G per GPU; RoCEv2 lossless backend; eBGP underlay; CloudVision telemetry",
+    "size": "md",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "legend",
+   "type": "note",
+   "position": {
+    "x": 2088,
+    "y": 0
+   },
+   "width": 400,
+   "data": {
+    "title": "Legend",
+    "lines": [
+     "thick dark solid — LAG / MLAG peer-link",
+     "thin grey solid — physical link",
+     "grey dotted — management / telemetry",
+     "amber device — R-series, deep buffer / VOQ",
+     "blue device — X-series, low latency / high radix",
+     "numbered arrows — flow steps (see flow cards)",
+     "⚠n badge — risk n (see risks)",
+     "×N — representative node for N instances",
+     "mgmt / telemetry (not drawn): CloudVision → Backend fabric (scale-out, RoCEv2) (gNMI); CloudVision → Frontend network (gNMI)"
+    ],
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "flownote0",
+   "type": "note",
+   "position": {
+    "x": 2088,
+    "y": 280
+   },
+   "width": 400,
+   "data": {
+    "title": "Flow: GPU-to-GPU collective (all-reduce)",
+    "lines": [
+     "1. GPU servers 0-127 → Rail leaves A (servers 0-127)",
+     "2. Rail leaves A (servers 0-127) → Backend spine",
+     "3. Backend spine → Rail leaves B (servers 128-255)",
+     "4. Rail leaves B (servers 128-255) → GPU servers 128-255"
+    ],
+    "tone": "purple"
+   }
+  },
+  {
+   "id": "flownote1",
+   "type": "note",
+   "position": {
+    "x": 2088,
+    "y": 432
+   },
+   "width": 400,
+   "data": {
+    "title": "Flow: Checkpoint to storage",
+    "lines": [
+     "1. GPU servers 128-255 → Server-side storage leaf",
+     "2. Server-side storage leaf → Storage spine",
+     "3. Storage spine → FS-side leaf",
+     "4. FS-side leaf → FS data nodes (NVMe)"
+    ],
+    "tone": "green"
+   }
+  },
+  {
+   "id": "panel0",
+   "type": "note",
+   "position": {
+    "x": 2088,
+    "y": 584
+   },
+   "width": 400,
+   "data": {
+    "title": "Bill of materials",
+    "table": {
+     "columns": [
+      "Role",
+      "Model",
+      "Qty",
+      "Why"
+     ],
+     "rows": [
+      [
+       "Backend rail leaf",
+       "7060X5",
+       "64",
+       "64x400G, 32 down / 32 up, low latency"
+      ],
+      [
+       "Backend spine",
+       "7060X6",
+       "16",
+       "64x800G = 128x400G, high radix, 1:1"
+      ],
+      [
+       "Storage spine",
+       "7800R4",
+       "2",
+       "deep buffer + VOQ for checkpoint incast"
+      ],
+      [
+       "Storage / FS leaf",
+       "7280R3",
+       "24",
+       "deep buffer at incast points"
+      ],
+      [
+       "Frontend leaf",
+       "7050X4",
+       "8",
+       "feature-rich 100G access"
+      ],
+      [
+       "Frontend spine",
+       "7060X5",
+       "2",
+       "400G radix, low cost"
+      ],
+      [
+       "OOB",
+       "720XP",
+       "12",
+       "1G management"
+      ]
+     ]
+    },
+    "tone": "blue"
+   }
+  },
+  {
+   "id": "panel1",
+   "type": "note",
+   "position": {
+    "x": 2512,
+    "y": 0
+   },
+   "width": 400,
+   "data": {
+    "title": "Top 3 risks",
+    "lines": [
+     "⚠1 PFC storms or deadlock on the lossless backend stall the whole job",
+     "⚠2 Elephant-flow hash polarization on ECMP unbalances spine links",
+     "⚠3 Checkpoint burst incast overruns the storage tier"
+    ],
+    "tone": "red"
+   }
+  },
+  {
+   "id": "panel2",
+   "type": "note",
+   "position": {
+    "x": 2512,
+    "y": 168
+   },
+   "width": 400,
+   "data": {
+    "title": "Day-2: congestion and flap detection",
+    "lines": [
+     "CloudVision streams gNMI counters: ECN marks, PFC pause rates, queue depth, drops per port",
+     "Link flap and CRC/FEC trend alerts; auto-drain flapping links via AVD change control",
+     "Rail-aware dashboards: per-rail utilization to spot imbalance; hitless upgrades by rail"
+    ],
+    "tone": "green"
+   }
+  },
+  {
+   "id": "panel3",
+   "type": "note",
+   "position": {
+    "x": 2512,
+    "y": 344
+   },
+   "width": 400,
+   "data": {
+    "title": "RoCEv2, load balancing, failure domains",
+    "lines": [
+     "RoCEv2 congestion control: ECN marks early, DCQCN throttles senders; PFC only as a headroom backstop on the RDMA priority",
+     "Elephant flows: dynamic load balancing (flowlet) and RoCE-aware hashing; per-rail ECMP across 16 spines",
+     "Failure domains: one rail leaf failure removes 1 of 8 rails for 32 servers; a spine failure removes 1/16 of capacity; fabrics are isolated",
+     "Separate backend, frontend and storage fabrics so a storage burst cannot cause backend PFC"
+    ],
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "be.sp",
+   "type": "device",
+   "parentId": "be",
+   "position": {
+    "x": 216,
+    "y": 64
+   },
+   "data": {
+    "label": "Backend spine",
+    "model": "7060X6",
+    "sublabel": "×16",
+    "icon": "spine",
+    "tone": "blue",
+    "badges": [
+     "⚠1",
+     "800G",
+     "ECN"
+    ],
+    "width": 176,
+    "height": 72
+   }
+  },
+  {
+   "id": "be.rlA",
+   "type": "device",
+   "parentId": "be",
+   "position": {
+    "x": 32,
+    "y": 248
+   },
+   "data": {
+    "label": "Rail leaves A (servers 0-127)",
+    "model": "7060X5",
+    "sublabel": "×32",
+    "icon": "spine",
+    "tone": "blue",
+    "badges": [
+     "⚠2",
+     "PFC",
+     "ECN"
+    ],
+    "width": 248,
+    "height": 72
+   }
+  },
+  {
+   "id": "be.rlB",
+   "type": "device",
+   "parentId": "be",
+   "position": {
+    "x": 320,
+    "y": 248
+   },
+   "data": {
+    "label": "Rail leaves B (servers 128-255)",
+    "model": "7060X5",
+    "sublabel": "×32",
+    "icon": "spine",
+    "tone": "blue",
+    "badges": [
+     "PFC",
+     "ECN"
+    ],
+    "width": 248,
+    "height": 72
+   }
+  },
+  {
+   "id": "fe.sp.1",
+   "type": "device",
+   "parentId": "fe",
+   "position": {
+    "x": 104,
+    "y": 64
+   },
+   "data": {
+    "label": "Frontend spine 1",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "blue",
+    "width": 176,
+    "height": 72
+   }
+  },
+  {
+   "id": "fe.sp.2",
+   "type": "device",
+   "parentId": "fe",
+   "position": {
+    "x": 328,
+    "y": 64
+   },
+   "data": {
+    "label": "Frontend spine 2",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "blue",
+    "width": 176,
+    "height": 72
+   }
+  },
+  {
+   "id": "fe.fl",
+   "type": "device",
+   "parentId": "fe",
+   "position": {
+    "x": 32,
+    "y": 248
+   },
+   "data": {
+    "label": "Frontend leaf",
+    "model": "7050X4",
+    "sublabel": "×8",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 248,
+    "height": 72
+   }
+  },
+  {
+   "id": "fe.sched",
+   "type": "device",
+   "parentId": "fe",
+   "position": {
+    "x": 320,
+    "y": 248
+   },
+   "data": {
+    "label": "Slurm / K8s scheduler",
+    "icon": "controller",
+    "width": 248,
+    "height": 72
+   }
+  },
+  {
+   "id": "st.ss.1",
+   "type": "device",
+   "parentId": "st",
+   "position": {
+    "x": 104,
+    "y": 64
+   },
+   "data": {
+    "label": "Storage spine 1",
+    "model": "7800R4",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "⚠3",
+     "VOQ",
+     "deep buffer"
+    ],
+    "width": 176,
+    "height": 72
+   }
+  },
+  {
+   "id": "st.ss.2",
+   "type": "device",
+   "parentId": "st",
+   "position": {
+    "x": 328,
+    "y": 64
+   },
+   "data": {
+    "label": "Storage spine 2",
+    "model": "7800R4",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "⚠3",
+     "VOQ",
+     "deep buffer"
+    ],
+    "width": 176,
+    "height": 72
+   }
+  },
+  {
+   "id": "st.sl",
+   "type": "device",
+   "parentId": "st",
+   "position": {
+    "x": 32,
+    "y": 248
+   },
+   "data": {
+    "label": "Server-side storage leaf",
+    "model": "7280R3",
+    "sublabel": "×16",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 248,
+    "height": 72
+   }
+  },
+  {
+   "id": "st.fl",
+   "type": "device",
+   "parentId": "st",
+   "position": {
+    "x": 320,
+    "y": 248
+   },
+   "data": {
+    "label": "FS-side leaf",
+    "model": "7280R3",
+    "sublabel": "×8",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 248,
+    "height": 72
+   }
+  },
+  {
+   "id": "gpu.srvA",
+   "type": "device",
+   "parentId": "gpu",
+   "position": {
+    "x": 480,
+    "y": 64
+   },
+   "data": {
+    "label": "GPU servers 0-127",
+    "sublabel": "×128 · 8x400G rails + FE + stora…",
+    "icon": "gpu",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "gpu.srvB",
+   "type": "device",
+   "parentId": "gpu",
+   "position": {
+    "x": 768,
+    "y": 64
+   },
+   "data": {
+    "label": "GPU servers 128-255",
+    "sublabel": "×128 · 8x400G rails + FE + stora…",
+    "icon": "gpu",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "fsn.pfs",
+   "type": "device",
+   "parentId": "fsn",
+   "position": {
+    "x": 32,
+    "y": 64
+   },
+   "data": {
+    "label": "FS data nodes (NVMe)",
+    "sublabel": "×48",
+    "icon": "storage",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "fsn.mds",
+   "type": "device",
+   "parentId": "fsn",
+   "position": {
+    "x": 320,
+    "y": 64
+   },
+   "data": {
+    "label": "Metadata servers",
+    "sublabel": "×8",
+    "icon": "database",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "ops.cvp",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 520,
+    "y": 64
+   },
+   "data": {
+    "label": "CloudVision",
+    "icon": "controller",
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "ops.avd",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 768,
+    "y": 64
+   },
+   "data": {
+    "label": "AVD + GitOps",
+    "icon": "service",
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "ops.tel",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 1016,
+    "y": 64
+   },
+   "data": {
+    "label": "gNMI / INT telemetry",
+    "icon": "database",
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "ops.oob",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 1264,
+    "y": 64
+   },
+   "data": {
+    "label": "OOB mgmt switches",
+    "model": "720XP",
+    "sublabel": "×12",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 208,
+    "height": 64
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "source": "fe.sp.1",
+   "target": "fe.sp.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "width": 2
+   }
+  },
+  {
+   "id": "e1",
+   "source": "st.ss.1",
+   "target": "st.ss.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "width": 2
+   }
+  },
+  {
+   "id": "e2",
+   "source": "be.sp",
+   "target": "be.rlA",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e3",
+   "source": "be.sp",
+   "target": "be.rlB",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "400G ECMP 1:1",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e4",
+   "source": "fe.sp.1",
+   "target": "fe.fl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e5",
+   "source": "fe.sp.1",
+   "target": "fe.sched",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e6",
+   "source": "fe.sp.2",
+   "target": "fe.fl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e7",
+   "source": "fe.sp.2",
+   "target": "fe.sched",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "400G eBGP",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e8",
+   "source": "st.ss.1",
+   "target": "st.sl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e9",
+   "source": "st.ss.1",
+   "target": "st.fl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e10",
+   "source": "st.ss.2",
+   "target": "st.sl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e11",
+   "source": "st.ss.2",
+   "target": "st.fl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "400G ECMP",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e12",
+   "source": "st.fl",
+   "target": "fsn.mds",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "100G"
+   }
+  },
+  {
+   "id": "e13",
+   "source": "fe.sched",
+   "target": "fe.fl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "25G"
+   }
+  },
+  {
+   "id": "e14",
+   "source": "gpu.srvA",
+   "target": "fe.fl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "2x100G FE"
+   }
+  },
+  {
+   "id": "e15",
+   "source": "st.fl",
+   "target": "fsn.pfs",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "2x200G"
+   }
+  },
+  {
+   "id": "e16",
+   "source": "gpu.srvA",
+   "target": "be.rlA",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "8x400G rails"
+   }
+  },
+  {
+   "id": "e17",
+   "source": "gpu.srvB",
+   "target": "be.rlB",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "8x400G rails"
+   }
+  },
+  {
+   "id": "e18",
+   "source": "fe.fl",
+   "target": "st.sl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "FE to storage",
+    "points": [
+     {
+      "x": 852,
+      "y": 320
+     },
+     {
+      "x": 852,
+      "y": 344
+     },
+     {
+      "x": 1548,
+      "y": 344
+     },
+     {
+      "x": 1548,
+      "y": 320
+     }
+    ]
+   }
+  },
+  {
+   "id": "e19",
+   "source": "gpu.srvB",
+   "target": "st.sl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "2x200G storage"
+   }
+  },
+  {
+   "id": "e20",
+   "source": "ops.cvp",
+   "target": "st.ss.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "mgmt",
+    "label": "gNMI",
+    "points": [
+     {
+      "x": 635,
+      "y": 800
+     },
+     {
+      "x": 635,
+      "y": 650
+     },
+     {
+      "x": 1374,
+      "y": 650
+     },
+     {
+      "x": 1374,
+      "y": 360
+     },
+     {
+      "x": 1692,
+      "y": 360
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-coll-0-0",
+   "source": "gpu.srvA",
+   "target": "be.rlA",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#7e22ce",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "purple",
+    "step": 1,
+    "arrow": true,
+    "points": [
+     {
+      "x": 555.2,
+      "y": 522.9
+     },
+     {
+      "x": 434.5,
+      "y": 448.5
+     },
+     {
+      "x": 432.8,
+      "y": 447.5
+     },
+     {
+      "x": 217.6,
+      "y": 314.9
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-coll-1-0",
+   "source": "be.rlA",
+   "target": "be.sp",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#7e22ce",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "purple",
+    "step": 2,
+    "arrow": true,
+    "points": [
+     {
+      "x": 189.6,
+      "y": 251.8
+     },
+     {
+      "x": 234,
+      "y": 196.5
+     },
+     {
+      "x": 235.3,
+      "y": 195
+     },
+     {
+      "x": 279.7,
+      "y": 139.8
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-coll-2-0",
+   "source": "be.sp",
+   "target": "be.rlB",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#7e22ce",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "purple",
+    "step": 3,
+    "arrow": true,
+    "points": [
+     {
+      "x": 326.6,
+      "y": 139.6
+     },
+     {
+      "x": 380.5,
+      "y": 210.5
+     },
+     {
+      "x": 381.8,
+      "y": 212.1
+     },
+     {
+      "x": 411.8,
+      "y": 251.6
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-coll-3-0",
+   "source": "be.rlB",
+   "target": "gpu.srvB",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#7e22ce",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "purple",
+    "step": 4,
+    "arrow": true,
+    "points": [
+     {
+      "x": 499.3,
+      "y": 325.1
+     },
+     {
+      "x": 620,
+      "y": 399.5
+     },
+     {
+      "x": 621.7,
+      "y": 400.5
+     },
+     {
+      "x": 836.9,
+      "y": 533.1
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-ckpt-0-0",
+   "source": "gpu.srvB",
+   "target": "st.sl",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#15803d",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "green",
+    "step": 1,
+    "arrow": true,
+    "points": [
+     {
+      "x": 970.4,
+      "y": 533.5
+     },
+     {
+      "x": 1147.4,
+      "y": 459
+     },
+     {
+      "x": 1149.3,
+      "y": 458.3
+     },
+     {
+      "x": 1464.8,
+      "y": 325.5
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-ckpt-1-0",
+   "source": "st.sl",
+   "target": "st.ss.1",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#15803d",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "green",
+    "step": 2,
+    "arrow": true,
+    "points": [
+     {
+      "x": 1560.9,
+      "y": 249.2
+     },
+     {
+      "x": 1571.7,
+      "y": 194.1
+     },
+     {
+      "x": 1572.1,
+      "y": 192.2
+     },
+     {
+      "x": 1582.8,
+      "y": 137.2
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-ckpt-2-0",
+   "source": "st.ss.1",
+   "target": "st.fl",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#15803d",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "green",
+    "step": 3,
+    "arrow": true,
+    "points": [
+     {
+      "x": 1629.8,
+      "y": 140.8
+     },
+     {
+      "x": 1705.7,
+      "y": 196.3
+     },
+     {
+      "x": 1707.3,
+      "y": 197.4
+     },
+     {
+      "x": 1783.2,
+      "y": 252.8
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-ckpt-3-0",
+   "source": "st.fl",
+   "target": "fsn.pfs",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#15803d",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "green",
+    "step": 4,
+    "arrow": true,
+    "points": [
+     {
+      "x": 1794.3,
+      "y": 315.7
+     },
+     {
+      "x": 1716.9,
+      "y": 389.9
+     },
+     {
+      "x": 1715.4,
+      "y": 391.2
+     },
+     {
+      "x": 1577.2,
+      "y": 523.7
+     }
+    ]
+   }
+  }
+ ]
+}

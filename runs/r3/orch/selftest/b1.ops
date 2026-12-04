@@ -1,0 +1,6 @@
+{"op":"title","text":"Selftest CDN edge","sub":"small orch3 test"}
+{"op":"tiers","tiers":{"ext":"Internet","edge":"Edge","spine":"Spine","leaf":"Leaf","svc":"Services"}}
+{"op":"plan","text":"Internet on top, one DC below, ops band at the bottom"}
+{"op":"add_site","id":"net","label":"Internet","at":"0,0","kind":"zone","tone":"slate"}
+{"op":"add_site","id":"dc1","label":"DC1","at":"0,1","tone":"blue"}
+{"op":"add_site","id":"ops","label":"Management","at":"0,2","kind":"band","tone":"amber"}

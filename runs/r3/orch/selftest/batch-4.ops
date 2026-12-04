@@ -1,0 +1,7 @@
+{"op":"add_flow","id":"view","label":"Viewer stream","tone":"red","hops":["dc1.oca","dc1.lf","dc1.sp","dc1.pe","net.ixp"]}
+{"op":"add_panel","kind":"bom","title":"Bill of materials","columns":["Role","Model","Qty"]}
+{"op":"add_panel_row","panel":"bom","cells":["Peering edge","7280R3","2"]}
+{"op":"add_panel_row","panel":"bom","rows":[["Spine","7060X5","2"],["Leaf","7050X4","2"]]}
+{"op":"add_panel","kind":"risks","title":"Top risks","rows":["Route leak at IXP"]}
+{"op":"add_panel_row","panel":"risks","text":"Spine pair failure halves capacity","ref":"dc1.sp"}
+{"op":"replace_line","match":"svc oca \"Cache servers\"","text":"svc: svc oca \"Open Connect caches\" server x40"}

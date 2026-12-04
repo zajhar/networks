@@ -1,0 +1,57 @@
+%% PLAN: Three planes stacked in one column order: backend RoCE fabric on top, compute pods in the middle, storage fabric below; mgmt band last.
+%% Backend: rail-optimised 7060X6 leaves (800G, Tomahawk5, low latency) under 7060X6 spines; one rail-leaf group per GPU pod so pods stack under them.
+%% Frontend (login, Slurm, data movers) is a small 7060X5/7050X4 fabric in column 1, sitting above the CPU nodes it serves.
+%% Storage fabric uses 7280R3 leaves: deep buffers absorb checkpoint incast from hundreds of NICs into a few NVMe targets.
+%% Flows: all-reduce between pods over the backend; checkpoint write from GPU pod to the parallel file system.
+title "HPC / ML cluster: backend, frontend and storage fabrics" sub="512 GPUs in 2 pods, RoCEv2 lossless backend, NVMe-oF storage, separate OOB"
+tiers spine:"Spine" leaf:"Leaf" node:"Compute" sleaf:"Storage leaf" stor:"Storage" svc:"Operations"
+site be "Backend fabric (RoCEv2)" at=0,0 kind=plane tone=purple
+  spine: dev bs "Backend spine" 7060X6 x16
+  leaf:  dev rl1 "Rail leaves pod 1" 7060X6 x8 badge=PFC,ECN | dev rl2 "Rail leaves pod 2" 7060X6 x8 badge=PFC,ECN
+  mesh spine -- leaf "800G"
+end
+site fe "Frontend fabric" at=1,0 tone=blue
+  spine: pair fs "Frontend spine" 7060X5
+  leaf:  pair fl "Frontend leaf" 7050X4 x4 | svc login "Login + Slurm" server x6
+  fs == fl "4x400G"
+  fl == login "2x25G"
+end
+site cmp "Compute racks" at=0,1 span=2 tone=green
+  node: svc p1 "GPU pod 1 (8-GPU nodes)" gpu x32 | svc p2 "GPU pod 2 (8-GPU nodes)" gpu x32 | svc cpu "CPU nodes" server x128
+end
+site st "Storage fabric" at=0,2 span=2 tone=teal
+  sleaf: pair sl "Storage leaf" 7280R3 x4 badge=VOQ,deep-buffer
+  stor:  svc pfs "Parallel FS (NVMe)" storage x24 badge=8PB | svc obj "Object store" storage x12 badge=30PB | svc dtn "Data movers" server x8
+  sl == pfs "8x100G"
+  sl == obj "4x100G"
+  sl == dtn "2x100G"
+end
+site ops "Management & OOB" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc tel "Telemetry / PFC counters" database | dev oob "OOB mgmt" 720XP x20 | svc bmc "BMC / IPMI" service
+end
+be.rl1 -- cmp.p1 "8x400G per node"
+be.rl2 -- cmp.p2 "8x400G per node"
+fe.fl -- cmp.cpu "2x100G"
+cmp.p1 == st.sl "2x200G"
+cmp.p2 == st.sl "2x200G"
+cmp.cpu == st.sl "100G"
+ops.cvp .. be "gNMI"
+ops.cvp .. st "gNMI"
+flow ar "All-reduce across pods" tone=red: cmp.p1 > be.rl1 > be.bs > be.rl2 > cmp.p2
+flow ckpt "Checkpoint write" tone=purple: cmp.p2 > st.sl > st.pfs
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend spine | 7060X6 | 16 | 64x800G, Tomahawk5
+  row: Rail leaf | 7060X6 | 16 | low latency, RoCEv2
+  row: Frontend | 7060X5 / 7050X4 | 2 / 8 | general IP fabric
+  row: Storage leaf | 7280R3 | 8 | incast absorption
+  row: OOB | 720XP | 20 | BMC + mgmt ports
+panel risks "Top 3 risks"
+  - "PFC storms / head-of-line blocking on backend" @be.rl1
+  - "Checkpoint bursts saturate storage leaves" @st.sl
+  - "Optics failure rate at 800G scale" @be.bs
+panel day2 "Day-2 operations"
+  - "Per-queue ECN/PFC telemetry streamed to CloudVision"
+  - "Job-aware link health checks before Slurm schedules"
+panel notes "Design notes"
+  - "Backend 1:1 non-blocking, 8 rails, DLB / packet spraying"
+  - "Storage and frontend never share the backend fabric"

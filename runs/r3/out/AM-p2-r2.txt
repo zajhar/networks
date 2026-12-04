@@ -1,0 +1,93 @@
+# Story: edge on top, two mirrored regions in the middle, management as a full-width bottom band. Everything user-facing enters at the top.
+# Reading direction: top to bottom; the three tiers inside each region (spine, leaf, service groups) read the same way.
+# Hero: the two region fabrics (3 columns each). Upload ingress and the app path use X-series; storage, origin and edge routers use R-series with VOQ.
+# Isolation: the regions touch only through replication and EVPN; the ops band sits below, separate from the data path.
+# Panels: bottom strip with BoM, risks and two separate flow lists.
+title "Video platform reference architecture — upload, process, store, deliver"
+frame 16:9
+map
+  pop1  pop1  inet  inet  pop2  pop2
+  dc1   dc1   dc1   dc2   dc2   dc2
+  dc1   dc1   dc1   dc2   dc2   dc2
+  ops   ops   ops   ops   ops   ops
+  bom   risks f1    f1    f2    f2
+end
+area inet "Global viewers"          tone=slate layout=col
+area pop1 "Edge PoP A"              tone=slate variant=site layout=row
+area pop2 "Edge PoP B"              tone=slate variant=site layout=row
+area dc1  "Region West"             tone=blue variant=site layout=tiers
+area dc2  "Region East"             tone=blue variant=site layout=tiers
+area ops  "Management · Day-2"      tone=amber layout=row justify=center
+area bom   panel=bom
+area risks panel=risks
+area f1    panel=flow:f1
+area f2    panel=flow:f2
+node vw in=inet "Viewers + creators" icon=user sub="5M concurrent"
+node ra in=pop1 "PoP A router" sku=7280R3 count=2 sub="peering + origin pull"
+node ea in=pop1 "PoP A cache" icon=cdn count=80 sub="hot segments"
+node rb in=pop2 "PoP B router" sku=7280R3 count=2 sub="peering + origin pull"
+node eb in=pop2 "PoP B cache" icon=cdn count=80 sub="hot segments"
+node wsp in=dc1 "West spine" sku=7060X5 count=4 tier=0 sub="eBGP, EVPN-VXLAN"
+node wap in=dc1 "App leaf" sku=7050X4 count=8 tier=1 sub="control + metadata"
+node wgp in=dc1 "GPU leaf" sku=7060X5 count=8 tier=1 sub="ECN, low latency"
+node wst in=dc1 "Storage leaf" sku=7280R3 count=6 tier=1 badges=VOQ sub="bulk + origin"
+node win in=dc1 "Upload ingress" icon=service tier=2 sub="resumable uploads"
+node wqu in=dc1 "Processing queues" icon=queue tier=2 sub="transcode jobs"
+node wtc in=dc1 "Transcode / GPU" icon=gpu count=400 tier=2 sub="encode workers"
+node wmd in=dc1 "Metadata services" icon=database tier=2 sub="video index"
+node wob in=dc1 "Object storage" icon=storage count=200 tier=2 sub="segments, 3x copies"
+node wor in=dc1 "Origin delivery" icon=cdn tier=2 sub="serves PoP misses"
+node esp in=dc2 "East spine" sku=7060X5 count=4 tier=0 sub="eBGP, EVPN-VXLAN"
+node eap in=dc2 "App leaf" sku=7050X4 count=8 tier=1 sub="control + metadata"
+node egp in=dc2 "GPU leaf" sku=7060X5 count=8 tier=1 sub="ECN, low latency"
+node est in=dc2 "Storage leaf" sku=7280R3 count=6 tier=1 badges=VOQ sub="bulk + origin"
+node ein in=dc2 "Upload ingress" icon=service tier=2 sub="resumable uploads"
+node equ in=dc2 "Processing queues" icon=queue tier=2 sub="transcode jobs"
+node etc in=dc2 "Transcode / GPU" icon=gpu count=400 tier=2 sub="encode workers"
+node emd in=dc2 "Metadata services" icon=database tier=2 sub="video index"
+node eob in=dc2 "Object storage" icon=storage count=200 tier=2 sub="segments, 3x copies"
+node eor in=dc2 "Origin delivery" icon=cdn tier=2 sub="serves PoP misses"
+node cv in=ops "CloudVision" icon=controller sub="state + change control"
+node gi in=ops "AVD / GitOps" icon=service sub="validated config"
+node tl in=ops "gNMI + LANZ" icon=database sub="microburst visibility"
+link vw -- ra kind=peering speed=100G "ISP last mile"
+link vw -- rb kind=peering speed=100G "ISP last mile"
+link ea -- ra kind=physical speed=100G
+link eb -- rb kind=physical speed=100G
+link ra -- win kind=wan speed=100G "uploads"
+link ra -- wor kind=wan speed=400G "origin pull"
+link rb -- ein kind=wan speed=100G "uploads"
+link rb -- eor kind=wan speed=400G "origin pull"
+mesh wsp -- wap,wgp,wst kind=physical speed=400G "eBGP underlay"
+mesh esp -- eap,egp,est kind=physical speed=400G "eBGP underlay"
+link wap -- win,wqu,wmd kind=physical speed=100G
+link wgp -- wtc kind=physical speed=400G
+link wst -- wob,wor kind=physical speed=400G
+link eap -- ein,equ,emd kind=physical speed=100G
+link egp -- etc kind=physical speed=400G
+link est -- eob,eor kind=physical speed=400G
+link win -> wqu "enqueue"
+link wqu -> wtc "dispatch"
+link wtc -> wob "segments"
+link wob -> wmd "publish"
+link wob -- wor "serve"
+link ein -> equ "enqueue"
+link equ -> etc "dispatch"
+link etc -> eob "segments"
+link eob -> emd "publish"
+link eob -- eor "serve"
+link wsp -- esp kind=overlay "EVPN-VXLAN"
+link wst -- est kind=replication speed=400G emphasis "async repl 400G"
+link cv -> dc1 kind=mgmt
+link cv -> dc2 kind=mgmt
+link gi -- cv kind=mgmt
+link tl -- cv kind=mgmt
+flow f1 "Upload to publish" : vw > ra > win > wqu > wtc > wob > wmd
+flow f2 "Viewer to edge playback" : vw > rb > eb > rb > eor > eob
+risk r1 on=wst,est sev=high "Bulk replication competes with playback traffic on storage leaves; dedicated QoS class, shaped replication and deep-buffer VOQ"
+risk r2 on=wor,eor sev=med "Origin pull storm after a PoP or cache failure; request coalescing, regional anycast failover and 400G pull links"
+risk r3 on=wgp,egp sev=low "GPU transcode bursts cause incast on shallow buffers; ECN marking, LANZ alerts and per-job concurrency caps"
+bom 720XP qty=16 role="OOB management"
+note "Sizing: 5M viewers x 5 Mbps = 25 Tbps egress; 95% cache hit leaves about 1.3 Tbps to origins" on=ra
+note "Uploads: 10M/day x 200 MB = about 190 Gbps average; plan 3x for peak, split across regions" on=win
+note "Regional recovery: anycast moves viewers to the healthy region, object replication RPO under 5 minutes" on=wst

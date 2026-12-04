@@ -50,7 +50,7 @@ export function buildFlow(doc: Doc, flowId: string | undefined): NoteData {
   const f = fs[0] ?? doc.flows[0];
   if (!f) return { title: 'Flow', lines: ['(no flow declared)'], tone: 'amber' };
   const name = (id: string) => doc.nodes.get(id)?.label ?? doc.areas.get(id)?.label ?? id;
-  const lines = f.hops.slice(1).map((h, i) => `${i + 1}  ${name(f.hops[i])} → ${name(h)}`);
+  const lines = f.hops.slice(1).map((h, i) => `${i + 1}  ${name(f.hops[i])} → ${name(h)}${f.via?.[i]?.length ? ` (via ${f.via[i].map(name).join(', ')})` : ''}`);
   return { title: `Flow · ${f.title}`, lines, tone: 'amber' };
 }
 

@@ -1,0 +1,62 @@
+%% PLAN: Internet/carrier zone on top; Primary DC col 0, smaller DR site col 1 beside it so the DCI link is short and horizontal.
+%% Border leaves 7280R3 (MACsec DCI, full routes, deep buffer); 4 spines 7060X5; compute leaves 7050X4; service + storage leaves 7280R3 for incast.
+%% Firewall + load balancer hang off the service leaf in VRF DMZ; DB and NVMe array off the storage leaf in VRF PROD.
+%% DR is not a clone (fewer leaves), so rows are written explicitly. CloudVision + AVD band at the bottom.
+%% Flows: customer request Internet > border > spine > service leaf > FW > LB; DB async replication primary > DR.
+title "Enterprise DC: EVPN-VXLAN leaf-spine + DR site" sub="eBGP underlay, EVPN Type-5 multi-site DCI, VRF PROD / DMZ / STOR"
+tiers ext:"External" edge:"Border / DCI" spine:"Spine" leaf:"Leaf" svc:"Services & workloads"
+site net "Internet & carriers" at=0,0 span=2 kind=zone tone=slate
+  ext: svc usr "Customers" user | svc isp "Dual ISP transit" internet
+  usr -- isp "HTTPS"
+end
+site dc "DC Primary" at=0,1 tone=blue
+  edge:  pair bl "Border leaf" 7280R3 badge=MACsec,VOQ
+  spine: dev sp "Spine" 7060X5 x4
+  leaf:  pair svl "Service leaf" 7280R3 | pair cl "Compute leaf" 7050X4 x6 | pair stl "Storage leaf" 7280R3
+  svc:   [dmz "VRF DMZ" tone=red: svc fw "NGFW cluster" firewall, svc lb "Load balancer" service] | svc app "App / K8s nodes" server x280 | [prod "VRF PROD" tone=green: svc db "DB cluster" database, svc san "NVMe/TCP array" storage badge=2PB]
+  bl == sp "4x400G"
+  mesh spine -- leaf "eBGP 400G"
+  svl == fw "4x100G"
+  fw -- lb "inline"
+  cl == app "2x25G"
+  stl == db "4x100G"
+  stl == san "8x100G"
+end
+site dr "DR site" at=1,1 tone=teal
+  edge:  pair bl "Border leaf" 7280R3 badge=MACsec
+  spine: pair sp "Spine" 7060X5
+  leaf:  pair cl "Compute leaf" 7050X4 x2 | pair stl "Storage leaf" 7280R3
+  svc:   svc app "Warm standby apps" server x60 | svc db "DB standby" database | svc san "Replica array" storage
+  bl == sp "2x400G"
+  mesh spine -- leaf "eBGP 100G"
+  cl == app "2x25G"
+  stl == db "2x100G"
+  stl == san "4x100G"
+end
+site ops "Management & automation" at=0,2 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI collector" database | dev oob "OOB mgmt" 720XP x4
+end
+net.isp -p- dc.bl "2x100G transit"
+net.isp -p- dr.bl "2x10G transit"
+dc.bl -w- dr.bl "DCI 2x100G MACsec"
+dc.san >> dr.san "Async replication"
+ops.cvp .. dc "gNMI"
+ops.cvp .. dr "gNMI"
+flow web "Customer request" tone=red: net.usr > net.isp > dc.bl > dc.sp > dc.svl > dc.fw > dc.lb
+flow repl "DB replication to DR" tone=purple: dc.db > dc.stl > dc.sp > dc.bl > dr.bl > dr.sp > dr.stl > dr.db
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Border / DCI leaf | 7280R3 | 4 | MACsec, full tables
+  row: Spine | 7060X5 | 6 | 400G high radix
+  row: Compute leaf | 7050X4 | 16 | EVPN, 25G hosts
+  row: Service / storage leaf | 7280R3 | 6 | VOQ, incast buffer
+  row: OOB | 720XP | 4 | management
+panel risks "Top 3 risks"
+  - "NGFW cluster is the DMZ choke point; size for 2x peak" @dc.fw
+  - "Single wavelength provider for DCI" @dc.bl
+  - "Async replication RPO grows under write bursts" @dc.db
+panel day2 "Day-2 operations"
+  - "AVD renders configs from YAML in Git; CI runs ANTA tests"
+  - "CloudVision change control, hitless ISSU on spines"
+panel notes "Design notes"
+  - "EVPN multi-site: border leaves are gateways, Type-5 routes only across DCI"
+  - "ECN/PFC off; storage relies on 7280R3 buffers"

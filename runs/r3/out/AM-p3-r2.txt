@@ -1,0 +1,56 @@
+# Story: GPU servers stand at the left; the backend fabric to their right is the hero and carries collectives only. Frontend and storage sit below, separated by whitespace.
+# Reading direction: left to right (servers -> rail leaves -> spine) on top; top to bottom from the servers into frontend and storage.
+# Hero: the backend rail-optimized fabric (3 columns x 2 rows). Isolation: a full-height Day-2 and OOB rail on the right, away from every data path.
+# Panels: bottom strip with BoM (2 cells), risks and the two flow lists.
+title "2,048-GPU training cluster — backend, frontend, storage and OOB"
+frame 16:9
+map
+  gpu  be    be   be   ops
+  gpu  be    be   be   ops
+  fe   fe    .    sto  ops
+  bom  bom   risks f1  f2
+end
+area gpu  "GPU servers" tone=green variant=zone layout=col
+area be   "Backend scale-out · rail-optimized" tone=blue variant=site layout=col
+area bsp  "Spine" tone=blue variant=tier layout=row in=be
+area blf  "Rail leaves" tone=green variant=tier layout=grid:4 in=be
+area fe   "Frontend" tone=teal variant=zone layout=row
+area sto  "Storage network" tone=purple variant=zone layout=col
+area ops  "OOB · Day-2" tone=amber layout=col
+area bom   panel=bom
+area risks panel=risks
+area f1    panel=flow:f1
+area f2    panel=flow:f2
+node srv in=gpu "DGX-class servers" icon=gpu count=256 sub="8 GPUs, 8x400G"
+node sp in=bsp "Backend spine" sku=7060X6 count=16 sub="800G, ECN + PFC"
+node rail[1..8] in=blf "Rail {i}" sku=7060X6 count=4 sub="rail-aligned leaves"
+node fl in=fe "Frontend leaf" sku=7060X5 count=8 sub="storage + scheduler"
+node jb in=fe "Job scheduler" icon=service sub="Slurm, K8s, login"
+node sps in=sto "Storage spine" sku=7800R4 count=2 badges=VOQ sub="deep buffer"
+node sls in=sto "Storage leaf" sku=7060X5 count=8 sub="400G to FS nodes"
+node fs in=sto "Parallel FS" icon=storage count=64 sub="NVMe nodes"
+node cv in=ops "CloudVision" icon=controller sub="state + change control"
+node ag in=ops "AVD / GitOps" icon=service sub="validated config"
+node st in=ops "gNMI telemetry" icon=database sub="LANZ, flap detection"
+node ob in=ops "OOB mgmt" sku=720XP count=40
+link srv -- rail[1..8] kind=physical speed=400G
+mesh sp -- rail[1..8] kind=physical speed=800G "16x32 mesh 800G"
+link srv -- fl kind=physical speed=400G "2x200G frontend"
+link jb -- fl kind=physical speed=100G
+link fl -- sps kind=physical speed=400G "400G eBGP"
+link sps -- sls kind=physical speed=400G "400G eBGP"
+link sls -- fs kind=physical speed=400G
+link cv -> be kind=mgmt
+link cv -> fe kind=mgmt
+link cv -> sto kind=mgmt
+link ag -- cv kind=mgmt
+link st -- cv kind=mgmt
+link ob -> gpu kind=mgmt
+flow f1 "Collective: GPU to GPU (rail 3)" : srv > rail3 > sp > rail3 > srv
+flow f2 "Checkpoint: GPU to storage" : srv > fl > sps > sls > fs
+risk r1 on=sp,rail3 sev=high "PFC deadlock or pause storm can halt the backend; ECN/DCQCN thresholds tuned first and the PFC watchdog on every port"
+risk r2 on=srv,rail1 sev=med "A degraded or flapping link slows the slowest rank of a collective; telemetry detects it and CloudVision drains the port"
+risk r3 on=sps,fs sev=med "Synchronous checkpoints cause incast at storage; deep-buffer 7800R4 spine and staggered checkpoint writes"
+note "Sizing: 2,048 x 400G = 819 Tbps; 32 rail leaves at 64 down/64 up and 16 spines give 1:1 non-blocking" on=sp
+note "Elephant flows: packet spray or Arista Cluster Load Balancing, per-rail ECMP, ECN-based DCQCN" on=rail1
+note "7060X6 in backend for 800G radix and low latency; 7060X5 for frontend and storage leaves; 7800R4 at storage spine" on=sps

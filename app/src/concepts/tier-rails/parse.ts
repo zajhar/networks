@@ -211,8 +211,8 @@ export function parse(src: string): IR {
       const f: FlowDef = { id: h[1] ?? `f${ln}`, label: h[1] ?? 'flow', hops: [], line: ln };
       for (const t of h.slice(2)) { if (isQ(t)) f.label = unq(t); else if (/^tone=/.test(t)) { const v = unq(t.slice(5)); if ((TONES as string[]).includes(v)) f.tone = v as Tone; } }
       f.hops = line.slice(ci + 1).split(/\s*-?>\s*/).map(x => x.trim()).filter(Boolean);
-      if (f.hops.length > 10) { lint(ln, 'FLOW_LONG', `${f.hops.length} hops, truncated to 10`); f.hops = f.hops.slice(0, 10); }
-      if (ir.flows.length >= 3) lint(ln, 'FLOW_BUDGET', 'more than 3 flows'); else ir.flows.push(f);
+      if (f.hops.length > 14) { lint(ln, 'FLOW_LONG', `${f.hops.length} hops, truncated to 14`); f.hops = f.hops.slice(0, 14); }
+      if (ir.flows.length >= 4) lint(ln, 'FLOW_BUDGET', 'more than 4 flows'); else ir.flows.push(f);
       continue;
     }
     if (kw === 'panel') {

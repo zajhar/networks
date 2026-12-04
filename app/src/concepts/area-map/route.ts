@@ -208,13 +208,18 @@ export function insertAt(pts: Pt[], i: number, L: Pt): Pt[] {
   const a = pts[i], b = pts[i + 1]; const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
   let out = [...pts.slice(0, i + 1), { x: L.x - ux * 0.5, y: L.y - uy * 0.5 }, { x: L.x + ux * 0.5, y: L.y + uy * 0.5 }, ...pts.slice(i + 1)];
-  // tiny segment index = i+1; renderer uses floor((N-1)/2). Pad with duplicate endpoints until it matches.
+  // tiny segment index = i+1; renderer uses floor((N-1)/2). Pad by splitting the longest segment on the short side
+  // (never duplicate endpoints: a zero-length last segment mis-orients a flow arrowhead).
   let seg = i + 1;
+  const splitIn = (lo: number, hi: number) => { // split the longest segment k in [lo, hi)
+    let bk = lo, bl = -1; for (let k = lo; k < hi; k++) { const l = Math.hypot(out[k + 1].x - out[k].x, out[k + 1].y - out[k].y); if (l > bl) { bl = l; bk = k; } }
+    out = [...out.slice(0, bk + 1), { x: (out[bk].x + out[bk + 1].x) / 2, y: (out[bk].y + out[bk + 1].y) / 2 }, ...out.slice(bk + 1)];
+  };
   for (let guard = 0; guard < 40; guard++) {
     const m = Math.floor((out.length - 1) / 2);
     if (m === seg) break;
-    if (m < seg) out = [...out, { ...out[out.length - 1] }];
-    else { out = [{ ...out[0] }, ...out]; seg++; }
+    if (m < seg) splitIn(seg + 1, out.length - 1);
+    else { splitIn(0, seg); seg++; }
   }
   return out;
 }

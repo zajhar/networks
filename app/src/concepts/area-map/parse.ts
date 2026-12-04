@@ -13,7 +13,7 @@ export type NodeDecl = {
   sub?: string; badges: string[]; emphasis: boolean; count?: number; tier: number; order?: number; idx: number;
 };
 export type EdgeDecl = { a: string[]; b: string[]; directed: boolean; mesh: boolean; kind: LinkKind; label?: string; speed?: string; dashed: boolean; emphasis: boolean; line: number };
-export type FlowDecl = { id: string; title: string; hops: string[] };
+export type FlowDecl = { id: string; title: string; hops: string[]; via?: string[][] }; // via[i]: implied hops of step i+1 (set by the router)
 export type RiskDecl = { id: string; on: string[]; sev: string; text: string };
 export type Doc = {
   plan: string[]; title: string; frame: number; map: string[][];

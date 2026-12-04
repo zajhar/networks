@@ -26,7 +26,7 @@ site ID "Label" at=COL,ROW [span=N] [kind=site|zone|plane|band] [tone=TONE] [lik
   LINK / MESH lines that are local to this site
 end
 LINK lines between sites (use site.id refs)
-flow ID "Label" [tone=TONE]: REF > REF > REF ...        (max 2 flows, max 9 hops)
+flow ID "Label" [tone=TONE]: REF > REF > REF ...        (max 4 flows, max 14 hops)
 panel bom "Title" table: Col | Col | Col | Col
   row: cell | cell | cell | cell
 panel risks "Top 3 risks"

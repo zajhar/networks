@@ -2,10 +2,10 @@
 import type { AppDiagram, DEdge, DNode, LinkKind, Tone } from '../../harness/types';
 import { parse, type Op } from './parse';
 import { layout, type Ent } from './layout';
-import { borderToward, containerAnchor, ctr, inflate, offsetPoly, orthoRoute, polyClear, polyLen, Channels, type Obstacle, type P } from './geom';
+import { borderToward, containerAnchor, ctr, inflate, offsetPoly, orthoRoute, polyClear, polyLen, Channels, type Obstacle, type P, type Rect } from './geom';
 
 const KIND: Record<Op, LinkKind> = { '--': 'physical', '==': 'lag', '~~': 'overlay', '..': 'mgmt', '>>': 'replication', '-w-': 'wan', '-p-': 'peering' };
-type Route = { id: string; kind: LinkKind; label?: string; src: string; tgt: string; ua: string; ub: string; da: string; db: string; pts: P[]; floating: boolean; width?: number; group: string; tone?: Tone };
+type Route = { id: string; kind: LinkKind; label?: string; src: string; tgt: string; ua: string; ub: string; da: string; db: string; pts: P[]; floating: boolean; width?: number; group: string; tone?: Tone; blocked?: boolean };
 
 export async function compile(irText: string): Promise<AppDiagram> {
   const ir = parse(irText);
@@ -32,7 +32,7 @@ export async function compile(irText: string): Promise<AppDiagram> {
   const channels = new Channels();
 
   // geometry for one connection between two concrete endpoints (device or container)
-  const connect = (a: Ent, b: Ent, group: string, allowOrtho = true, anyAngle = false): { pts: P[]; floating: boolean } => {
+  const connect = (a: Ent, b: Ent, group: string, allowOrtho = true, anyAngle = false): { pts: P[]; floating: boolean; blocked?: boolean } => {
     const ra = L.entRect(a), rb = L.entRect(b); const ca = isContainer(a), cb = isContainer(b);
     let pa: P, pb: P;
     if (!ca && !cb) { pa = borderToward(ra, ctr(rb)); pb = borderToward(rb, ctr(ra)); }
@@ -49,8 +49,9 @@ export async function compile(irText: string): Promise<AppDiagram> {
       const r = orthoRoute(s, t, { srcRect: ca ? undefined : ra, tgtRect: cb ? undefined : rb, obstacles: obs, channels, group, soft });
       if (r && r.length >= 2) { channels.add(r, group); return { pts: r, floating: false }; }
     }
-    if (!polyClear([pa, pb], obs)) lints.push(`EDGE_BLOCKED ${a.id}->${b.id} drawn straight`);
-    return { pts: [pa, pb], floating: !ca && !cb };
+    const blocked = !polyClear([pa, pb], obs);
+    if (blocked) lints.push(`EDGE_BLOCKED ${a.id}->${b.id} drawn straight`);
+    return { pts: [pa, pb], floating: !ca && !cb, blocked };
   };
   const member = (id: string) => ents.get(id)!;
   const nearest = (A: Ent, B: Ent): [Ent, Ent] => {
@@ -60,12 +61,12 @@ export async function compile(irText: string): Promise<AppDiagram> {
     return best;
   };
 
-  const routes: Route[] = [];
+  const routes: Route[] = []; const virt: Route[] = [];
   const nameOf = (e: Ent) => e.kind === 'site' ? L.sites.find(s => s.def.id === e.id)!.def.label : e.kind === 'grp' ? e.cell!.item.label : e.kind === 'pair' ? e.cell!.item.label : devs.get(e.devs[0])?.data.label ?? e.id;
   let eid = 0;
   const addRoute = (a: Ent, b: Ent, kind: LinkKind, label: string | undefined, group: string, extra: Partial<Route> = {}, allowOrtho = true) => {
     const g = connect(a, b, group, allowOrtho);
-    routes.push({ id: `e${eid++}`, kind, label, src: rfNode(a), tgt: rfNode(b), ua: unitOf(a), ub: unitOf(b), da: a.devs[0] ?? a.id, db: b.devs[0] ?? b.id, pts: g.pts, floating: g.floating, group, ...extra });
+    routes.push({ id: `e${eid++}`, kind, label, src: rfNode(a), tgt: rfNode(b), ua: unitOf(a), ub: unitOf(b), da: a.devs[0] ?? a.id, db: b.devs[0] ?? b.id, pts: g.pts, floating: g.floating, blocked: g.blocked, group, ...extra });
   };
 
   // pair peer-links
@@ -111,6 +112,12 @@ export async function compile(irText: string): Promise<AppDiagram> {
         routes.push({ id: `e${eid++}`, kind, label: `${n}× full mesh${m.label ? ' · ' + m.label : ''}`, src: top[0].id, tgt: bot[0].id, ua: grp, ub: grp, da: '', db: '', pts: [{ x: cxT, y: yTop }, { x: cxB, y: yBot }], floating: false, group: grp, width: 8 });
       }
       channels.add([{ x: Math.min(...xs), y: yb }, { x: Math.max(...xs), y: yb }], grp);
+      // virtual per-pair routes along the bus/bundle (not drawn) so flows can follow drop -> rail -> drop
+      for (const t of top) for (const b of bot) {
+        const tx = t.ax + t.w / 2, bx = b.ax + b.w / 2;
+        virt.push({ id: `v${virt.length}`, kind, src: t.id, tgt: b.id, ua: unitOf(ents.get(t.id)!), ub: unitOf(ents.get(b.id)!), da: t.id, db: b.id,
+          pts: [{ x: tx, y: t.ay + t.h }, { x: tx, y: yb }, { x: bx, y: yb }, { x: bx, y: b.ay }], floating: false, group: grp });
+      }
     }
   }
 
@@ -176,34 +183,145 @@ export async function compile(irText: string): Promise<AppDiagram> {
     for (const id of targets) { const d = devs.get(id)!; d.data.badges = [`⚠${i + 1}`, ...(d.data.badges ?? [])].slice(0, 3); }
   });
 
-  // flows: overlay offset parallel to the topology route (or a fresh route), numbered step badges
+  // ---- flows ----
+  // Each declared hop pair u>v is one numbered step. The step follows the LINK GRAPH (links, mesh fans, bus/bundle
+  // drops, pair members, container<->member membership): direct link if any, else the shortest linked path, whose
+  // intermediate units become implied hops ("via X" on the flow card). Only when no linked path exists is the step
+  // routed free (FLOW_GAP). Geometry: offset copy of each traversed link on the right-hand side of travel; flows that
+  // share a link in the same direction get separate lanes (6px, 12px, ...). One edge per traversed link, arrowhead only
+  // on the last edge of a step, one step badge per step placed clear of device boxes, link labels and other badges.
   const flowEdges: DEdge[] = []; const flowNotes: { title: string; lines: string[]; tone: Tone }[] = [];
-  const FLOW_TONES: Tone[] = ['red', 'purple', 'teal'];
+  const FLOW_TONES: Tone[] = ['red', 'purple', 'teal', 'amber', 'pink', 'green', 'blue'];
+  const explicitTones = new Set(ir.flows.map(f => f.tone).filter(Boolean));
+  const freeTones = FLOW_TONES.filter(t => !explicitTones.has(t));
+  const usedTones = new Set<Tone>();
+  // flow cards: qualify a name with its site when another unit (e.g. a like= clone) carries the same label
+  const labelCount = new Map<string, number>();
+  for (const e of ents.values()) if (e.kind !== 'member' && e.kind !== 'site') { const n = nameOf(e); labelCount.set(n, (labelCount.get(n) ?? 0) + 1); }
+  const fname = (e: Ent) => { const n = nameOf(e); return (labelCount.get(n) ?? 0) > 1 && e.kind !== 'site' ? `${n} (${e.site})` : n; };
+  // link graph over units
+  type GEdge = { to: string; rs: Route[]; cost: number; member?: boolean };
+  const graph = new Map<string, GEdge[]>();
+  const gAdd = (a: string, b: string, e: Omit<GEdge, 'to'>) => {
+    for (const [x, y] of [[a, b], [b, a]]) {
+      if (!graph.has(x)) graph.set(x, []);
+      const ex = graph.get(x)!.find(g => g.to === y && !!g.member === !!e.member);
+      if (ex) { ex.rs.push(...e.rs); ex.cost = Math.min(ex.cost, e.cost); } else graph.get(x)!.push({ to: y, ...e, rs: [...e.rs] });
+    }
+  };
+  // management links never carry data-plane flows
+  const KCOST: Partial<Record<LinkKind, number>> = { overlay: 1.6, replication: 1.6 };
+  for (const r of [...routes, ...virt]) if (r.kind !== 'mgmt' && r.ua !== r.ub && r.da && r.db && ents.has(r.ua) && ents.has(r.ub)) gAdd(r.ua, r.ub, { rs: [r], cost: (KCOST[r.kind] ?? 1) + (r.blocked ? 5 : 0) });
+  for (const e of ents.values()) {
+    if (e.kind === 'child') { const d = devs.get(e.id); if (d && ents.has(d.parent)) gAdd(e.id, d.parent, { rs: [], cost: 0.6, member: true }); }
+    else if (e.kind !== 'member' && e.kind !== 'site' && ents.has(e.site)) gAdd(e.id, e.site, { rs: [], cost: 2.5, member: true });
+  }
+  const siteOfUnit = (u: string) => ents.get(u)?.site;
+  const shortest = (from: string, to: string, home?: string): { unit: string; e: GEdge }[] | null => {
+    const dist = new Map<string, number>([[from, 0]]); const prev = new Map<string, { unit: string; e: GEdge }>(); const done = new Set<string>();
+    for (;;) {
+      let cur: string | undefined, cd = Infinity;
+      for (const [k, d] of dist) if (!done.has(k) && d < cd) { cd = d; cur = k; }
+      if (cur === undefined) return null;
+      if (cur === to) break;
+      done.add(cur);
+      for (const g of graph.get(cur) ?? []) {
+        const pen = home && (siteOfUnit(g.to) !== home || siteOfUnit(cur) !== home) ? 6 : 0;
+        const nd = cd + g.cost + pen;
+        if (nd < (dist.get(g.to) ?? Infinity)) { dist.set(g.to, nd); prev.set(g.to, { unit: cur, e: g }); }
+      }
+    }
+    const path: { unit: string; e: GEdge }[] = [];
+    for (let u = to; u !== from;) { const p = prev.get(u)!; path.unshift({ unit: u, e: p.e }); u = p.unit; }
+    return path;
+  };
+  // obstacles for badges: device boxes, link labels
+  const avoid: Rect[] = [...devs.values()].map(d => inflate({ x1: d.ax, y1: d.ay, x2: d.ax + d.w, y2: d.ay + d.h }, 3));
+  for (const r of routes) if (r.label) {
+    const m = r.pts[Math.floor((r.pts.length - 1) / 2)], m2 = r.pts[Math.floor((r.pts.length - 1) / 2) + 1] ?? m;
+    const cx = (m.x + m2.x) / 2, cy = (m.y + m2.y) / 2, w = r.label.length * 5.6 + 12;
+    avoid.push({ x1: cx - w / 2, y1: cy - 9, x2: cx + w / 2, y2: cy + 9 });
+  }
+  const badges: Rect[] = [];
+  const lanes = new Map<string, number[]>(); // route id + direction -> flow indices in lane order
   ir.flows.forEach((f, fi) => {
-    const tone = f.tone ?? FLOW_TONES[fi % 3]; const off = [8, -8, 16][fi] ?? 0;
+    let tone = f.tone && !usedTones.has(f.tone) ? f.tone : freeTones.find(t => !usedTones.has(t)) ?? FLOW_TONES[fi % FLOW_TONES.length];
+    usedTones.add(tone);
     const hops = f.hops.map(h => ({ h, e: L.resolve(h) }));
     const bad = hops.filter(x => !x.e); bad.forEach(x => lints.push(`L${f.line} UNKNOWN_REF flow ${x.h}${didYouMean(x.h)}`));
     const hs = hops.filter(x => x.e).map(x => x.e!);
     const lines: string[] = [];
-    let cur: string | undefined;
+    let cur: string | undefined; let step = 0;
     for (let i = 0; i + 1 < hs.length; i++) {
       const u = hs[i], v = hs[i + 1];
-      const cand = routes.filter(r => r.ua !== r.ub && ((r.ua === unitOf(u) && r.ub === unitOf(v)) || (r.ua === unitOf(v) && r.ub === unitOf(u))));
-      let pts: P[] | undefined; let src = '', tgt = '';
-      const pick = cand.find(r => cur && (r.da === cur || r.db === cur)) ?? cand[0];
-      if (pick) {
-        const fwd = pick.ua === unitOf(u);
-        pts = fwd ? pick.pts : [...pick.pts].reverse(); src = fwd ? pick.src : pick.tgt; tgt = fwd ? pick.tgt : pick.src; cur = fwd ? pick.db : pick.da;
+      if (unitOf(u) === unitOf(v)) continue;
+      step++;
+      const segs: { pts: P[]; src: string; tgt: string }[] = []; const via: string[] = [];
+      const home = u.site === v.site ? u.site : undefined;
+      const path = shortest(unitOf(u), unitOf(v), home);
+      if (path) {
+        type Trav = { pts: P[]; src: string; tgt: string; key: string; grp?: string };
+        const tr: Trav[] = [];
+        path.forEach(({ unit, e }, k) => {
+          if (k < path.length - 1 && !((e.member || path[k + 1].e.member) && ['grp', 'site'].includes(ents.get(unit)!.kind))) { const ve = ents.get(unit)!; via.push(ve.site === u.site || ve.site === v.site ? nameOf(ve) : fname(ve)); }
+          if (e.member) return;
+          const from = k === 0 ? unitOf(u) : path[k - 1].unit;
+          const rs = [...e.rs.filter(x => !x.blocked), ...e.rs.filter(x => x.blocked)];
+          const r = rs.find(x => cur && (x.da === cur || x.db === cur) && (x.ua === from ? x.da === cur : x.db === cur)) ?? (rs[0].blocked ? undefined : rs[0]) ?? rs.find(x => cur && (x.da === cur || x.db === cur)) ?? rs[0];
+          const fwd = r.ua === from;
+          let rp = r.pts;
+          if (r.blocked && ents.has(r.da) && ents.has(r.db)) {
+            // the link itself is drawn straight through a box: give the flow an orthogonal detour instead of inheriting the error
+            const n0 = lints.length; const g = connect(ents.get(r.da)!, ents.get(r.db)!, `flowfix-${r.id}`, true);
+            if (!g.blocked) rp = g.pts; lints.length = n0;
+          }
+          const t: Trav = { pts: fwd ? rp : [...rp].reverse(), src: fwd ? r.src : r.tgt, tgt: fwd ? r.tgt : r.src, key: `${r.id}|${fwd ? 1 : 0}`, grp: r.id.startsWith('v') ? r.group : undefined };
+          // leaf -> spine -> leaf over the same bus: stay on the rail (drop, rail, drop) instead of climbing into the spine and back
+          const prevT = tr[tr.length - 1];
+          if (prevT && t.grp && prevT.grp === t.grp && prevT.pts.length === 4 && t.pts.length === 4 && Math.abs(prevT.pts[0].y - t.pts[3].y) < 1)
+            tr[tr.length - 1] = { pts: [prevT.pts[0], prevT.pts[1], t.pts[2], t.pts[3]], src: prevT.src, tgt: t.tgt, key: `${prevT.key}>${t.key}` };
+          else tr.push(t);
+          cur = fwd ? r.db : r.da;
+        });
+        for (const t of tr) {
+          const ln = lanes.get(t.key) ?? []; if (!ln.includes(fi)) ln.push(fi); lanes.set(t.key, ln);
+          segs.push({ pts: untangle(cleanPoly(laneOffset(cleanPoly(t.pts), 6 * (ln.indexOf(fi) + 1)))), src: t.src, tgt: t.tgt });
+        }
       } else {
         const [x, y] = nearest(cur && u.kind === 'pair' && u.devs.includes(cur) ? member(cur) : u, v);
         const g = connect(x, y, `flow${fi}-${i}`, true, true);
-        pts = g.pts; src = rfNode(x); tgt = rfNode(y); cur = y.devs[0];
-        lints.push(`L${f.line} FLOW_GAP ${u.id}>${v.id} no link, routed free`);
+        segs.push({ pts: untangle(cleanPoly(laneOffset(g.pts, 6 * (fi + 1)))), src: rfNode(x), tgt: rfNode(y) }); cur = y.devs[0];
+        lints.push(`L${f.line} FLOW_GAP ${u.id}>${v.id} no linked path, routed free`);
       }
-      const op = offsetPoly(pts, off);
-      flowEdges.push({ id: `flow-${f.id}-${i}`, source: src, target: tgt, type: 'link', zIndex: 5, markerEnd: { type: 'arrowclosed' as never, color: toneHex(tone), width: 16, height: 16 },
-        data: { kind: 'flow', tone, step: i + 1, points: labelAt(op, fi === 0 ? 0.28 : 0.72) } });
-      lines.push(`${i + 1}. ${nameOf(u)} → ${nameOf(v)}`);
+      // badge: first free spot along the step (longest segment first)
+      const BW = 30, BH = 20; let spot: { k: number; f: number } | undefined;
+      const order = segs.map((s, k) => ({ k, l: polyLen(s.pts) })).sort((a, b) => b.l - a.l);
+      const fracs = [0.5, 0.36, 0.64, 0.24, 0.76, 0.14, 0.86];
+      outer: for (const { k } of order) for (const fr of fracs) {
+        const p = pointAt(segs[k].pts, fr); if (!p) continue;
+        const bx = { x1: p.x - BW / 2, y1: p.y - BH / 2, x2: p.x + BW / 2, y2: p.y + BH / 2 };
+        if (avoid.some(o => rectsHit(bx, o)) || badges.some(o => rectsHit(bx, o))) continue;
+        spot = { k, f: fr }; badges.push(bx); break outer;
+      }
+      if (!spot && order.length) {
+        // nothing free: least overlap (device boxes weigh most), else the middle of the longest segment
+        const ov = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
+        const devR = avoid.slice(0, devs.size); let best = Infinity;
+        for (const { k } of order) for (const fr of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8]) {
+          const p = pointAt(segs[k].pts, fr) ?? (segs[k].pts.length >= 2 ? { x: (segs[k].pts[0].x + segs[k].pts[segs[k].pts.length - 1].x) / 2, y: (segs[k].pts[0].y + segs[k].pts[segs[k].pts.length - 1].y) / 2 } : undefined); if (!p) continue;
+          const bx = { x1: p.x - BW / 2, y1: p.y - BH / 2, x2: p.x + BW / 2, y2: p.y + BH / 2 };
+          const sc = devR.reduce((a, o) => a + 4 * ov(bx, o), 0) + avoid.slice(devs.size).reduce((a, o) => a + ov(bx, o), 0) + badges.reduce((a, o) => a + 2 * ov(bx, o), 0);
+          if (sc < best) { best = sc; spot = { k, f: fr }; }
+        }
+        spot ??= { k: order[0].k, f: 0.5 };
+        const p = pointAt(segs[spot.k].pts, spot.f); if (p) badges.push({ x1: p.x - BW / 2, y1: p.y - BH / 2, x2: p.x + BW / 2, y2: p.y + BH / 2 });
+      }
+      segs.forEach((s, k) => {
+        const hasBadge = spot?.k === k;
+        flowEdges.push({ id: `flow-${f.id}-${i}-${k}`, source: s.src, target: s.tgt, type: 'link', zIndex: 5, markerEnd: { type: 'arrowclosed' as never, color: toneHex(tone), width: 16, height: 16 },
+          data: { kind: 'flow', tone, step: hasBadge ? step : undefined, arrow: k === segs.length - 1, points: (hasBadge ? labelAt(s.pts, spot!.f) : s.pts).map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })) } });
+      });
+      lines.push(`${step}. ${fname(u)} → ${fname(v)}${via.length ? ` (via ${via.join(', ')})` : ''}`);
     }
     flowNotes.push({ title: `Flow: ${f.label}`, lines, tone });
   });
@@ -298,7 +416,58 @@ export async function compile(irText: string): Promise<AppDiagram> {
 function toneHex(t: Tone) {
   return ({ neutral: '#1f2937', slate: '#334155', blue: '#1d4ed8', green: '#15803d', amber: '#b45309', red: '#b91c1c', purple: '#7e22ce', teal: '#0f766e', pink: '#be185d' } as Record<Tone, string>)[t];
 }
-// The harness places a label at the middle segment of `points`; insert a tiny segment at fraction f and pad so it is the middle one.
+const rectsHit = (a: Rect, b: Rect) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+// drop near-duplicate points, collinear middle points and reversals (spikes), so overlays never backtrack
+function cleanPoly(pts: P[]): P[] {
+  let out = pts.slice();
+  for (let changed = true; changed;) {
+    changed = false; const res: P[] = [];
+    for (const p of out) {
+      if (res.length && Math.hypot(p.x - res[res.length - 1].x, p.y - res[res.length - 1].y) < 1) { if (res.length > 1) { res[res.length - 1] = p; changed = true; } continue; }
+      if (res.length >= 2) {
+        const a = res[res.length - 2], b = res[res.length - 1];
+        const cr = (b.x - a.x) * (p.y - b.y) - (b.y - a.y) * (p.x - b.x);
+        const l1 = Math.hypot(b.x - a.x, b.y - a.y), l2 = Math.hypot(p.x - b.x, p.y - b.y);
+        if (Math.abs(cr) < 0.02 * l1 * l2 + 0.5) { res[res.length - 1] = p; changed = true; if (Math.hypot(p.x - a.x, p.y - a.y) < 1) res.pop(); continue; }
+      }
+      res.push(p);
+    }
+    out = res;
+  }
+  return out.length >= 2 ? out : pts.slice(0, 2);
+}
+// sideways offset with clamped miter (no spikes at sharp turns); positive = right-hand side of travel on screen
+function laneOffset(pts: P[], d: number): P[] {
+  const n = (a: P, b: P) => { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1; return { x: -dy / l, y: dx / l }; };
+  return pts.map((q, i) => {
+    const n1 = i > 0 ? n(pts[i - 1], q) : null, n2 = i < pts.length - 1 ? n(q, pts[i + 1]) : null;
+    if (n1 && n2) { const dot = n1.x * n2.x + n1.y * n2.y; const k = d / (1 + Math.max(dot, -0.6)); return { x: q.x + (n1.x + n2.x) * k, y: q.y + (n1.y + n2.y) * k }; }
+    const m = (n1 ?? n2)!; return { x: q.x + m.x * d, y: q.y + m.y * d };
+  });
+}
+// remove self-intersection loops: when segment i crosses a later non-adjacent segment j, cut the loop at the crossing
+function untangle(pts: P[]): P[] {
+  let out = pts.slice();
+  for (let guard = 0; guard < 20; guard++) {
+    let hit = false;
+    outer: for (let i = 0; i + 1 < out.length; i++) for (let j = i + 2; j + 1 < out.length; j++) {
+      const a = out[i], b = out[i + 1], c = out[j], d = out[j + 1];
+      const den = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x); if (Math.abs(den) < 1e-9) continue;
+      const t = ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / den, u = ((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / den;
+      if (t > 1e-6 && t < 1 - 1e-6 && u > 1e-6 && u < 1 - 1e-6) { out = [...out.slice(0, i + 1), { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, ...out.slice(j + 1)]; hit = true; break outer; }
+    }
+    if (!hit) break;
+  }
+  return out;
+}
+function pointAt(pts: P[], f: number): P | undefined {
+  const total = polyLen(pts); if (total < 30) return undefined;
+  let t = total * f;
+  for (let k = 0; k + 1 < pts.length; k++) { const l = Math.hypot(pts[k + 1].x - pts[k].x, pts[k + 1].y - pts[k].y); if (t <= l) return { x: pts[k].x + (pts[k + 1].x - pts[k].x) * (t / (l || 1)), y: pts[k].y + (pts[k + 1].y - pts[k].y) * (t / (l || 1)) }; t -= l; }
+  return undefined;
+}
+// The harness places a label at the middle segment of `points`; insert a tiny segment at fraction f and split other
+// segments (never duplicate points: a zero-length last segment would mis-orient the arrowhead) so it is the middle one.
 function labelAt(pts: P[], f: number): P[] {
   const total = polyLen(pts); if (total < 1) return pts;
   let target = total * f; let k = 0;
@@ -308,8 +477,9 @@ function labelAt(pts: P[], f: number): P[] {
   const at = (t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
   const p1 = at(Math.max(0, (target - e) / l)), p2 = at(Math.min(1, (target + e) / l));
   let pre = [...pts.slice(0, k + 1), p1], suf = [p2, ...pts.slice(k + 1)];
-  // middle segment index = floor((n-1)/2) must equal pre.length-1
-  while (Math.floor((pre.length + suf.length - 1) / 2) < pre.length - 1) suf = [...suf, suf[suf.length - 1]];
-  while (Math.floor((pre.length + suf.length - 1) / 2) > pre.length - 1) pre = [pre[0], ...pre];
+  const split = (q: P[]) => { let bi = 0, bl = -1; for (let i = 0; i + 1 < q.length; i++) { const ll = Math.hypot(q[i + 1].x - q[i].x, q[i + 1].y - q[i].y); if (ll > bl) { bl = ll; bi = i; } }
+    return [...q.slice(0, bi + 1), { x: (q[bi].x + q[bi + 1].x) / 2, y: (q[bi].y + q[bi + 1].y) / 2 }, ...q.slice(bi + 1)]; };
+  for (let g = 0; g < 60 && Math.floor((pre.length + suf.length - 1) / 2) < pre.length - 1; g++) suf = split(suf);
+  for (let g = 0; g < 60 && Math.floor((pre.length + suf.length - 1) / 2) > pre.length - 1; g++) pre = split(pre);
   return [...pre, ...suf];
 }

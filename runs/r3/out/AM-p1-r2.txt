@@ -1,0 +1,64 @@
+# Story: a left-to-right delivery pipeline. Peers on the left feed the peering edge, then the core, then the OCA pod where video is served.
+# Reading direction: left to right across the top two rows; Day-2 and isolated planes sit in the third row.
+# Hero: the OCA pod (2-column span) because that is where egress microbursts and speed mismatch are absorbed.
+# Isolation: the AWS control plane sits alone under the core with empty cells beside it; the studio fabric is a far-right island.
+# Panels: bottom strip with BoM, risks, flow steps and notes.
+title "Netflix-style Open Connect pipeline on Arista R-series and X-series"
+frame 16:9
+map
+  ext  edge  core   oca  oca
+  ext  edge  core   oca  oca
+  ops  ops   cloud  .    stu
+  bom  risks flow   flow notes
+end
+area ext   "Peers · IXP · Transit"   tone=slate layout=col
+area edge  "Peering edge"            tone=amber variant=tier layout=col
+area core  "Core"                    tone=blue variant=tier layout=col
+area oca   "OCA pod"                 tone=green variant=site layout=tiers
+area cloud "AWS control plane"       tone=teal variant=plane layout=col
+area stu   "Studio media (optional)" tone=pink variant=zone layout=col
+area ops   "Day-2 operations"        tone=amber layout=row
+area bom   panel=bom
+area risks panel=risks
+area flow  panel=flow:f1
+area notes panel=notes
+node inx in=ext "IXPs" icon=internet sub="route servers + bilateral"
+node trn in=ext "Transit" icon=internet sub="Tier-1 full tables"
+node asn in=ext "Eyeball ISPs" icon=internet sub="PNI per ISP"
+node ea[1..2] in=edge "Edge router {i}" sku=7800R3 badges=RPKI,GShut emphasis sub="full table, FlexRoute"
+node ex in=edge "IXP router" sku=7280R3 badges=RPKI,GShut sub="IXP ports, VOQ"
+node sp[1..2] in=core "Core {i}" sku=7800R3 sub="L3 spine, eBGP"
+node lf[1..2] in=oca "OCA leaf {i}" sku=7280R3 tier=0 count=12 emphasis sub="deep buffer, LACP"
+node ap in=oca "OCA appliances" icon=cdn tier=1 count=400 sub="video cache nodes"
+node dc in=cloud "DX router" sku=7280R3A sub="10G Direct Connect"
+node aws in=cloud "AWS control plane" icon=cloud sub="catalog, playback API"
+node ss in=stu "Studio spine" sku=7060X5 count=2 sub="400G low latency"
+node sl in=stu "Studio ToR" sku=7050X4 count=8 sub="25G workstations"
+node sm in=stu "Media switch" sku=7130 count=2 sub="L1, ultra-low latency"
+node cv in=ops "CloudVision" icon=controller sub="inventory + changes"
+node gt in=ops "AVD / Git" icon=service sub="GitOps pipeline"
+node tm in=ops "gNMI telemetry" icon=database sub="microburst + path health"
+node oo in=ops "OOB switches" sku=720XP count=20
+link inx -- ex kind=peering speed=100G "IXP eBGP"
+link trn -- ea2 kind=peering speed=400G "transit eBGP"
+link asn -- ea1 kind=peering speed=400G "PNI eBGP"
+mesh ea1,ea2,ex -- sp1,sp2 kind=physical speed=400G "eBGP L3LS"
+mesh sp1,sp2 -- lf1,lf2 kind=lag speed=400G "4x400G LAG"
+link lf1,lf2 -- ap kind=lag speed=100G "LACP LAG"
+link aws -- dc kind=wan speed=10G "DX 10G"
+link dc -- sp1 kind=wan dashed "separate VRF"
+link sp2 -- ss kind=overlay "EVPN-VXLAN"
+link ss -- sl kind=physical speed=100G
+link sl -- sm kind=physical speed=25G
+link cv -> edge kind=mgmt
+link cv -> core kind=mgmt
+link cv -> oca kind=mgmt
+link gt -- cv kind=mgmt
+link tm -- cv kind=mgmt
+flow f1 "AWS request to OCA stream to ISP" : aws > dc > sp1 > lf1 > ap > lf1 > sp1 > ea1 > asn
+risk r1 on=dc sev=high "One DX router bridges the AWS plane and the core; use a second DX router and keep routes in a dedicated VRF"
+risk r2 on=ea1,ea2,ex sev=med "A leaked or hijacked prefix at the peering edge can redirect traffic; RPKI origin validation, max-prefix limits and graceful shutdown"
+risk r3 on=lf1,lf2 sev=med "400G-to-10G speed mismatch and incast into OCA ports can drop video; deep-buffer VOQ on 7280R3 and microburst alerts from telemetry"
+note "R-series where tables and buffers matter: edge, core and OCA leaf. X-series where latency matters: studio" on=ea1
+note "eBGP L3LS underlay everywhere; EVPN-VXLAN in the studio fabric, Segment Routing optional in the core" on=sp1
+note "Hitless EOS upgrades with SSU; drain peers with graceful shutdown first, then upgrade one side at a time" on=ea2

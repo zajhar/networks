@@ -3,7 +3,7 @@ import type { AppDiagram, DNode, DEdge, LinkKind, LinkData, NoteData, Tone } fro
 import { parse, type Doc, type AreaDecl } from './parse';
 import { place, alignAcross, snap, MARGIN, GX, GY, type Box, type Pt, type Placed } from './layout';
 import { buildBom, buildRisks, buildFlow, buildNotes, buildLegend, estimateNoteH } from './panels';
-import { axisStraight, orthoRoute, borderPt, center, clear, contains, inflate, spreadPorts, assignLanes, offsetPolyline, placeLabel, segHits, boxesHit } from './route';
+import { axisStraight, orthoRoute, borderPt, center, clear, contains, inflate, spreadPorts, assignLanes, offsetPolyline, placeLabel, segHits, boxesHit, simplify } from './route';
 
 type R = { id: string; sId: string; tId: string; sBox: Box; tBox: Box; pts: Pt[]; ortho: boolean; key: string; data: LinkData; mesh: boolean; flow?: boolean };
 
@@ -153,27 +153,84 @@ export async function compile(irText: string): Promise<AppDiagram> {
   assignLanes(routes);
 
   // ---- flows ----
-  const FLOW_TONES: (Tone | undefined)[] = [undefined, 'purple', 'teal'];
+  // Each hop pair a>b is one numbered step. It follows the link graph (drawn links, mesh pairs, links to an area count
+  // for every device in it): the direct link if any, else the shortest linked path, whose intermediate devices become
+  // implied hops ("via X" in the flow panel). Only with no linked path is the step routed separately (FLOW_HOP_NO_LINK).
+  // Geometry: offset copy of each traversed link on the right-hand side of travel; flows sharing a link in the same
+  // direction get separate lanes (6px, 12px, ...). One edge per traversed link; arrowhead and badge once per step.
+  const FLOW_TONES: (Tone | undefined)[] = [undefined, 'purple', 'teal', 'pink'];
   const flowRoutes: R[] = [];
-  doc.flows.slice(0, 3).forEach((f, fi) => {
-    if (fi >= 2) rep.push(`FLOW_BUDGET ${f.id} is the 3rd flow (max 2 advised)`);
-    const used = new Map<string, number>();
+  type GE = { to: string; r?: R; cost: number };
+  const g = new Map<string, GE[]>();
+  const gAdd = (a: string, b: string, e: Omit<GE, 'to'>) => { for (const [x, y] of [[a, b], [b, a]]) { if (!g.has(x)) g.set(x, []); g.get(x)!.push({ to: y, ...e }); } };
+  const KC: Partial<Record<LinkKind, number>> = { overlay: 1.6, replication: 1.6 };
+  for (const r of routes) {
+    if (r.data.width === 6 || r.sId === r.tId || r.data.kind === 'mgmt') continue; // mgmt never carries data-plane flows
+    const c = KC[r.data.kind ?? 'physical'] ?? 1;
+    const sDev = r.sBox === P.nodeBox.get(r.sId), tDev = r.tBox === P.nodeBox.get(r.tId);
+    if (sDev && tDev) { gAdd(r.sId, r.tId, { r, cost: c }); continue; }
+    // link to an area: usable from/to every device inside that area (geometry ends on the area border)
+    const ins = (b: Box) => [...P.nodeBox.entries()].filter(([, nb]) => contains(b, nb)).map(([id]) => id);
+    const A = sDev ? [r.sId] : ins(r.sBox), B = tDev ? [r.tId] : ins(r.tBox);
+    for (const x of A) for (const y of B) if (x !== y) gAdd(x, y, { r: { ...r, sId: x, tId: y }, cost: c + 0.5 });
+  }
+  // mesh pairs without a drawn edge of their own (bundled mesh)
+  for (const mg of meshGroups) if (mg.base.kind !== 'mgmt') for (const a of mg.aIds) for (const b of mg.bIds) if (a !== b && !(g.get(a) ?? []).some(e => e.to === b)) gAdd(a, b, { cost: 1.2 });
+  const topArea = (id: string) => { const n = doc.nodes.get(id); return n ? topOf(n.area) : undefined; };
+  const shortest = (from: string, to: string): { unit: string; e: GE }[] | null => {
+    const home = topArea(from) === topArea(to) ? topArea(from) : undefined;
+    const dist = new Map<string, number>([[from, 0]]); const prev = new Map<string, { unit: string; e: GE }>(); const done = new Set<string>();
+    for (;;) {
+      let cur: string | undefined, cd = Infinity;
+      for (const [k, d] of dist) if (!done.has(k) && d < cd) { cd = d; cur = k; }
+      if (cur === undefined) return null;
+      if (cur === to) break; done.add(cur);
+      for (const e of g.get(cur) ?? []) { const nd = cd + e.cost + (home && (topArea(e.to) !== home || topArea(cur) !== home) ? 6 : 0); if (nd < (dist.get(e.to) ?? Infinity)) { dist.set(e.to, nd); prev.set(e.to, { unit: cur, e }); } }
+    }
+    const path: { unit: string; e: GE }[] = [];
+    for (let u = to; u !== from;) { const p = prev.get(u)!; path.unshift({ unit: u, e: p.e }); u = p.unit; }
+    return path;
+  };
+  // linked pair with no drawn edge of its own (bundled mesh): short Z through the gap between the two boxes, if clear
+  const zRoute = (x: string, y: string): Pt[] | null => {
+    const S = P.nodeBox.get(x)!, T = P.nodeBox.get(y)!; const sc = center(S), tc = center(T);
+    const obs = [...P.nodeBox.entries()].filter(([id]) => id !== x && id !== y).map(([, bx]) => inflate(bx, 6));
+    let pts: Pt[] | null = null;
+    if (S.y + S.h < T.y || T.y + T.h < S.y) { const dn = S.y < T.y; const y0 = dn ? S.y + S.h : S.y, y1 = dn ? T.y : T.y + T.h; const m = (y0 + y1) / 2; pts = [{ x: sc.x, y: y0 }, { x: sc.x, y: m }, { x: tc.x, y: m }, { x: tc.x, y: y1 }]; }
+    else if (S.x + S.w < T.x || T.x + T.w < S.x) { const rt = S.x < T.x; const x0 = rt ? S.x + S.w : S.x, x1 = rt ? T.x : T.x + T.w; const m = (x0 + x1) / 2; pts = [{ x: x0, y: sc.y }, { x: m, y: sc.y }, { x: m, y: tc.y }, { x: x1, y: tc.y }]; }
+    if (!pts) return null; pts = simplify(pts);
+    for (let k = 0; k + 1 < pts.length; k++) if (!clear(pts[k], pts[k + 1], obs)) return null;
+    return pts;
+  };
+  const lanes = new Map<string, number[]>();
+  if (doc.flows.length > 4) rep.push(`FLOW_BUDGET ${doc.flows.length} flows, only the first 4 drawn`);
+  doc.flows.slice(0, 4).forEach((f, fi) => {
+    f.via = [];
     for (let i = 0; i + 1 < f.hops.length; i++) {
-      const a = f.hops[i], b = f.hops[i + 1];
+      const a = f.hops[i], b = f.hops[i + 1]; f.via[i] = [];
       if (!doc.nodes.has(a) || !doc.nodes.has(b)) { rep.push(`FLOW_HOP ${f.id} ${a}>${b} unknown node, skipped`); continue; }
-      const base = routes.find(r => r.data.width !== 6 && ((r.sId === a && r.tId === b) || (r.sId === b && r.tId === a)));
-      let pts: Pt[];
-      if (base) {
-        const fwd = base.sId === a; const p0 = fwd ? base.pts : base.pts.slice().reverse();
-        const k = `${base.id}`; const n = used.get(k) ?? 0; used.set(k, n + 1);
-        pts = offsetPolyline(p0, 7 + 6 * n + fi * 5);
+      if (a === b) continue;
+      const segs: { s: string; t: string; pts: Pt[] }[] = [];
+      const path = shortest(a, b);
+      if (path) {
+        path.forEach(({ unit, e }, k) => {
+          const from = k === 0 ? a : path[k - 1].unit;
+          if (k < path.length - 1) f.via![i].push(unit);
+          let p0: Pt[]; let key: string;
+          if (e.r) { const fwd = e.r.sId === from; p0 = fwd ? e.r.pts : e.r.pts.slice().reverse(); key = `${e.r.id}|${fwd ? 1 : 0}`; }
+          else { p0 = zRoute(from, unit) ?? routeOne({ sId: from, tId: unit, sBox: P.nodeBox.get(from)!, tBox: P.nodeBox.get(unit)!, data: {}, mesh: false }, `${f.id}-${i}-${k}`, true)!.pts; key = `adj:${from}>${unit}`; }
+          const ln = lanes.get(key) ?? []; if (!ln.includes(fi)) ln.push(fi); lanes.set(key, ln);
+          segs.push({ s: from, t: unit, pts: offsetPolyline(simplify(p0), 6 * (ln.indexOf(fi) + 1)) });
+        });
       } else {
-        if (!adj.get(a)?.has(b)) rep.push(`FLOW_HOP_NO_LINK ${f.id} ${a}>${b} routed separately`);
+        rep.push(`FLOW_HOP_NO_LINK ${f.id} ${a}>${b} no linked path, routed separately`);
         const r = routeOne({ sId: a, tId: b, sBox: P.nodeBox.get(a)!, tBox: P.nodeBox.get(b)!, data: {}, mesh: false }, `${f.id}-${i}`, true)!;
-        pts = offsetPolyline(r.pts, 6);
+        segs.push({ s: a, t: b, pts: offsetPolyline(r.pts, 6 * (fi + 1)) });
       }
-      flowRoutes.push({ id: `${f.id}-s${i + 1}`, sId: a, tId: b, sBox: P.nodeBox.get(a)!, tBox: P.nodeBox.get(b)!, pts, ortho: false, key: f.id, mesh: false, flow: true,
-        data: { kind: 'flow', step: i + 1, tone: FLOW_TONES[fi], animated: true } });
+      const len = (q: Pt[]) => q.slice(1).reduce((acc, p, j) => acc + Math.hypot(p.x - q[j].x, p.y - q[j].y), 0);
+      const badgeK = segs.reduce((bi, sg, k) => (len(sg.pts) > len(segs[bi].pts) ? k : bi), 0);
+      segs.forEach((sg, k) => flowRoutes.push({ id: `${f.id}-s${i + 1}${segs.length > 1 ? `-${k}` : ''}`, sId: sg.s, tId: sg.t, sBox: P.nodeBox.get(sg.s)!, tBox: P.nodeBox.get(sg.t)!, pts: sg.pts, ortho: false, key: f.id, mesh: false, flow: true,
+        data: { kind: 'flow', step: k === badgeK ? i + 1 : undefined, arrow: k === segs.length - 1, tone: FLOW_TONES[fi], animated: true } }));
     }
   });
 
@@ -199,6 +256,7 @@ export async function compile(irText: string): Promise<AppDiagram> {
   nodes.push({ id: '_title', type: 'text', position: { x: MARGIN, y: MARGIN }, data: { text: doc.title, size: 'xl' } } as DNode);
   nodes.push({ id: '_subtitle', type: 'text', position: { x: MARGIN, y: MARGIN + 40 }, data: { text: `Area-map layout · ${doc.nodes.size} devices · ${P.resolvedMap.length}×${P.resolvedMap[0]?.length ?? 0} areas grid · generated ${new Date().toISOString().slice(0, 10)}`, size: 'sm', tone: 'slate' } } as DNode);
   const rel = (b: Box, parent?: string) => { if (!parent) return { x: b.x, y: b.y }; const pb = P.areaBox.get(parent)!; return { x: b.x - pb.x, y: b.y - pb.y }; };
+  const gid = (id?: string) => id && doc.nodes.has(id) ? `${id}~grp` : id; // area id colliding with a node id
   const areaList = [...P.areaBox.keys()].sort((a, b) => ancestors(a).length - ancestors(b).length);
   for (const aid of areaList) {
     const a = doc.areas.get(aid)!; const b = P.areaBox.get(aid)!;
@@ -209,14 +267,14 @@ export async function compile(irText: string): Promise<AppDiagram> {
     }
     if (a.variant === 'none') continue;
     const parent = drawn(a.parent);
-    nodes.push({ id: aid, type: 'group', ...(parent ? { parentId: parent } : {}), position: rel(b, parent), width: b.w, height: b.h,
+    nodes.push({ id: gid(aid)!, type: 'group', ...(parent ? { parentId: gid(parent) } : {}), position: rel(b, parent), width: b.w, height: b.h,
       data: { label: a.label || aid, tone: a.tone ?? 'slate', variant: a.variant, caption: a.caption } } as DNode);
   }
   for (const n of doc.nodes.values()) {
     const b = P.nodeBox.get(n.id); if (!b) continue;
     const parent = drawn(n.area);
     const sub = n.sub ?? (n.cat ? undefined : undefined);
-    nodes.push({ id: n.id, type: 'device', ...(parent ? { parentId: parent } : {}), position: rel(b, parent),
+    nodes.push({ id: n.id, type: 'device', ...(parent ? { parentId: gid(parent) } : {}), position: rel(b, parent),
       data: { label: n.label, model: n.model, sublabel: sub, icon: n.icon, tone: n.tone, emphasis: n.emphasis || undefined, badges: n.badges.length ? n.badges : undefined, width: b.w, height: b.h } } as DNode);
   }
   if (P.legendBox) nodes.push({ id: '_legend', type: 'note', position: { x: P.legendBox.x, y: P.legendBox.y }, width: P.legendBox.w, data: legendData } as DNode);

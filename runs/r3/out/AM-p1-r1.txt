@@ -1,0 +1,65 @@
+# Story: split-plane Open Connect delivery. Video egress leaves through a peering edge to ISPs, IXPs and transit; the AWS control plane is a separate plane.
+# Reading direction: top to bottom (Internet -> peering edge -> core -> OCA pod). Control plane sits in the right-hand column behind empty cells.
+# Hero: the peering edge and OCA pod (widest spans); R-series deep-buffer gear carries both.
+# Isolation: AWS Direct Connect plane touches the core only at one DX router; the optional studio fabric is a separate X-series island under the core.
+# Panels: bottom strip (BoM, risks, flow steps, notes); Day-2 CloudVision as a right rail.
+title "Open Connect on Arista — split-plane video delivery"
+frame 16:9
+map
+  ext   ext   .     cloud  ops
+  edge  edge  .     cloud  ops
+  core  core  core  core   ops
+  oca   oca   oca   stu    ops
+  bom   risks flow  flow   notes
+end
+area ext   "Internet · IXP · Transit · ISPs" tone=slate layout=row justify=between
+area edge  "Peering edge"                    tone=amber variant=tier layout=row justify=between
+area core  "Core / spine"                    tone=blue variant=tier layout=row justify=between
+area oca   "OCA delivery pod"                tone=green variant=site layout=tiers
+area stu   "Studio fabric (optional)"        tone=pink variant=zone layout=col
+area cloud "AWS control plane"               tone=teal variant=plane layout=col
+area ops   "Day-2 · CloudVision"             tone=amber layout=col
+area bom   panel=bom
+area risks panel=risks
+area flow  panel=flow:f1
+area notes panel=notes
+node ixp in=ext "IXP fabrics" icon=internet sub="route servers, bilat"
+node trs in=ext "Transit carriers" icon=internet sub="full Internet tables"
+node isp in=ext "ISP networks" icon=internet sub="PNI + embedded"
+node pe[1..2] in=edge "Peering edge {i}" sku=7800R3 badges=RPKI,GShut sub="FlexRoute, VOQ"
+node pe3 in=edge "IXP / PNI edge" sku=7280R3 badges=RPKI,GShut sub="deep-buffer fixed"
+node cr[1..2] in=core "Core spine {i}" sku=7800R3 sub="400G, eBGP L3LS"
+node ol[1..2] in=oca "OCA leaf {i}" sku=7280R3 tier=0 count=12 sub="LACP LAG to OCAs"
+node oca in=oca "Open Connect OCAs" icon=cdn tier=1 count=400 sub="10/25/100G appliances"
+node st1 in=stu "Studio spine" sku=7060X5 count=2 sub="low-latency 400G"
+node st2 in=stu "Studio leaf" sku=7050X4 count=8 sub="25/100G edit hosts"
+node st3 in=stu "Media L1 gear" sku=7130 count=2 sub="ultra-low latency"
+node awscp in=cloud "AWS control plane" icon=cloud sub="steering, catalog"
+node dxr in=cloud "DX router" sku=7280R3A badges=MACsec sub="Direct Connect"
+node cvp in=ops "CloudVision" icon=controller sub="CVP / CVaaS"
+node avd in=ops "AVD GitOps" icon=service sub="Git + CI pipeline"
+node tel in=ops "Streaming telemetry" icon=database sub="gNMI / OpenConfig"
+node oob in=ops "OOB mgmt" sku=720XP count=24
+link ixp -- pe3 kind=peering speed=100G "IXP eBGP"
+link trs -- pe2 kind=peering speed=400G "transit eBGP"
+link isp -- pe1 kind=peering speed=400G "PNI eBGP"
+mesh pe1,pe2,pe3 -- cr1,cr2 kind=physical speed=400G "eBGP underlay"
+mesh cr1,cr2 -- ol1,ol2 kind=lag speed=400G "eBGP L3LS 400G"
+link ol1,ol2 -- oca kind=lag speed=100G "LACP LAG"
+link awscp -- dxr kind=wan speed=10G "DX 10G"
+link dxr -- cr1 kind=wan dashed "isolated VRF"
+link cr1 -- st1 kind=overlay "EVPN-VXLAN"
+link st1 -- st2 kind=physical speed=100G
+link st2 -- st3 kind=physical speed=25G
+link cvp -> edge kind=mgmt
+link cvp -> core kind=mgmt
+link cvp -> oca kind=mgmt
+link avd -- cvp kind=mgmt
+link tel -- cvp kind=mgmt
+flow f1 "AWS request to OCA stream to ISP" : awscp > dxr > cr1 > ol1 > oca > ol1 > cr1 > pe1 > isp
+risk r1 on=dxr sev=high "Control plane reaches the core through a single DX router; keep it in a dedicated VRF and add a second DX path"
+risk r2 on=pe1,pe2 sev=med "Full-table churn or a route leak at the peering edge can blackhole egress; enforce RPKI ROV, max-prefix and graceful shutdown before maintenance"
+risk r3 on=ol1,ol2 sev=med "Microbursts from 400G core into 10/25G OCA ports drop video; VOQ deep buffers on 7280R3 plus LANZ streaming alerts"
+note "R-series at edge, core and OCA leaf: FlexRoute holds full tables, AlgoMatch ACLs, VOQ absorbs speed mismatch" on=pe1
+note "X-series only in studio: shallow buffer, lowest latency; EVPN-VXLAN there, Segment Routing optional in core" on=st1
+note "Hitless EOS upgrades via SSU after graceful-shutdown drain; every tier is dual-homed" on=cr1

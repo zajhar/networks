@@ -1,0 +1,7 @@
+{"op":"add_row","site":"net","tier":"ext","items":["svc ixp \"IXP peering\" internet","svc tr \"IP transit\" cloud"]}
+{"op":"add_row","site":"dc1","tier":"leaf","items":"pair lf \"Leaf\" 7050X4"}
+{"op":"add_row","site":"dc1","tier":"edge","items":"pair pe \"Peering edge\" 7280R3 badge=RPKI"}
+{"op":"add_row","site":"dc1","tier":"spine","items":"pair sp \"Spine\" 7060X5"}
+{"op":"add_row","site":"dc1","tier":"svc","items":"svc oca \"Cache servers\" server x40"}
+{"op":"add_row","site":"dc1","tier":"leaf","items":"pair lf \"Dup leaf\" 7050X4"}
+{"op":"add_row","site":"ops","tier":"svc","items":"svc cvp \"CloudVision\" controller | svc avd \"AVD GitOps\" service"}

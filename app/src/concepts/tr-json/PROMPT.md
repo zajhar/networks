@@ -27,9 +27,9 @@ vendor-style reference diagram: it computes all sizes, positions, alignment, col
              "properties": {"id": {"type": "string"}, "label": {"type": "string"}}}},
   "sites":  {"type": "array", "maxItems": 7, "items": {"$ref": "#/$defs/site"}},
   "links":  {"type": "array", "items": {"$ref": "#/$defs/link"}, "description": "links BETWEEN sites (site.id refs)"},
-  "flows":  {"type": "array", "maxItems": 2, "items": {"type": "object", "required": ["id", "label", "hops"],
+  "flows":  {"type": "array", "maxItems": 4, "items": {"type": "object", "required": ["id", "label", "hops"],
              "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "tone": {"$ref": "#/$defs/tone"},
-                            "hops": {"type": "array", "items": {"type": "string"}, "maxItems": 9}}}},
+                            "hops": {"type": "array", "items": {"type": "string"}, "maxItems": 14}}}},
   "panels": {"type": "array", "items": {"type": "object", "required": ["kind", "title"], "properties": {
              "kind": {"enum": ["bom", "risks", "day2", "notes"]}, "title": {"type": "string"},
              "columns": {"type": "array", "items": {"type": "string"}},

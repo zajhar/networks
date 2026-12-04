@@ -9,7 +9,17 @@ Engine (`parse.ts` → `layout.ts` → `index.ts`, `geom.ts` router), determinis
 5. Macro grid (column widths, spans, bottom band), then cross-site alignment: upper sites slide so linked units sit above partners.
 6. Links: straight when clear and ≤70° from vertical; else orthogonal visibility-grid Dijkstra (bend + shared-track penalties,
    soft penalty for crossing site interiors) emitted as data.points. Pair V/2×2 collapse to one route if any leg detours.
-7. Mesh: ≤16 straight fan, 17–48 bus rail with drops, >48 bundle edge. Flows: offset overlay of the topology route + step badges.
+7. Mesh: ≤16 straight fan, 17–48 bus rail with drops, >48 bundle edge.
+   Flows (max 4 flows × 14 hops, distinct tones, arrowheads in the flow tone): each hop pair u>v is one numbered step that
+   follows the LINK GRAPH (links, mesh fans, bus/bundle drops as virtual routes, pair members, grp↔member and site↔unit
+   membership). Direct link if any, else Dijkstra shortest linked path (mgmt links never used, overlay/replication slightly,
+   leaving the hops' common site +6, straight-drawn EDGE_BLOCKED links +5); intermediate units are implied hops shown on
+   the card as "(via X, Y)". Only with no linked path is the step routed free (lint FLOW_GAP). Geometry: one edge per
+   traversed link, offset on the right-hand side of travel (6px lane, +6px per extra flow sharing that link+direction, so
+   opposite directions sit on opposite sides); polylines are cleaned (collinear/backtrack points dropped, self-loops cut,
+   clamped miters); leaf→spine→leaf over a bus stays on the rail; a blocked (straight-through-box) link gets an orthogonal
+   detour for the flow. Arrowhead only on the last edge of a step (data.arrow=false on inner ones); one badge per step,
+   placed along the step where it clears device boxes, link labels and other badges (least-overlap fallback).
 8. Side rail: auto legend, flow step cards, BoM table, risks (⚠n badges on nodes), Day-2; wraps to a 2nd column if tall.
-Limitations: `order=auto` and `@k` hints ignored; no port spreading on shared node sides; long mgmt links are summarised in the
+Limitations: flows sharing a bus rail segment in the same direction but on different links may overlap (same lane); `order=auto` and `@k` hints ignored; no port spreading on shared node sides; long mgmt links are summarised in the
 legend rather than drawn; label collision avoidance is basic; a site placed far from its link partner yields long detours.
