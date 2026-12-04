@@ -1,9 +1,25 @@
-// Usage: npx tsx scripts/shot.ts <outName...>   (dev server must run on :5173)
+// Usage: npx tsx scripts/shot.ts [--native] <outName...>   (dev server must run on :5173)
+//   --native: 1:1 export (1 canvas unit = 1 px, DPR 1, 40 px margin) -> ../screens/<outName>-native.png
 // Writes ../screens/<outName>.png and prints simple layout metrics (overlaps, edge crossings).
 import { chromium } from 'playwright';
 import fs from 'node:fs';
-const names = process.argv.slice(2);
+const args = process.argv.slice(2); const native = args.includes('--native'); const names = args.filter(a => a !== '--native');
 const browser = await chromium.launch();
+if (native) {
+  const pg = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
+  for (const n of names) {
+    await pg.goto(`http://localhost:5173/?d=${n}&shot=1&api=1`);
+    await pg.waitForSelector('.react-flow__node', { timeout: 15000 }); await pg.waitForTimeout(900);
+    const b = await pg.evaluate(() => { const rf = (window as any).__rf; return rf.getNodesBounds(rf.getNodes()); });
+    const PAD = 40, W = Math.ceil(b.width + 2 * PAD), H = Math.ceil(b.height + 2 * PAD);
+    await pg.setViewportSize({ width: W, height: H }); await pg.waitForTimeout(300);
+    await pg.evaluate(([x, y]) => (window as any).__rf.setViewport({ x, y, zoom: 1 }), [-b.x + PAD, -b.y + PAD]);
+    await pg.waitForTimeout(600);
+    await pg.screenshot({ path: `../screens/${n}-native.png` });
+    console.log(n, 'native', W, 'x', H, fs.statSync(`../screens/${n}-native.png`).size, 'bytes');
+  }
+  await browser.close(); process.exit(0);
+}
 const page = await browser.newPage({ viewport: { width: 2200, height: 1400 }, deviceScaleFactor: 1.5 });
 for (const n of names) {
   await page.goto(`http://localhost:5173/?d=${n}&shot=1`);

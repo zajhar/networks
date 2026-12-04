@@ -1,0 +1,55 @@
+CASE Netflix: Open Connect PoP on Arista
+CANVAS x=-150 y=-112 w=1958 h=1976 | aspect 0.99 (target ~1.6) | fill 57% of bbox | 6 top containers, 24 devices, 6 panels
+SCALE fit 1600x1000: 0.51 -> 13px device text renders at 6.6px (UNREADABLE, <8px: compact the layout)
+EMPTY REGIONS (largest free rectangles between top-level boxes, canvas px): [x=-150 y=976 w=768 h=720 = 14%] [x=1322 y=1264 w=496 h=608 = 8%] [x=-150 y=176 w=1552 h=96 = 4%] [x=746 y=-112 w=1072 h=112 = 3%] [x=1322 y=272 w=80 h=992 = 2%] [x=650 y=272 w=80 h=880 = 2%]
+EMPTY BANDS: horizontal y=1600..1696; vertical x=1322..1402
+
+CONTAINERS (id kind x y w h #devices tiers | children clusters):
+- net zone 0 0 648 168 #3 ext
+- aws plane 744 0 568 168 #2 ext
+- pop site 0 272 648 696 #7 edge>spine>leaf>svc
+- cp site 744 272 568 696 #2 edge
+- studio site 744 1072 568 520 #6 spine>leaf>svc
+- ops band 0 1696 1312 168 #4 svc
+PANELS/TITLE: legend(1408,0,400x248) flownote0(1408,264,400x232) panel0(1408,512,400x320) panel1(1408,848,400x120) panel2(1408,984,400x120) panel3(1408,1120,400x136) title(0,-112,569x38)
+
+PROBLEMS
+links through boxes: 0
+flows through boxes: 0
+link crossings: 5 (all incl. flows 6); hotspots by site pair (a~b = link between sites a and b; a = inside a):
+  2x  pop x pop  around (328,549)
+  2x  studio x studio  around (1031,1339)
+  1x  cp~ops x cp~studio  around (919,986)
+sibling overlaps: 0
+cramped gaps <24px: 0
+
+ASCII MAP 80x28, 1 char = 24x71 px; lowercase = container area, UPPERCASE = has a device, digits = panels, ^ = title, . = empty
+legend: n=net a=aws p=pop c=cp s=studio o=ops 1=legend 2=flownote0 3=panel0 4=panel1 5=panel2 6=panel3 ^=title
+......^^^^^^^^^^^^^^^^^^^^^^^^..................................................
+......nnnnnnnnnnnnnnnnnnnnnnnnnnn...aaaaaaaaaaaaaaaaaaaaaaaa...11111111111111111
+......nNNNNNNNNNNNNNNNNnNNNNNNNNn...aAAAAAAAAaAAAAAAAAaaaaaa...11111111111111111
+......nNNNNNNNNNNNNNNNNnNNNNNNNNn...aAAAAAAAAaAAAAAAAAaaaaaa...11111111111111111
+...............................................................11111111111111111
+......ppppppppppppppppppppppppppp...cccccccccccccccccccccccc...22222222222222222
+......ppppPPPPPPPPPpPPPPPPPPPPppp...ccCCCCCCCCCCcCCCCCCCCCcc...22222222222222222
+......ppppPPPPPPPPPpPPPPPPPPPPppp...ccCCCCCCCCCCcCCCCCCCCCcc...22222222222222222
+......pppppPPPPPPPPpPPPPPPPPppppp...cccccccccccccccccccccccc...22222222222222222
+......pppppPPPPPPPPpPPPPPPPPppppp...cccccccccccccccccccccccc...33333333333333333
+......ppppppppppppppppppppppppppp...cccccccccccccccccccccccc...33333333333333333
+......ppppppPPPPPPPpPPPPPPPPppppp...cccccccccccccccccccccccc...33333333333333333
+......ppppppPPPPPPPpPPPPPPPPppppp...cccccccccccccccccccccccc...33333333333333333
+......ppppppppPPPPPPPPPPPpppppppp...cccccccccccccccccccccccc...44444444444444444
+......ppppppppPPPPPPPPPPPpppppppp...cccccccccccccccccccccccc...44444444444444444
+......ppppppppppppppppppppppppppp...cccccccccccccccccccccccc...44444444444444444
+....................................ssssssssssssssssssssssss...55555555555555555
+....................................ssssSSSSSSSSsSSSSSSSSsss...55555555555555555
+....................................ssssSSSSSSSSsSSSSSSSSsss...66666666666666666
+....................................ssssssssssssssssssssssss...66666666666666666
+....................................ssssSSSSSSSSsSSSSSSSssss....................
+....................................ssssSSSSSSSSsSSSSSSSssss....................
+....................................sSSSSSSSSSSSSSSSSSSSSSSs....................
+....................................sSSSSSSSSSSSSSSSSSSSSSSs....................
+....................................ssssssssssssssssssssssss....................
+......oooooooooooooooooooooooooooooooooooooooooooooooooooooo....................
+......oooooOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOoOOOOOOOOOOooooo....................
+......oooooOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOoOOOOOOOOOOooooo....................

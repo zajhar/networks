@@ -1,0 +1,55 @@
+CASE 2,048-GPU AI training cluster
+CANVAS x=-158 y=-112 w=1670 h=1832 | aspect 0.91 (target ~1.6) | fill 59% of bbox | 5 top containers, 18 devices, 7 panels
+SCALE fit 1600x1000: 0.55 -> 13px device text renders at 7.1px (UNREADABLE, <8px: compact the layout)
+EMPTY REGIONS (largest free rectangles between top-level boxes, canvas px): [x=-158 y=816 w=416 h=736 = 10%] [x=1026 y=1312 w=496 h=416 = 7%] [x=-158 y=544 w=1264 h=96 = 4%] [x=258 y=816 w=848 h=96 = 3%] [x=258 y=1456 w=768 h=96 = 2%] [x=882 y=-112 w=640 h=112 = 2%]
+EMPTY BANDS: horizontal y=1456..1552; vertical x=1026..1106
+
+CONTAINERS (id kind x y w h #devices tiers | children clusters):
+- be plane 0 0 320 536 #2 spine>leaf
+- fe site 416 0 600 536 #5 spine>leaf>svc
+- gpu zone 0 640 1016 168 #1 comp
+- st site 416 912 600 536 #6 spine>leaf>svc
+- ops band 0 1552 1016 168 #4 svc
+PANELS/TITLE: legend(1112,0,400x216) flownote0(1112,232,400x136) flownote1(1112,384,400x160) panel0(1112,560,400x288) panel1(1112,864,400x120) panel2(1112,1000,400x136) panel3(1112,1152,400x160) title(0,-112,471x38)
+
+PROBLEMS
+links through boxes: 0
+flows through boxes: 0
+link crossings: 5 (all incl. flows 8); hotspots by site pair (a~b = link between sites a and b; a = inside a):
+  2x  st x st  around (679,1193)
+  1x  fe x fe  around (648,192)
+  1x  fe~gpu x fe~ops  around (455,622)
+  1x  be~gpu x fe~ops  around (370,622)
+sibling overlaps: 0
+cramped gaps <24px: 0
+
+ASCII MAP 80x28, 1 char = 21x65 px; lowercase = container area, UPPERCASE = has a device, digits = panels, ^ = title, . = empty
+legend: b=be f=fe g=gpu s=st o=ops 1=legend 2=flownote0 3=flownote1 4=panel0 5=panel1 6=panel2 7=panel3 ^=title
+.......^^^^^^^^^^^^^^^^^^^^^^^^.................................................
+.......bbbbbbbbbbbbbbbb....ffffffffffffffffffffffffffffff...11111111111111111111
+.......bbbbbBBBBBBBBBBb....ffFFFFFFFFFfFFFFFFFFFFffffffff...11111111111111111111
+.......bbbbbBBBBBBBBBBb....ffFFFFFFFFFfFFFFFFFFFFffffffff...11111111111111111111
+.......bbbbbbbbbbbbbbbb....ffffffffffffffffffffffffffffff...11111111111111111111
+.......bbbbbBBBBBBBBBBb....ffFFFFFFFFFfFFFFFFFFFFffffffff...22222222222222222222
+.......bbbbbBBBBBBBBBBb....ffFFFFFFFFFfFFFFFFFFFFffffffff...22222222222222222222
+.......bbbbbbbbbbbbbbbb....ffffffffffffffffffffffffffffff...22222222222222222222
+.......bbbbbbbbbbbbbbbb....ffffffFFFFFFFFFFFfffffffffffff...33333333333333333333
+.......bbbbbbbbbbbbbbbb....ffffffFFFFFFFFFFFfffffffffffff...33333333333333333333
+............................................................33333333333333333333
+.......gggggggggggggggggggggggggggggggggggggggggggggggggg...44444444444444444444
+.......gggggggggggggggGGGGGGGGGGGGggggggggggggggggggggggg...44444444444444444444
+.......gggggggggggggggGGGGGGGGGGGGggggggggggggggggggggggg...44444444444444444444
+.......gggggggggggggggggggggggggggggggggggggggggggggggggg...55555555555555555555
+...........................ssssssssssssssssssssssssssssss...55555555555555555555
+...........................sssSSSSSSSSSssSSSSSSSSSsssssss...55555555555555555555
+...........................sssSSSSSSSSSssSSSSSSSSSsssssss...66666666666666666666
+...........................ssssssssssssssssssssssssssssss...66666666666666666666
+...........................sssSSSSSSSSSssSSSSSSSSSsssssss...66666666666666666666
+...........................sssSSSSSSSSSssSSSSSSSSSsssssss...77777777777777777777
+...........................ssssssssssssssssssssssssssssss...77777777777777777777
+...........................ssSSSSSSSSSSsSSSSSSSSSSSssssss.......................
+...........................ssSSSSSSSSSSsSSSSSSSSSSSssssss.......................
+................................................................................
+.......oooooooooooooooooooooooooooooooooooooooooooooooooo.......................
+.......ooOOOOOOOOOOOOOOOOOOOOOOoOOOOOOOOOOOoOOOOOOOOOOOoo.......................
+.......ooOOOOOOOOOOOOOOOOOOOOOOoOOOOOOOOOOOoOOOOOOOOOOOoo.......................

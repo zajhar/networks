@@ -3,6 +3,12 @@
 //   npx tsx scripts/llm-engine.ts export <irFile> <case>          -> runs/r4/eng/<case>/{doc,elements,engine-layout,aux}.json
 //   npx tsx scripts/llm-engine.ts apply  <case> <layoutFile> <outName>  -> public/out/<outName>.json + screens/<outName>.png
 //   npx tsx scripts/llm-engine.ts check  <outName>                 -> one-line JSON geometry metrics
+//   npx tsx scripts/llm-engine.ts route  <case> <deltaFile> <outName> [--no-shot]
+//        DELTA in LAYOUT format ({"items":{id:{x?,y?,w?,h?}}}, only changed items) merged onto engine-layout.json; a moved
+//        container drags its unlisted descendants by the same offset. The tier-rails engine then re-routes everything
+//        (links, mesh fans/bus, flows, labels) on the new positions -> public/out/<outName>.json + screens + check line.
+//   npx tsx scripts/llm-engine.ts feedback <case> <png|text|thumb|schema|all> -> runs/r5/fb/<case>/  (see r5-feedback.ts)
+//   npx tsx scripts/llm-engine.ts sizes [case...]                   -> payload table of runs/r5/fb
 import fs from 'node:fs'; import path from 'node:path'; import { execSync } from 'node:child_process';
 import { compile } from '../src/concepts/tier-rails/index';
 import { parse } from '../src/concepts/tier-rails/parse';
@@ -57,6 +63,7 @@ async function cmdExport(irFile: string, cs: string) {
   const ir = parse(txt); const L = layout(ir);
   const dir = caseDir(cs); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'doc.json'), JSON.stringify(doc));
+  fs.writeFileSync(path.join(dir, 'ir.txt'), txt); // `route` recompiles from this
   const { byId, abs } = absMap(doc);
   const tierLabel = new Map(ir.tiers.map(t => [t.id, t.label]));
   const tierOrder = [...L.tierIdx.entries()].sort((a, b) => a[1] - b[1]).map(([t]) => t);
@@ -218,6 +225,36 @@ function cmdApply(cs: string, layoutFile: string, outName: string, noShot = fals
   if (!noShot) execSync(`npx tsx scripts/shot.ts ${outName}`, { stdio: 'inherit' });
 }
 
+// ================= route (LLM moves -> engine routes)
+const irFor = (cs: string) => { const p = path.join(caseDir(cs), 'ir.txt'); return fs.existsSync(p) ? p : path.join(ROOT, 'runs/r3/out', `A-dsl3-${cs}.txt`); };
+export function mergeDelta(cs: string, delta: any) {
+  const base: Record<string, Item> = rd(path.join(caseDir(cs), 'engine-layout.json')).items; const el = rd(path.join(caseDir(cs), 'elements.json'));
+  const D: Record<string, Partial<Item>> = delta?.items ?? {};
+  const kids = new Map<string, string[]>(el.containers.map((c: any) => [c.id, c.children]));
+  const out: Record<string, Item> = structuredClone(base); const unknown: string[] = [];
+  const drag = (id: string, dx: number, dy: number) => { for (const k of kids.get(id) ?? []) { if (D[k]) continue; out[k].x += dx; out[k].y += dy; drag(k, dx, dy); } };
+  for (const [id, it] of Object.entries(D)) {
+    if (!base[id]) { unknown.push(id); continue; }
+    const n = { ...out[id] }; for (const k of ['x', 'y', 'w', 'h'] as const) if (typeof it[k] === 'number' && isFinite(it[k]!)) (n as any)[k] = Math.round(it[k]!);
+    const dx = n.x - base[id].x, dy = n.y - base[id].y; out[id] = n;
+    if ((dx || dy) && kids.has(id)) drag(id, dx, dy);
+  }
+  return { items: out, unknown };
+}
+async function cmdRoute(cs: string, deltaFile: string, outName: string, noShot = false) {
+  const delta = rd(deltaFile); const { items, unknown } = mergeDelta(cs, delta);
+  const doc = await compile(fs.readFileSync(irFor(cs), 'utf8'), { override: items }); sortParents(doc.nodes);
+  const nd = Object.keys(delta?.items ?? {}).length;
+  doc.meta = { ...doc.meta, notes: [`route: delta ${path.relative(ROOT, deltaFile)} (${nd} items)${unknown.length ? ' UNKNOWN ids ignored: ' + unknown.join(', ') : ''}`, doc.meta?.notes].filter(Boolean).join('\n') };
+  fs.writeFileSync(`public/out/${outName}.json`, JSON.stringify(doc, null, 1));
+  const idxPath = 'public/out/index.json'; const idx = fs.existsSync(idxPath) ? rd(idxPath) : [];
+  fs.writeFileSync(idxPath, JSON.stringify([...idx.filter((e: any) => e.name !== outName), { name: outName, concept: 'tier-rails+override', title: doc.meta?.title ?? outName }].sort((a: any, b: any) => a.name.localeCompare(b.name)), null, 1));
+  const ov = (doc.meta.notes ?? '').split('\n').filter((l: string) => l.startsWith('OVERRIDE'));
+  console.log(`route ${cs} -> ${outName}: ${nd} delta items${unknown.length ? `, ${unknown.length} unknown ids` : ''}${ov.length ? '\n  ' + ov.join('\n  ') : ''}`);
+  if (!noShot) execSync(`npx tsx scripts/shot.ts ${outName}`, { stdio: 'inherit' });
+  cmdCheck(outName);
+}
+
 // ================= check
 function segRect(a: { x: number; y: number }, b: { x: number; y: number }, r: Box) { // Liang-Barsky, open interior
   let t0 = 0, t1 = 1; const dx = b.x - a.x, dy = b.y - a.y;
@@ -282,4 +319,6 @@ const [cmd, ...a] = process.argv.slice(2);
 if (cmd === 'export') await cmdExport(a[0], a[1]);
 else if (cmd === 'apply') cmdApply(a[0], a[1], a[2], a[3] === '--no-shot');
 else if (cmd === 'check') for (const n of a) cmdCheck(n);
-else { console.error('usage: export <irFile> <case> | apply <case> <layoutFile> <outName> [--no-shot] | check <outName...>'); process.exit(1); }
+else if (cmd === 'route') await cmdRoute(a[0], a[1], a[2], a[3] === '--no-shot');
+else if (cmd === 'feedback' || cmd === 'sizes') { const fb = await import('./r5-feedback'); await (cmd === 'feedback' ? fb.feedback(a[0], a[1] ?? 'all') : fb.sizes(a)); }
+else { console.error('usage: export <irFile> <case> | apply <case> <layoutFile> <outName> [--no-shot] | check <outName...> | route <case> <deltaFile> <outName> [--no-shot] | feedback <case> <mode|all> | sizes [case...]'); process.exit(1); }

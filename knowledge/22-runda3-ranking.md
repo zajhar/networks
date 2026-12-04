@@ -132,3 +132,17 @@ Ta sama treść (A-dsl3), różna geometria; skala r4 (nieporównywalna bezpośr
 | NOROUTE: kod bez routingu | 4.00 | −0.92 |
 
 Wniosek: LLM nadaje się do **rozmieszczenia** (zwłaszcza z pętlą vision), a **routing** krawędzi powinien zostać w kodzie.
+
+## Dopisek — runda 5: feedback dla LLM-korektora bez screenshota (szczegóły: `24-feedback-bez-screenshota.md`)
+
+Kod układa → LLM zwraca deltę pozycji → **kod routuje**. Skala r5:
+
+| Feedback dla LLM | Overall | vs sam kod (pary) | koszt wejścia |
+|---|---|---|---|
+| **tekst + mapa ASCII** | **6.00** | **+0.83 (0 przegranych)** | ~950 tok., 3.8 KB, stały |
+| pełny PNG | 5.67 | +0.50 | ~1k tok., 0.5–10 MB |
+| miniatura + 2 wycinki | 5.58 | +0.42 | ~2.7k tok. |
+| schemat | 5.50 | +0.33 | ~0.7k tok. |
+| sam kod | 5.17 | — | 0 |
+
+Wniosek: screenshot niepotrzebny. Tekstowy raport geometrii daje co najmniej tyle samo przy stałym, małym koszcie.

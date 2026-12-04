@@ -1,17 +1,22 @@
 // Concept A "Tier Rails": line DSL -> deterministic tier/rail engine -> AppDiagram.
 import type { AppDiagram, DEdge, DNode, LinkKind, Tone } from '../../harness/types';
 import { parse, type Op } from './parse';
-import { layout, type Ent } from './layout';
-import { borderToward, containerAnchor, ctr, inflate, offsetPoly, orthoRoute, polyClear, polyLen, Channels, type Obstacle, type P, type Rect } from './geom';
+import { layout, K, type Ent, type Layout } from './layout';
+import { borderToward, containerAnchor, ctr, inflate, rect, offsetPoly, orthoRoute, polyClear, polyLen, Channels, type Obstacle, type P, type Rect } from './geom';
 
 const KIND: Record<Op, LinkKind> = { '--': 'physical', '==': 'lag', '~~': 'overlay', '..': 'mgmt', '>>': 'replication', '-w-': 'wan', '-p-': 'peering' };
 type Route = { id: string; kind: LinkKind; label?: string; src: string; tgt: string; ua: string; ub: string; da: string; db: string; pts: P[]; floating: boolean; width?: number; group: string; tone?: Tone; blocked?: boolean };
 
-export async function compile(irText: string): Promise<AppDiagram> {
+export type LayoutOverride = Record<string, { x: number; y: number; w?: number; h?: number }>;
+export type CompileOpts = { override?: LayoutOverride };
+
+export async function compile(irText: string, opts: CompileOpts = {}): Promise<AppDiagram> {
   const ir = parse(irText);
   const L = layout(ir);
   const lints = ir.lints;
   const { devs, ents } = L;
+  const O = opts.override;
+  if (O) applyOverride(L, O, lints);
   const unitOf = (e: Ent) => (e.kind === 'member' ? e.id.replace(/\.[12]$/, '') : e.id);
   const isContainer = (e: Ent) => e.kind === 'grp' || e.kind === 'site';
   const rfNode = (e: Ent): string => {
@@ -74,7 +79,10 @@ export async function compile(irText: string): Promise<AppDiagram> {
     const [d1, d2] = c.devs.map(d => d.dev);
     const lbl = ['pop', 'edge', 'ext', 'core'].includes(c.tier) ? 'HA' : 'MLAG';
     const y = d1.ay + d1.h / 2;
-    routes.push({ id: `e${eid++}`, kind: 'lag', label: lbl, src: d1.id, tgt: d2.id, ua: c.id, ub: c.id, da: d1.id, db: d2.id, pts: [{ x: d1.ax + d1.w, y }, { x: d2.ax, y }], floating: true, group: c.id, width: 2 });
+    const r1 = rect(d1.ax, d1.ay, d1.w, d1.h), r2 = rect(d2.ax, d2.ay, d2.w, d2.h);
+    const side = Math.abs(d2.ay - d1.ay) < 1 && d2.ax >= d1.ax + d1.w; // engine default: members side by side
+    const pts = side ? [{ x: d1.ax + d1.w, y }, { x: d2.ax, y }] : [borderToward(r1, ctr(r2)), borderToward(r2, ctr(r1))];
+    routes.push({ id: `e${eid++}`, kind: 'lag', label: lbl, src: d1.id, tgt: d2.id, ua: c.id, ub: c.id, da: d1.id, db: d2.id, pts, floating: true, group: c.id, width: 2 });
   }
 
   // meshes: fan (<=16) / bus (17..48) / bundle (>48)
@@ -355,12 +363,18 @@ export async function compile(irText: string): Promise<AppDiagram> {
     const rowSites = L.sites.filter(s => s.def.row === row); const left = Math.min(...rowSites.map(s => s.x));
     for (const r of rails) {
       const txt = (tierLabel.get(r.tier) ?? r.tier).toUpperCase();
-      nodes.push({ id: `tier-${row}-${r.tier}`, type: 'text', position: { x: left - 24 - Math.ceil(txt.length * 7.4), y: r.y + r.h / 2 - 8 }, selectable: false, data: { text: txt, size: 'sm', tone: 'slate' } });
+      const pos = { x: left - 24 - Math.ceil(txt.length * 7.4), y: r.y + r.h / 2 - 8 };
+      if (O) { // moved layout: a gutter label that would sit on another site is dropped
+        const lb = { x1: pos.x, y1: pos.y, x2: pos.x + Math.ceil(txt.length * 7.4), y2: pos.y + 16 };
+        if (L.sites.some(s => rectsHit(lb, { x1: s.x, y1: s.y, x2: s.x + s.w, y2: s.y + s.h }))) { lints.push(`OVERRIDE tier label dropped: row ${row} ${r.tier} (collides with a site)`); continue; }
+      }
+      nodes.push({ id: `tier-${row}-${r.tier}`, type: 'text', position: pos, selectable: false, data: { text: txt, size: 'sm', tone: 'slate' } });
     }
   }
   const topoTop = Math.min(...L.sites.map(s => s.y)), topoRight = Math.max(...L.sites.map(s => s.x + s.w)), topoBottom = Math.max(...L.sites.map(s => s.y + s.h));
-  nodes.push({ id: 'title', type: 'text', position: { x: minX, y: topoTop - 112 }, data: { text: ir.title, size: 'xl' } });
-  if (ir.sub) nodes.push({ id: 'subtitle', type: 'text', position: { x: minX, y: topoTop - 64 }, data: { text: ir.sub, size: 'md', tone: 'slate' } });
+  const tpos = O?.title ? { x: O.title.x, y: O.title.y } : { x: minX, y: topoTop - 112 };
+  nodes.push({ id: 'title', type: 'text', position: tpos, data: { text: ir.title, size: 'xl' } });
+  if (ir.sub) nodes.push({ id: 'subtitle', type: 'text', position: { x: tpos.x, y: tpos.y + 48 }, data: { text: ir.sub, size: 'md', tone: 'slate' } });
 
   // ---- side rail
   const kindsUsed = new Set(routes.map(r => r.kind));
@@ -404,7 +418,8 @@ export async function compile(irText: string): Promise<AppDiagram> {
   for (const n of notes) {
     const h = estH(n);
     if (ny > topoTop && ny + h > topoTop + Math.max(topoH, 700) * 1.15) { nx += NW + 24; ny = topoTop; }
-    nodes.push({ id: n.id, type: 'note', position: { x: nx, y: ny }, width: NW, data: { title: n.title, lines: n.lines, table: n.table, tone: n.tone } });
+    const po = O?.[n.id];
+    nodes.push({ id: n.id, type: 'note', position: po ? { x: po.x, y: po.y } : { x: nx, y: ny }, width: NW, data: { title: n.title, lines: n.lines, table: n.table, tone: n.tone } });
     ny += h + 16;
   }
 
@@ -487,4 +502,48 @@ function labelAt(pts: P[], f: number): P[] {
   for (let g = 0; g < 60 && Math.floor((pre.length + suf.length - 1) / 2) < pre.length - 1; g++) suf = split(suf);
   for (let g = 0; g < 60 && Math.floor((pre.length + suf.length - 1) / 2) > pre.length - 1; g++) pre = split(pre);
   return [...pre, ...suf];
+}
+
+// Layout override (absolute canvas coords, ids as emitted in the doc: devices, sites, clusters (`id~grp` when the id collides
+// with a device), notes, title). Applied after the engine's own layout and before routing. Containers keep the given box but
+// grow to enclose their (possibly moved) children; pair cells follow their members; tier rails are re-derived (a rail whose
+// devices no longer share a y within 24 px loses its gutter label).
+function applyOverride(L: Layout, O: LayoutOverride, lints: string[]) {
+  const num = (v: unknown): v is number => typeof v === 'number' && isFinite(v);
+  const gid = (id: string) => (L.devs.has(id) ? `${id}~grp` : id);
+  for (const d of L.devs.values()) { const o = O[d.id]; if (o && num(o.x) && num(o.y)) { d.ax = o.x; d.ay = o.y; } }
+  const bb = (rs: { x: number; y: number; w: number; h: number }[]) => {
+    const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y));
+    return { x, y, w: Math.max(...rs.map(r => r.x + r.w)) - x, h: Math.max(...rs.map(r => r.y + r.h)) - y };
+  };
+  const union = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => bb([a, b]);
+  for (const c of L.cells.values()) {
+    const ds = c.devs.map(d => ({ x: d.dev.ax, y: d.dev.ay, w: d.dev.w, h: d.dev.h }));
+    if (!ds.length) continue;
+    if (c.kind === 'grp') {
+      const o = O[gid(c.id)]; let b = o && num(o.x) && num(o.y) && num(o.w) && num(o.h) ? { x: o.x, y: o.y, w: o.w, h: o.h } : { x: c.ax, y: c.ay, w: c.w, h: c.h };
+      const k = bb(ds); b = union(b, { x: k.x - K.GPAD, y: k.y - K.GHEAD, w: k.w + 2 * K.GPAD, h: k.h + K.GHEAD + K.GPAD });
+      c.ax = b.x; c.ay = b.y; c.w = b.w; c.h = b.h;
+    } else { const k = bb(ds); c.ax = k.x; c.ay = k.y; c.w = k.w; c.h = k.h; }
+  }
+  for (const s of L.sites) {
+    const o = O[s.def.id]; let b = o && num(o.x) && num(o.y) && num(o.w) && num(o.h) ? { x: o.x, y: o.y, w: o.w, h: o.h } : { x: s.x, y: s.y, w: s.w, h: s.h };
+    const cs = s.rows.flatMap(r => r.cells.map(c => ({ x: c.ax, y: c.ay, w: c.w, h: c.h })));
+    if (cs.length) { const k = bb(cs); const g = union(b, { x: k.x - 24, y: k.y - 56, w: k.w + 48, h: k.h + 80 });
+      if (g.w > b.w + 0.5 || g.h > b.h + 0.5) lints.push(`OVERRIDE grew ${s.def.id} to enclose its children`); b = g; }
+    s.x = b.x; s.y = b.y; s.w = b.w; s.h = b.h;
+  }
+  // tier rails: keep a rail (and its gutter label) only where that tier's devices in that macro row still share a y
+  for (const [row, rails] of L.rails) {
+    const keep: typeof rails = [];
+    for (const r of rails) {
+      const cs = [...L.cells.values()].filter(c => c.tier === r.tier && L.rowOf.get(c.site) === row);
+      if (!cs.length) continue;
+      const cys = cs.map(c => c.ay + c.h / 2);
+      if (Math.max(...cys) - Math.min(...cys) > 24) { lints.push(`OVERRIDE tier label dropped: row ${row} ${r.tier} (not one rail)`); continue; }
+      const cy = cys.reduce((a, b) => a + b, 0) / cys.length;
+      keep.push(cys.every(v => Math.abs(v - (r.y + r.h / 2)) <= 6) ? r : { ...r, y: cy - r.h / 2 }); // unchanged rail keeps its exact label spot
+    }
+    L.rails.set(row, keep);
+  }
 }

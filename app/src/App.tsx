@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ReactFlow, Background, Controls, MarkerType, ReactFlowProvider } from '@xyflow/react';
+import { ReactFlow, Background, Controls, MarkerType, ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { nodeTypes } from './harness/nodes';
 import { edgeTypes } from './harness/edges';
@@ -7,6 +7,8 @@ import { TONES } from './harness/theme';
 import type { AppDiagram } from './harness/types';
 
 type Entry = { name: string; concept: string; title: string };
+// ?api=1: expose the React Flow instance (scripts drive the viewport for 1:1 exports / crops / overviews)
+function Expose() { const rf = useReactFlow(); useEffect(() => { (window as any).__rf = rf; }, [rf]); return null; }
 
 export default function App() {
   const q = new URLSearchParams(location.search);
@@ -34,6 +36,7 @@ export default function App() {
               nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={{ padding: 0.04 }} minZoom={0.05} proOptions={{ hideAttribution: true }}>
               <Background gap={20} color="#e5e7eb" />
               {!shot && <Controls />}
+              {q.has('api') && <Expose />}
             </ReactFlow>
           </ReactFlowProvider>)}
       </main>

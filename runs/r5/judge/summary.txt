@@ -1,0 +1,16 @@
+arm     | 6 cases ALL | layout | style | big overall | big layout
+CODE    |  5.17 |  5.08 |  5.33 |  2.0 |  1.0
+png     |  5.67 |  5.75 |  5.67 |  4.5 |  3.5
+text    |  6.00 |  6.08 |  6.17 |  4.0 |  3.0
+thumb   |  5.58 |  5.33 |  5.58 |  4.5 |  3.5
+schema  |  5.50 |  5.50 |  5.67 |  4.0 |  3.0
+paired png vs CODE: +0.50 W3/T3/L0
+paired text vs CODE: +0.83 W3/T3/L0
+paired thumb vs CODE: +0.42 W4/T2/L0
+paired schema vs CODE: +0.33 W2/T4/L0
+big problems:
+  CODE | All eight sites are crushed into a thin horizontal strip in the middle of a mostly empty canvas, leaving every label illegible.
+  png | The PoP grid on the left and DCs on the right are joined by long criss-crossing WAN and flow lines, the side cards are crammed into the bott
+  text | Core DCs sit above the PoPs, so internet uplinks dive through the DC area in a mass of overlapping blue and red lines; the text is too small
+  thumb | Uplinks and backbone links still crisscross between the six PoPs, and labels and side cards are tiny, so it is not readable on one screen as
+  schema | Core DCs are sandwiched between two PoP rows, so the peering and SR-MPLS lines form a dense spaghetti across the canvas, and node text is to

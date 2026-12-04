@@ -1,0 +1,51 @@
+CASE National ISP + CDN: 6 metro PoPs, 2 core DCs
+CANVAS x=-165 y=-112 w=12325 h=1480 | aspect 8.33 (target ~1.6) | fill 75% of bbox | 10 top containers, 121 devices, 6 panels
+SCALE fit 1600x1000: 0.13 -> 13px device text renders at 1.7px (UNREADABLE, <8px: compact the layout)
+EMPTY REGIONS (largest free rectangles between top-level boxes, canvas px): [x=763 y=-112 w=11408 h=112 = 7%] [x=-165 y=176 w=11920 h=96 = 6%] [x=-165 y=1088 w=11920 h=96 = 6%]
+EMPTY BANDS: vertical x=11675..11755
+
+CONTAINERS (id kind x y w h #devices tiers | children clusters):
+- net zone 0 0 11664 168 #7 ext
+- waw site 0 272 1264 808 #12 edge>core>agg>acc | waw.cache(560,688,680x122)
+- krk site 1360 272 1264 808 #12 edge>core>agg>acc | krk.cache(1920,688,680x122)
+- gdn site 2720 272 1264 808 #12 edge>core>agg>acc | gdn.cache(3280,688,680x122)
+- wro site 4080 272 1264 808 #12 edge>core>agg>acc | wro.cache(4632,688,680x122)
+- poz site 5440 272 1264 808 #12 edge>core>agg>acc | poz.cache(5992,688,680x122)
+- lod site 6800 272 1264 808 #12 edge>core>agg>acc | lod.cache(7352,688,680x122)
+- dc1 site 8160 272 1704 808 #18 edge>core>agg>acc | dc1.apps(8192,922,520x114) dc1.stor(8752,922,520x114) dc1.sec(9312,922,520x114)
+- dc2 site 9960 272 1704 808 #18 edge>core>agg>acc | dc2.apps(9992,922,520x114) dc2.stor(10552,922,520x114) dc2.sec(11112,922,520x114)
+- ops band 0 1184 11664 168 #6 acc
+PANELS/TITLE: legend(11760,0,400x312) flownote0(11760,328,400x160) flownote1(11760,504,400x216) panel0(11760,736,400x344) panel1(11760,1096,400x120) panel2(11760,1232,400x136) title(0,-112,715x38)
+
+PROBLEMS
+links through boxes: 0
+flows through boxes: 0
+link crossings: 116 (all incl. flows 127); hotspots by site pair (a~b = link between sites a and b; a = inside a):
+  10x  dc1~waw x net~waw  around (2898,207)
+  7x  krk~net x net~waw  around (3911,197)
+  6x  dc1~waw x dc2~net  around (7802,222)
+  5x  waw x waw  around (427,641)
+  5x  krk x krk  around (1787,641)
+  5x  gdn x gdn  around (3147,641)
+  5x  wro x wro  around (4499,641)
+  5x  poz x poz  around (5859,641)
+  5x  lod x lod  around (7219,641)
+  5x  net~waw x net~waw  around (2272,178)
+  ... +32 more groups (58 crossings)
+sibling overlaps: 0
+cramped gaps <24px: 0
+
+ASCII MAP 80x12, 1 char = 154x123 px; lowercase = container area, UPPERCASE = has a device, digits = panels, ^ = title, . = empty
+legend: n=net w=waw k=krk g=gdn r=wro p=poz l=lod d=dc1 c=dc2 o=ops 1=legend 2=flownote0 3=flownote1 4=panel0 5=panel1 6=panel2 ^=title
+.^^^^^nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn111
+.nnnnnnnnnnnnnnnnnnnnnnnnnNNNNNNNNNNnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn111
+.nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn111
+.wWWWWwwwwkKKKKkkkkgGGGGgggrrRRRrrrrppPPPpppplLLLLlllldddDDDDDddddccCCCCCCccc222
+.wWWWWwwwwkKKKKkkkkgGGGGgggrrRRRrrrrppPPPpppplLLLLlllldddDDDDDddddccCCCCCCccc222
+.wWWWWwwwwkKKKKkkkkgGGGGgggrrRRRrrrrppPPPpppplLLLLlllldddDDDDDddddccCCCCCcccc333
+.WWWWWWWWWKKKKKKKKkGGGGGGGGRRRRRRRRRPPPPPPPPPLLLLLLLLLDDDDDDDDDDDdCCCCCCCCCCC333
+.WWWWWWWWWKKKKKKKKkGGGGGGGGRRRRRRRRRPPPPPPPPPLLLLLLLLLDDDDDDDDDDDdCCCCCCCCCCC444
+.WWWWwWWwwKKKKkKKkKGGGGGGGgRRRRRRRRrPPPPpPPPpLLLLlLLllDDDDDDDDDDDdCCCCCCCCCCC444
+.WWWWwWWwwKKKKkKKkKGGGGGGGgRRRRRRRRrPPPPpPPPpLLLLlLLllDDDDDDDDDDDdCCCCCCCCCCC555
+.oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo555
+.ooooooooooooooooooooooooooooooooOOOOOOOOOOOOoooooooooooooooooooooooooooooooo666

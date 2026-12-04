@@ -1,0 +1,53 @@
+CASE Video platform: 2 regions + 2 edge PoPs
+CANVAS x=-98 y=-112 w=4370 h=2208 | aspect 1.98 (target ~1.6) | fill 77% of bbox | 6 top containers, 53 devices, 8 panels
+SCALE fit 1600x1000: 0.37 -> 13px device text renders at 4.8px (UNREADABLE, <8px: compact the layout)
+EMPTY REGIONS (largest free rectangles between top-level boxes, canvas px): [x=-98 y=1824 w=4384 h=96 = 4%] [x=798 y=-112 w=3488 h=112 = 4%] [x=-98 y=176 w=3968 h=96 = 4%] [x=-98 y=800 w=3968 h=96 = 4%]
+EMPTY BANDS: horizontal y=1824..1920; vertical x=3790..3870
+
+CONTAINERS (id kind x y w h #devices tiers | children clusters):
+- net zone 0 0 3776 168 #3 ext
+- pop1 site 0 272 1840 520 #5 edge>leaf>app
+- pop2 site 1936 272 1840 520 #5 edge>leaf>app
+- dc1 site 0 896 1840 928 #18 edge>spine>leaf>app>store | dc1.ing(32,1488,376x114) dc1.tc(448,1488,192x114) dc1.md(680,1488,192x114) dc1.og(1096,1488,192x114)
+- dc2 site 1936 896 1840 928 #18 edge>spine>leaf>app>store | dc2.ing(1968,1488,376x114) dc2.tc(2384,1488,192x114) dc2.md(2616,1488,192x114) dc2.og(3032,1488,192x114)
+- ops band 0 1928 3776 168 #4 svc
+PANELS/TITLE: legend(3872,0,400x312) flownote0(3872,328,400x248) flownote1(3872,592,400x136) flownote2(3872,744,400x176) panel0(3872,936,400x288) panel1(3872,1240,400x120) panel2(3872,1376,400x120) panel3(3872,1512,400x160) title(0,-112,634x38)
+
+PROBLEMS
+links through boxes: 0
+flows through boxes: 0
+link crossings: 15 (all incl. flows 16); hotspots by site pair (a~b = link between sites a and b; a = inside a):
+  3x  dc1 x dc1  around (748,1336)
+  3x  dc2 x dc2  around (2684,1336)
+  2x  dc1~dc2 x ops~pop1  around (1858,1369)
+  2x  dc1~dc2 x ops~pop2  around (1896,1369)
+  1x  pop1 x pop1  around (976,456)
+  1x  pop2 x pop2  around (2912,456)
+  1x  dc2~pop2 x ops~pop2  around (2704,792)
+  1x  dc2~ops x ops~pop1  around (1858,1842)
+  1x  dc2~ops x ops~pop2  around (1896,1842)
+sibling overlaps: 0
+cramped gaps <24px: 0
+
+ASCII MAP 80x20, 1 char = 55x110 px; lowercase = container area, UPPERCASE = has a device, digits = panels, ^ = title, . = empty
+legend: n=net p=pop1 o=pop2 d=dc1 c=dc2 s=ops 1=legend 2=flownote0 3=flownote1 4=flownote2 5=panel0 6=panel1 7=panel2 8=panel3 ^=title
+.^^^^^^^^^^^^^..................................................................
+.nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnNNNNNNNNNNNNnnnnnnnnnnnnnnnnnnnnnnnnnnnn.11111111
+.nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnNNNNNNNNNNNNnnnnnnnnnnnnnnnnnnnnnnnnnnnn.11111111
+.ppppppppppppppppppppppppppppppppppp.oooooooooooooooooooooooooooooooooo.22222222
+.pppppppppppppppPPPPPPPPpppppppppppp.ooooooooooooooOOOOOOOOoooooooooooo.22222222
+.pppppppppppppppPPPPPPPPpppppppppppp.ooooooooooooooOOOOOOOOoooooooooooo.22222222
+.pppppppppppppppPPPPPPPPpppppppppppp.ooooooooooooooOOOOOOOOoooooooooooo.33333333
+.pppppppppppppppppPPPPpppppppppppppp.ooooooooooooooooOOOOoooooooooooooo.33333333
+.ppppppppppppppppppppppppppppppppppp.oooooooooooooooooooooooooooooooooo.44444444
+.dddddddddddddddDDDDDDDDdddddddddddd.ccccccccccccccCCCCCCCCcccccccccccc.44444444
+.dddddddddddddddDDDDDDDDdddddddddddd.ccccccccccccccCCCCCCCCcccccccccccc.55555555
+.dddddddddddddddDDDDDDDddddddddddddd.cccccccccccccccCCCCCCCcccccccccccc.55555555
+.dddDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDd.cccCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC.66666666
+.dddDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDd.cccCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC.66666666
+.dDDDDDDDdDDDDDDDDddddDDDDdddddddddd.cCCCCCCCCCCCCCCCccccCCCCcccccccccc.77777777
+.dDDDDDDDdDDDDDDDDddddDDDDdddddddddd.cCCCCCCCCCCCCCCCccccCCCCcccccccccc.88888888
+.ddddddddddddddddddDDDDDdddddddddddd.ccccccccccccccccccCCCCcccccccccccc.88888888
+.ddddddddddddddddddDDDDDdddddddddddd.ccccccccccccccccccCCCCcccccccccccc.........
+.ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss.........
+.ssssssssssssssssssssssssssssSSSSSSSSSSSSSSSsssssssssssssssssssssssssss.........

@@ -1,0 +1,59 @@
+CASE Video platform: 2 regions + 2 edge PoPs
+CANVAS x=-121 y=-112 w=3545 h=2088 | aspect 1.70 (target ~1.6) | fill 75% of bbox | 6 top containers, 49 devices, 7 panels
+SCALE fit 1600x1000: 0.45 -> 13px device text renders at 5.9px (UNREADABLE, <8px: compact the layout)
+EMPTY REGIONS (largest free rectangles between top-level boxes, canvas px): [x=-121 y=1712 w=3552 h=96 = 5%] [x=647 y=-112 w=2784 h=112 = 4%] [x=-121 y=176 w=3136 h=96 = 4%] [x=-121 y=848 w=3136 h=96 = 4%]
+EMPTY BANDS: horizontal y=1712..1808; vertical x=2935..3015
+
+CONTAINERS (id kind x y w h #devices tiers | children clusters):
+- net zone 0 0 2928 168 #3 ext
+- pop1 site 0 272 1416 576 #5 edge>leaf>svc | pop1.ec(904,688,208x114)
+- pop2 site 1512 272 1416 576 #5 edge>leaf>svc | pop2.ec(2416,688,208x114)
+- dc1 site 0 952 1416 752 #16 edge>spine>leaf>svc | dc1.ing(32,1544,208x114) dc1.meta(280,1544,208x114) dc1.proc(528,1544,408x114) dc1.store(976,1544,408x114)
+- dc2 site 1512 952 1416 752 #16 edge>spine>leaf>svc | dc2.ing(1544,1544,208x114) dc2.meta(1792,1544,208x114) dc2.proc(2040,1544,408x114) dc2.store(2488,1544,408x114)
+- ops band 0 1808 2928 168 #4 svc
+PANELS/TITLE: legend(3024,0,400x288) flownote0(3024,304,400x248) flownote1(3024,568,400x136) panel0(3024,720,400x296) panel1(3024,1032,400x136) panel2(3024,1184,400x120) panel3(3024,1320,400x200) title(0,-112,634x38)
+
+PROBLEMS
+links through boxes: 0
+flows through boxes: 0
+link crossings: 23 (all incl. flows 30); hotspots by site pair (a~b = link between sites a and b; a = inside a):
+  3x  dc1 x dc1  around (458,1435)
+  3x  dc2 x dc2  around (1970,1435)
+  2x  dc1~dc2 x ops~pop1  around (1449,1388)
+  2x  dc1~dc2 x ops~pop2  around (1497,1388)
+  2x  dc2~ops x ops~pop2  around (1321,1743)
+  1x  pop1 x pop1  around (1008,456)
+  1x  pop2 x pop2  around (2520,456)
+  1x  net x net~pop1  around (1631,152)
+  1x  dc1 x dc1~dc2  around (1064,1678)
+  1x  dc1~dc2 x dc2  around (2576,1678)
+  ... +6 more groups (6 crossings)
+sibling overlaps: 0
+cramped gaps <24px: 0
+
+ASCII MAP 80x24, 1 char = 44x87 px; lowercase = container area, UPPERCASE = has a device, digits = panels, ^ = title, . = empty
+legend: n=net p=pop1 o=pop2 d=dc1 c=dc2 s=ops 1=legend 2=flownote0 3=flownote1 4=panel0 5=panel1 6=panel2 7=panel3 ^=title
+..^^^^^^^^^^^^^^^^..............................................................
+..nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.1111111111
+..nnnnnnnnnnnnnnnnnnnnnnnnnnnnnNNNNNNNNNNNNNNnnnnnnnnnnnnnnnnnnnnnnnn.1111111111
+..nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.1111111111
+..ppppppppppppppppppppppppppppppppp.ooooooooooooooooooooooooooooooooo.2222222222
+..pppppppppppppppppppPPPPpPPPPppppp.oooooooooooooooooooOOOOOOOOOooooo.2222222222
+..ppppppppppppppppppppppppppppppppp.ooooooooooooooooooooooooooooooooo.2222222222
+..pppppppppppppppppppPPPPpPPPPppppp.oooooooooooooooooooOOOOOOOOOooooo.3333333333
+..ppppppppppppppppppppppppppppppppp.ooooooooooooooooooooooooooooooooo.3333333333
+..pppppppppppppppppppppPPPPPppppppp.oooooooooooooooooooooOOOOOooooooo.3333333333
+..pppppppppppppppppppppPPPPPppppppp.oooooooooooooooooooooOOOOOooooooo.4444444444
+..ppppppppppppppppppppppppppppppppp.ooooooooooooooooooooooooooooooooo.4444444444
+..ddddddddddddDDDDDDDDDDddddddddddd.ccccccccccccCCCCCCCCCCccccccccccc.4444444444
+..ddddddddddddDDDDDDDDDDddddddddddd.ccccccccccccCCCCCCCCCCccccccccccc.5555555555
+..dddddddddddddDDDDDDDDdddddddddddd.cccccccccccccCCCCCCCCCccccccccccc.6666666666
+..dddddddddddddDDDDDDDDdddddddddddd.cccccccccccccCCCCCCCCCccccccccccc.6666666666
+..ddddddddddddddddddddddddddddddddd.ccccccccccccccccccccccccccccccccc.6666666666
+..ddDDDDDDDDDDdDDDDdDDDDDDDDDDDDDDd.ccCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCc.7777777777
+..ddddddddddddddddddddddddddddddddd.ccccccccccccccccccccccccccccccccc.7777777777
+..dDDDDDdDDDDDdDDDDDDDDDdDDDDDDDDDd.cCCCCCcCCCCCcCCCCCCCCCcCCCCCCCCCc...........
+..dDDDDDdDDDDDdDDDDDDDDDdDDDDDDDDDd.cCCCCCcCCCCCcCCCCCCCCCcCCCCCCCCCc...........
+................................................................................
+..ssssssssssssssssssssssssSSSSSSSSSSSSSSSSSSSSsssssssssssssssssssssss...........
+..ssssssssssssssssssssssssSSSSSSSSSSSSSSSSSSSSsssssssssssssssssssssss...........

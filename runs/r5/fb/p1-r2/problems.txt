@@ -1,0 +1,52 @@
+CASE Netflix on Arista: Open Connect PoP + studio fabric
+CANVAS x=-150 y=-112 w=2462 h=1624 | aspect 1.52 (target ~1.6) | fill 72% of bbox | 5 top containers, 25 devices, 7 panels
+SCALE fit 1600x1000: 0.62 -> 13px device text renders at 8.0px (small)
+EMPTY REGIONS (largest free rectangles between top-level boxes, canvas px): [x=-150 y=176 w=2048 h=96 = 5%] [x=-150 y=1200 w=2048 h=96 = 5%] [x=890 y=-112 w=1424 h=112 = 4%] [x=-150 y=1472 w=2048 h=48 = 2%] [x=474 y=272 w=80 h=928 = 2%] [x=1258 y=272 w=80 h=928 = 2%]
+EMPTY BANDS: vertical x=1818..1898
+
+CONTAINERS (id kind x y w h #devices tiers | children clusters):
+- net zone 0 0 1816 168 #4 ext
+- aws plane 0 272 472 928 #2 ext
+- pop site 568 272 680 928 #9 edge>spine>leaf>svc | pop.oca(760,1040,408x114)
+- st site 1344 272 472 928 #6 spine>leaf>svc | st.prod(1376,1040,408x114)
+- ops band 0 1304 1816 168 #4 svc
+PANELS/TITLE: legend(1912,0,400x248) flownote0(1912,264,400x160) flownote1(1912,440,400x160) panel0(1912,616,400x336) panel1(1912,968,400x160) panel2(1912,1144,400x152) panel3(1912,1312,400x200) title(0,-112,829x38)
+
+PROBLEMS
+links through boxes: 0
+flows through boxes: 0
+link crossings: 9 (all incl. flows 16); hotspots by site pair (a~b = link between sites a and b; a = inside a):
+  4x  pop x pop  around (949,684)
+  3x  aws~pop x net~pop  around (816,254)
+  2x  st x st  around (1583,906)
+sibling overlaps: 0
+cramped gaps <24px: 0
+
+ASCII MAP 80x26, 1 char = 31x62 px; lowercase = container area, UPPERCASE = has a device, digits = panels, ^ = title, . = empty
+legend: n=net a=aws p=pop s=st o=ops 1=legend 2=flownote0 3=flownote1 4=panel0 5=panel1 6=panel2 7=panel3 ^=title
+....^^^^^^^^^^^^^^^^^^^^^^^^^^^^................................................
+....nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn...1111111111111
+....nnnnnnnnnnnnnnnnNNNNNNNnNNNNNNnNNNNNNNNNNNNNNnnnnnnnnnnnnnnn...1111111111111
+....nnnnnnnnnnnnnnnnNNNNNNNnNNNNNNnNNNNNNNNNNNNNNnnnnnnnnnnnnnnn...1111111111111
+....nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn...1111111111111
+...................................................................1111111111111
+....aaaaaaaaaaaaaaaaa..ppppppppppppppppppppppp..ssssssssssssssss...2222222222222
+....aAAAAAAAaAAAAAAAa..ppppppppppppppppppppppp..ssssssssssssssss...2222222222222
+....aAAAAAAAaAAAAAAAa..ppppppppppppppppppppppp..ssssssssssssssss...2222222222222
+....aaaaaaaaaaaaaaaaa..pPPPPPPPPPPPPPPPPPPPPPp..ssssssssssssssss...3333333333333
+....aaaaaaaaaaaaaaaaa..pPPPPPPPPPPPPPPPPPPPPPp..ssssssssssssssss...3333333333333
+....aaaaaaaaaaaaaaaaa..pPPPPPPPPPPPPPPPPPPPPPp..ssssssssssssssss...3333333333333
+....aaaaaaaaaaaaaaaaa..pppppppPPPPPPpPPPPPPppp..ssSSSSSSsSSSSSSs...4444444444444
+....aaaaaaaaaaaaaaaaa..pppppppPPPPPPpPPPPPPppp..ssSSSSSSsSSSSSSs...4444444444444
+....aaaaaaaaaaaaaaaaa..ppppppppppppppppppppppp..ssssssssssssssss...4444444444444
+....aaaaaaaaaaaaaaaaa..pppppppPPPPPPpPPPPPPppp..ssSSSSSSsSSSSSSs...4444444444444
+....aaaaaaaaaaaaaaaaa..pppppppPPPPPPpPPPPPPppp..ssSSSSSSsSSSSSSs...4444444444444
+....aaaaaaaaaaaaaaaaa..ppppppppppppppppppppppp..ssssssssssssssss...5555555555555
+....aaaaaaaaaaaaaaaaa..pppppppPPPPPPPPPPPPPppp..ssSSSSSSSSSSSSSs...5555555555555
+....aaaaaaaaaaaaaaaaa..pppppppPPPPPPPPPPPPPppp..ssSSSSSSSSSSSSSs...5555555555555
+....aaaaaaaaaaaaaaaaa..pppppppPPPPPPPPPPPPPppp..ssSSSSSSSSSSSSSs...6666666666666
+....aaaaaaaaaaaaaaaaa..ppppppppppppppppppppppp..ssssssssssssssss...6666666666666
+....oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo...6666666666666
+....ooooooooooooooooOOOOOOOoOOOOOOoOOOOOOoOOOOOOoooooooooooooooo...7777777777777
+....ooooooooooooooooOOOOOOOoOOOOOOoOOOOOOoOOOOOOoooooooooooooooo...7777777777777
+....oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo...7777777777777
