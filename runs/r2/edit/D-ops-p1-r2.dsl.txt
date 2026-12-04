@@ -1,0 +1,76 @@
+%% PLAN: Split-plane design. Internet/IXP/transit/ISP zone on top of the Open Connect PoP; AWS control plane is a separate plane above the core, reached only via Direct Connect.
+%% Peering edge and OCA leaf are R-series (7280R3): full tables via FlexRoute, AlgoMatch ACLs, VOQ deep buffers absorb 400G/100G -> 10/25G ISP speed mismatch and egress microbursts.
+%% PoP spine and service tiers are X-series (7060X5/7050X4): shallow buffer, low latency, high radix; backbone core is 7800R3 for RIB/FIB scale. OCA leaves are 7280R3A.
+%% Underlay eBGP L3LS with BFD; SR-MPLS on the backbone; OC PoP EU clones the first PoP, peers with EU IXPs/ISPs and uses the same AWS control plane via the core; RPKI ROV and graceful shutdown on all peering sessions; OCAs on LACP LAGs.
+%% Flows: (1) AWS control-plane steering request lands on an OCA; (2) the OCA video stream leaves via the peering edge to the ISP.
+%% Ops band at the bottom: CloudVision + AVD GitOps + gNMI/OpenConfig streaming telemetry.
+title "Netflix-style Open Connect on Arista" sub="Split plane: AWS control plane via Direct Connect, OCA egress PoPs (US + EU), IXP/transit peering"
+tiers ext:"Internet / Cloud" edge:"Peering / DX edge" spine:"Core / Spine" leaf:"Leaf" svc:"Services"
+site net "Internet, IXPs & ISPs" at=0,0 kind=zone tone=slate
+  ext: svc ix "IXPs" internet | svc tr "Transit" internet | svc isp "ISP eyeballs" user x1000
+end
+site aws "AWS control plane" at=1,0 kind=plane tone=amber
+  ext: svc api "Playback & steering APIs" cloud
+end
+site pop "Open Connect PoP" at=0,1 tone=blue
+  edge:  pair pe "Peering edge" 7280R3 badge=FlexRoute,RPKI
+  spine: pair ps "PoP spine" 7060X5
+  leaf:  pair ol "OCA leaf" 7280R3A badge=VOQ,LACP
+  svc:   svc oca "Open Connect appliances" server x400
+  pe == ps "2x400G eBGP"
+  mesh spine -- leaf "eBGP 400G"
+  ol == oca "LACP 2x100G"
+end
+site core "Backbone core & DX edge" at=1,1 tone=purple
+  edge:  pair dx "Direct Connect edge" 7280R3A badge=MACsec
+  spine: pair cr "Backbone core" 7800R3
+  leaf:  pair cl "Service leaf" 7050X4
+  svc:   [cp "Control & fill" tone=purple: svc steer "Steering / fill" service, svc org "Fill origin" storage]
+  dx == cr "2x400G"
+  cr == cl "2x400G"
+  cl == cp "2x100G"
+end
+site pop2 "OC PoP EU" at=2,1 like=pop
+end
+site net2 "European IXPs & ISPs" at=2,0 kind=zone tone=slate
+  ext: svc ixe "EU IXPs" internet | svc tre "EU transit" internet | svc ise "EU ISP eyeballs" user x500
+end
+site ops "CloudVision & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI collector" database | dev oob "OOB mgmt" 720XP x20
+end
+net.ix -p- pop.pe "IXP LAG"
+net.tr -p- pop.pe "Transit eBGP"
+net.isp -p- pop.pe "ISP PNI"
+net2.ixe -p- pop2.pe "IXP LAG"
+net2.tre -p- pop2.pe "Transit eBGP"
+net2.ise -p- pop2.pe "ISP PNI"
+aws.api -w- core.dx "Direct Connect"
+pop.ps -w- core.cr "SR backbone"
+pop2.ps -w- core.cr "SR backbone"
+ops.cvp .. pop "gNMI"
+ops.cvp .. core "gNMI"
+ops.cvp .. pop2 "gNMI"
+flow ctl "AWS request to OCA" tone=purple: aws.api > core.dx > core.cr > pop.ps > pop.ol > pop.oca
+flow vid "OCA stream to ISP" tone=red: pop.oca > pop.ol > pop.ps > pop.pe > net.isp
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Peering edge | 7280R3 | 4 | FlexRoute, AlgoMatch, deep buffer
+  row: OCA leaf | 7280R3A | 4 | VOQ absorbs speed mismatch
+  row: Backbone core | 7800R3 | 2 | modular, SR, large tables
+  row: DX / DCI edge | 7280R3A | 2 | MACsec, 400G
+  row: PoP spine | 7060X5 | 4 | low latency, high radix
+  row: Service leaf | 7050X4 | 2 | service leaf
+  row: OOB | 720XP | 20 | management
+panel risks "Top 3 risks"
+  - "Peering edge failure or route leak drops egress" @pop.pe
+  - "Microburst loss at OCA leaf hurts video QoE" @pop.ol
+  - "Direct Connect loss isolates control plane" @core.dx
+panel day2 "Day-2 operations"
+  - "CloudVision change control and hitless EOS upgrades (ISSU/SSO)"
+  - "AVD + Git CI renders and validates configs before rollout"
+  - "gNMI/OpenConfig streaming: queue depth, drops, microbursts"
+  - "Latency analyzer and path telemetry flag degraded links"
+panel notes "Design notes"
+  - "eBGP L3LS underlay with BFD; RPKI ROV and graceful shutdown on peers"
+  - "R-series where tables, buffers and speed mismatch matter; X-series elsewhere"
+  - "SR-MPLS on the backbone; both OC PoPs share one AWS control plane"
+  - "Dual DX with MLAG pairs and ECMP remove single points of failure"

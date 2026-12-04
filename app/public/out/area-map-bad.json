@@ -1,0 +1,403 @@
+{
+ "meta": {
+  "title": "Sloppy hub test",
+  "concept": "area-map",
+  "prompt": "",
+  "notes": "{\"concept\":\"area-map\",\"repairs\":[\"L1 SKIPPED \\\"Here is the diagram:\\\"\",\"BAD_TONE area b \\\"sparkly\\\" dropped\",\"L23 SKIPPED \\\"garbage line here !!\\\"\",\"SKU_FUZZY x[1..3] \\\"dcs-7280r3-48yc6\\\" -> 7280R3\",\"SKU_UNKNOWN y \\\"7999Z\\\" kept as text\",\"NODE_AREA z missing in= -> a\",\"AREA_AUTO d (used by node, not declared)\",\"BAD_KIND L19 \\\"fiber\\\" -> physical\",\"MAP_RAGGED row \\\"a a b\\\" padded\",\"MAP_RAGGED row \\\"a c\\\" padded\",\"MAP_SPLIT a overlapped other areas -> kept largest rectangle r1c1\",\"MAP_SPLIT b overlapped other areas -> kept largest rectangle r3c1\",\"HUB_MISSING area c hub \\\"nope\\\" -> h1\",\"STRETCH aspect 1.25 -> 1.48 (frame 1.78)\",\"EDGE_ENDPOINT L20 unknown ghost dropped\",\"ALIGN_ROWS shifted 1 row(s) under connected neighbours\",\"MESH_BUNDLE L21 4 links -> 1 bundle edge (fan would cross nodes)\",\"FLOW_HOP f9 y>nowhere unknown node, skipped\"],\"lints\":[\"AREA_SPARSE b 10% fill\",\"LONG_EDGE e0 Core 1->Edge 4 bends\",\"LONG_EDGE e1 Core 1->Edge 4 bends\"],\"resolvedMap\":[\"a a . .\",\". c . .\",\"b b b d\"],\"metrics\":{\"overlaps\":0,\"edgeThroughNode\":0,\"crossings\":0,\"bendsMean\":3,\"alignment\":1,\"labelCollisions\":0,\"edges\":2,\"size\":\"1200x840\"},\"plan\":[\"sloppy output\"],\"ir\":\"Here is the diagram:\\n```text\\n# sloppy output\\ntitle \\\"Sloppy hub test\\\"\\nmap\\n  a a b\\n  a c\\n  b b b d\\nend\\narea a \\\"Core\\\" layout=grid:2 tone=blue\\narea b \\\"Edge\\\" layout=row tone=sparkly\\narea c \\\"Ops\\\" layout=hub:nope\\nnode x[1..3] in=a \\\"Core {i}\\\" sku=dcs-7280r3-48yc6\\nnode y in=b \\\"Edge\\\" sku=7999Z\\nnode z \\\"Orphan\\\"\\nnode h1 in=c \\\"Hub\\\" icon=cloudvision\\nnode h2 in=c \\\"Tool\\\"\\nnode h3 in=d \\\"Panelless\\\"\\nlink x1 -- y kind=fiber \\\"100G\\\"\\nlink x1 -> ghost\\nmesh a -- b\\nflow f9 : x1 > y > nowhere\\ngarbage line here !!\\nrisk r1 on=y sev=high \\\"Single edge\\\"\\n```\\n\"}"
+ },
+ "nodes": [
+  {
+   "id": "_title",
+   "type": "text",
+   "position": {
+    "x": 48,
+    "y": 48
+   },
+   "data": {
+    "text": "Sloppy hub test",
+    "size": "xl"
+   }
+  },
+  {
+   "id": "_subtitle",
+   "type": "text",
+   "position": {
+    "x": 48,
+    "y": 88
+   },
+   "data": {
+    "text": "Area-map layout · 8 devices · 3×4 areas grid · generated 2026-12-04",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "a",
+   "type": "group",
+   "position": {
+    "x": 48,
+    "y": 136
+   },
+   "width": 632,
+   "height": 224,
+   "data": {
+    "label": "Core",
+    "tone": "blue",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "b",
+   "type": "group",
+   "position": {
+    "x": 48,
+    "y": 664
+   },
+   "width": 760,
+   "height": 128,
+   "data": {
+    "label": "Edge",
+    "tone": "slate",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "c",
+   "type": "group",
+   "position": {
+    "x": 176,
+    "y": 448
+   },
+   "width": 504,
+   "height": 128,
+   "data": {
+    "label": "Ops",
+    "tone": "slate",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "d",
+   "type": "group",
+   "position": {
+    "x": 888,
+    "y": 664
+   },
+   "width": 264,
+   "height": 128,
+   "data": {
+    "label": "d",
+    "tone": "slate",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "_legend",
+   "type": "note",
+   "position": {
+    "x": 892,
+    "y": 456
+   },
+   "width": 260,
+   "data": {
+    "title": "Legend",
+    "lines": [
+     "              Physical link",
+     "              Traffic flow (numbered)",
+     "⚠n  risk anchor (see risks panel)",
+     "VOQ  deep-buffer R-series"
+    ],
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "x1",
+   "type": "device",
+   "parentId": "a",
+   "position": {
+    "x": 144,
+    "y": 40
+   },
+   "data": {
+    "label": "Core 1",
+    "model": "7280R3",
+    "icon": "router",
+    "badges": [
+     "VOQ"
+    ],
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "x2",
+   "type": "device",
+   "parentId": "a",
+   "position": {
+    "x": 336,
+    "y": 40
+   },
+   "data": {
+    "label": "Core 2",
+    "model": "7280R3",
+    "icon": "router",
+    "badges": [
+     "VOQ"
+    ],
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "x3",
+   "type": "device",
+   "parentId": "a",
+   "position": {
+    "x": 144,
+    "y": 136
+   },
+   "data": {
+    "label": "Core 3",
+    "model": "7280R3",
+    "icon": "router",
+    "badges": [
+     "VOQ"
+    ],
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "y",
+   "type": "device",
+   "parentId": "b",
+   "position": {
+    "x": 240,
+    "y": 40
+   },
+   "data": {
+    "label": "Edge",
+    "model": "7999Z",
+    "icon": "service",
+    "badges": [
+     "⚠1"
+    ],
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "z",
+   "type": "device",
+   "parentId": "a",
+   "position": {
+    "x": 336,
+    "y": 136
+   },
+   "data": {
+    "label": "Orphan",
+    "icon": "service",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "h1",
+   "type": "device",
+   "parentId": "c",
+   "position": {
+    "x": 272,
+    "y": 40
+   },
+   "data": {
+    "label": "Hub",
+    "icon": "controller",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "h2",
+   "type": "device",
+   "parentId": "c",
+   "position": {
+    "x": 80,
+    "y": 40
+   },
+   "data": {
+    "label": "Tool",
+    "icon": "service",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "h3",
+   "type": "device",
+   "parentId": "d",
+   "position": {
+    "x": 56,
+    "y": 40
+   },
+   "data": {
+    "label": "Panelless",
+    "icon": "service",
+    "width": 152,
+    "height": 64
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "_lg_physical",
+   "source": "_legend",
+   "target": "_legend",
+   "type": "link",
+   "zIndex": 1000,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 918,
+      "y": 497
+     },
+     {
+      "x": 954,
+      "y": 497
+     }
+    ]
+   }
+  },
+  {
+   "id": "_lg_flow",
+   "source": "_legend",
+   "target": "_legend",
+   "type": "link",
+   "zIndex": 1000,
+   "data": {
+    "kind": "flow",
+    "points": [
+     {
+      "x": 918,
+      "y": 513.3
+     },
+     {
+      "x": 954,
+      "y": 513.3
+     }
+    ]
+   }
+  },
+  {
+   "id": "e0",
+   "source": "x1",
+   "target": "y",
+   "type": "link",
+   "data": {
+    "kind": "physical",
+    "label": "100G",
+    "points": [
+     {
+      "x": 192,
+      "y": 208
+     },
+     {
+      "x": 136,
+      "y": 208
+     },
+     {
+      "x": 136,
+      "y": 471.5
+     },
+     {
+      "x": 136,
+      "y": 472.5
+     },
+     {
+      "x": 136,
+      "y": 736
+     },
+     {
+      "x": 288,
+      "y": 736
+     }
+    ]
+   }
+  },
+  {
+   "id": "e1",
+   "source": "x1",
+   "target": "y",
+   "type": "link",
+   "data": {
+    "kind": "physical",
+    "label": "full mesh 4×1",
+    "width": 6,
+    "points": [
+     {
+      "x": 48,
+      "y": 248
+     },
+     {
+      "x": 32,
+      "y": 248
+     },
+     {
+      "x": 32,
+      "y": 487.5
+     },
+     {
+      "x": 32,
+      "y": 488.5
+     },
+     {
+      "x": 32,
+      "y": 728
+     },
+     {
+      "x": 48,
+      "y": 728
+     }
+    ]
+   }
+  },
+  {
+   "id": "f9-s1",
+   "source": "x1",
+   "target": "y",
+   "type": "link",
+   "zIndex": 500,
+   "data": {
+    "kind": "flow",
+    "step": 1,
+    "animated": true,
+    "points": [
+     {
+      "x": 192,
+      "y": 201
+     },
+     {
+      "x": 129,
+      "y": 201
+     },
+     {
+      "x": 129,
+      "y": 406.5
+     },
+     {
+      "x": 129,
+      "y": 407.5
+     },
+     {
+      "x": 129,
+      "y": 743
+     },
+     {
+      "x": 288,
+      "y": 743
+     }
+    ]
+   }
+  }
+ ]
+}

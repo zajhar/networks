@@ -1,0 +1,2025 @@
+{
+ "meta": {
+  "title": "Netflix on Arista: Open Connect PoPs, peering and AWS control plane",
+  "concept": "tr-yaml",
+  "prompt": "",
+  "notes": "PLAN: Split-plane design. Internet zone on top (ISPs, IXPs, transit); Open Connect PoPs below it, mirrored with like; AWS control plane as a separate plane in the same row, reached only via Direct Connect. / Peering edge is R-series (7800R3 / 7280R3) for full Internet tables (FlexRoute), AlgoMatch ACLs and VOQ deep buffers that absorb egress microbursts and 400G to 100G speed mismatches. / PoP spine is 7060X5 (X-series, low latency, high radix); OCA leaf is 7280R3 because OCAs burst out at 100G into slower ISP-facing ports, so deep buffer matters there. OCAs attach with LACP LAGs. / Underlay is eBGP L3LS with ECMP; EVPN-VXLAN only in the optional studio fabric (7060X5 spine, 7050X4 leaf, 7130 for ultra low latency media). Segment Routing between PoP edges and core. / [object Object] / [object Object] / Flow: AWS control-plane request over Direct Connect drives an OCA video stream out to an ISP subscriber.\nL53 FLOW_GAP pop1.oca>pop1.pe no link, routed free"
+ },
+ "nodes": [
+  {
+   "id": "net",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "width": 2856,
+   "height": 168,
+   "zIndex": -2,
+   "data": {
+    "label": "Internet, IXPs and ISPs",
+    "tone": "slate",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "pop1",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 272
+   },
+   "width": 1032,
+   "height": 696,
+   "zIndex": -2,
+   "data": {
+    "label": "Open Connect PoP 1",
+    "tone": "blue",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "pop2",
+   "type": "group",
+   "position": {
+    "x": 1128,
+    "y": 272
+   },
+   "width": 1032,
+   "height": 696,
+   "zIndex": -2,
+   "data": {
+    "label": "Open Connect PoP 2",
+    "tone": "blue",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "aws",
+   "type": "group",
+   "position": {
+    "x": 2256,
+    "y": 272
+   },
+   "width": 600,
+   "height": 696,
+   "zIndex": -2,
+   "data": {
+    "label": "AWS control plane",
+    "tone": "amber",
+    "variant": "plane"
+   }
+  },
+  {
+   "id": "stu",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 1072
+   },
+   "width": 1032,
+   "height": 520,
+   "zIndex": -2,
+   "data": {
+    "label": "Studio media fabric (optional)",
+    "tone": "purple",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "ops",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 1696
+   },
+   "width": 2856,
+   "height": 168,
+   "zIndex": -2,
+   "data": {
+    "label": "Management and telemetry",
+    "tone": "amber",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "tier-0-ext",
+   "type": "text",
+   "position": {
+    "x": -84,
+    "y": 88
+   },
+   "selectable": false,
+   "data": {
+    "text": "EXTERNAL",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-edge",
+   "type": "text",
+   "position": {
+    "x": -150,
+    "y": 360
+   },
+   "selectable": false,
+   "data": {
+    "text": "PEERING EDGE / DX",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-spine",
+   "type": "text",
+   "position": {
+    "x": -113,
+    "y": 536
+   },
+   "selectable": false,
+   "data": {
+    "text": "CORE / SPINE",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-leaf",
+   "type": "text",
+   "position": {
+    "x": -150,
+    "y": 712
+   },
+   "selectable": false,
+   "data": {
+    "text": "OCA / STUDIO LEAF",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-svc",
+   "type": "text",
+   "position": {
+    "x": -84,
+    "y": 888
+   },
+   "selectable": false,
+   "data": {
+    "text": "SERVICES",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-2-spine",
+   "type": "text",
+   "position": {
+    "x": -113,
+    "y": 1160
+   },
+   "selectable": false,
+   "data": {
+    "text": "CORE / SPINE",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-2-leaf",
+   "type": "text",
+   "position": {
+    "x": -150,
+    "y": 1336
+   },
+   "selectable": false,
+   "data": {
+    "text": "OCA / STUDIO LEAF",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-2-svc",
+   "type": "text",
+   "position": {
+    "x": -84,
+    "y": 1512
+   },
+   "selectable": false,
+   "data": {
+    "text": "SERVICES",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-3-svc",
+   "type": "text",
+   "position": {
+    "x": -84,
+    "y": 1784
+   },
+   "selectable": false,
+   "data": {
+    "text": "SERVICES",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "title",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -112
+   },
+   "data": {
+    "text": "Netflix on Arista: Open Connect PoPs, peering and AWS control plane",
+    "size": "xl"
+   }
+  },
+  {
+   "id": "subtitle",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -64
+   },
+   "data": {
+    "text": "Arista EOS + CloudVision, eBGP L3LS underlay, SR backbone, optional EVPN-VXLAN studio fabric, Direct Connect isolation",
+    "size": "md",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "legend",
+   "type": "note",
+   "position": {
+    "x": 2952,
+    "y": 0
+   },
+   "width": 400,
+   "data": {
+    "title": "Legend",
+    "lines": [
+     "thick dark solid — LAG / MLAG peer-link",
+     "thin grey solid — physical link",
+     "blue solid — external peering / transit",
+     "violet dashed — overlay (EVPN / BGP)",
+     "slate long-dash — WAN / DCI / backbone",
+     "grey dotted — management / telemetry",
+     "amber device — R-series, deep buffer / VOQ",
+     "blue device — X-series, low latency / high radix",
+     "numbered arrows — flow steps (see flow cards)",
+     "⚠n badge — risk n (see risks)",
+     "×N — representative node for N instances"
+    ],
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "flownote0",
+   "type": "note",
+   "position": {
+    "x": 2952,
+    "y": 288
+   },
+   "width": 400,
+   "data": {
+    "title": "Flow: AWS request to OCA stream",
+    "lines": [
+     "1. Playback and steering APIs → Direct Connect",
+     "2. Direct Connect → DX border",
+     "3. DX border → PoP spine",
+     "4. PoP spine → OCA leaf",
+     "5. OCA leaf → Open Connect appliances",
+     "6. Open Connect appliances → Peering edge",
+     "7. Peering edge → ISP networks"
+    ],
+    "tone": "red"
+   }
+  },
+  {
+   "id": "panel0",
+   "type": "note",
+   "position": {
+    "x": 2952,
+    "y": 496
+   },
+   "width": 400,
+   "data": {
+    "title": "Bill of materials",
+    "table": {
+     "columns": [
+      "Role",
+      "Model",
+      "Qty",
+      "Why"
+     ],
+     "rows": [
+      [
+       "Peering edge / core",
+       "7800R3",
+       "8",
+       "FlexRoute full tables, AlgoMatch ACLs, VOQ deep buffer"
+      ],
+      [
+       "DX border / WAN",
+       "7280R3A",
+       "4",
+       "MACsec, Direct Connect isolation"
+      ],
+      [
+       "PoP spine",
+       "7060X5",
+       "8",
+       "400G high radix, low latency"
+      ],
+      [
+       "OCA leaf",
+       "7280R3",
+       "8",
+       "absorbs egress microbursts and speed mismatch"
+      ],
+      [
+       "Studio spine",
+       "7060X5",
+       "2",
+       "EVPN-VXLAN low latency"
+      ],
+      [
+       "Studio leaf",
+       "7050X4",
+       "4",
+       "25G workstations, feature-rich"
+      ],
+      [
+       "Media leaf",
+       "7130",
+       "2",
+       "ultra low latency"
+      ],
+      [
+       "OOB",
+       "720XP",
+       "8",
+       "management"
+      ]
+     ]
+    },
+    "tone": "blue"
+   }
+  },
+  {
+   "id": "panel1",
+   "type": "note",
+   "position": {
+    "x": 2952,
+    "y": 928
+   },
+   "width": 400,
+   "data": {
+    "title": "Top 3 risks",
+    "lines": [
+     "⚠1 Egress microbursts or speed mismatch drop video at the ISP handoff; mitigated by VOQ deep-buffer R-series and gNMI burst alerts",
+     "⚠2 Peering route leaks or hijacks; mitigated by RPKI origin validation and graceful shutdown before maintenance",
+     "⚠3 AWS control-plane outage or DX failure stops steering; mitigated by dual DX, cached OCA state and plane isolation"
+    ],
+    "tone": "red"
+   }
+  },
+  {
+   "id": "panel2",
+   "type": "note",
+   "position": {
+    "x": 2952,
+    "y": 1120
+   },
+   "width": 400,
+   "data": {
+    "title": "Day-2 operations",
+    "lines": [
+     "CloudVision change control, maintenance mode and hitless EOS upgrades",
+     "AVD + Git CI renders and validates configs before rollout",
+     "gNMI/OpenConfig streaming telemetry detects microbursts and degraded paths",
+     "MLAG ISSU on pairs, ECMP plus BFD for fast failover"
+    ],
+    "tone": "green"
+   }
+  },
+  {
+   "id": "net.isp",
+   "type": "device",
+   "parentId": "net",
+   "position": {
+    "x": 528,
+    "y": 64
+   },
+   "data": {
+    "label": "ISP networks",
+    "sublabel": "×1000 · subscriber egress",
+    "icon": "internet",
+    "width": 216,
+    "height": 64
+   }
+  },
+  {
+   "id": "net.ixp",
+   "type": "device",
+   "parentId": "net",
+   "position": {
+    "x": 784,
+    "y": 64
+   },
+   "data": {
+    "label": "IXPs",
+    "sublabel": "×40",
+    "icon": "cloud",
+    "width": 216,
+    "height": 64
+   }
+  },
+  {
+   "id": "net.tr",
+   "type": "device",
+   "parentId": "net",
+   "position": {
+    "x": 1040,
+    "y": 64
+   },
+   "data": {
+    "label": "Transit providers",
+    "icon": "internet",
+    "width": 216,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop1.pe.1",
+   "type": "device",
+   "parentId": "pop1",
+   "position": {
+    "x": 32,
+    "y": 64
+   },
+   "data": {
+    "label": "Peering edge 1",
+    "model": "7800R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "⚠2",
+     "FlexRoute",
+     "AlgoMatch"
+    ],
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop1.pe.2",
+   "type": "device",
+   "parentId": "pop1",
+   "position": {
+    "x": 288,
+    "y": 64
+   },
+   "data": {
+    "label": "Peering edge 2",
+    "model": "7800R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "⚠2",
+     "FlexRoute",
+     "AlgoMatch"
+    ],
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop1.dxr.1",
+   "type": "device",
+   "parentId": "pop1",
+   "position": {
+    "x": 536,
+    "y": 64
+   },
+   "data": {
+    "label": "DX border 1",
+    "model": "7280R3A",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "MACsec"
+    ],
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop1.dxr.2",
+   "type": "device",
+   "parentId": "pop1",
+   "position": {
+    "x": 792,
+    "y": 64
+   },
+   "data": {
+    "label": "DX border 2",
+    "model": "7280R3A",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "MACsec"
+    ],
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop1.sp.1",
+   "type": "device",
+   "parentId": "pop1",
+   "position": {
+    "x": 328,
+    "y": 240
+   },
+   "data": {
+    "label": "PoP spine 1",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "blue",
+    "width": 168,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop1.sp.2",
+   "type": "device",
+   "parentId": "pop1",
+   "position": {
+    "x": 544,
+    "y": 240
+   },
+   "data": {
+    "label": "PoP spine 2",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "blue",
+    "width": 168,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop1.ol.1",
+   "type": "device",
+   "parentId": "pop1",
+   "position": {
+    "x": 272,
+    "y": 416
+   },
+   "data": {
+    "label": "OCA leaf 1",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "⚠1",
+     "deep buffer"
+    ],
+    "width": 224,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop1.ol.2",
+   "type": "device",
+   "parentId": "pop1",
+   "position": {
+    "x": 544,
+    "y": 416
+   },
+   "data": {
+    "label": "OCA leaf 2",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "⚠1",
+     "deep buffer"
+    ],
+    "width": 224,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop1.oca",
+   "type": "device",
+   "parentId": "pop1",
+   "position": {
+    "x": 392,
+    "y": 592
+   },
+   "data": {
+    "label": "Open Connect appliances",
+    "sublabel": "×200",
+    "icon": "cdn",
+    "badges": [
+     "LACP"
+    ],
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop2.pe.1",
+   "type": "device",
+   "parentId": "pop2",
+   "position": {
+    "x": 32,
+    "y": 64
+   },
+   "data": {
+    "label": "Peering edge 1",
+    "model": "7800R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "FlexRoute",
+     "AlgoMatch",
+     "VOQ"
+    ],
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop2.pe.2",
+   "type": "device",
+   "parentId": "pop2",
+   "position": {
+    "x": 288,
+    "y": 64
+   },
+   "data": {
+    "label": "Peering edge 2",
+    "model": "7800R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "FlexRoute",
+     "AlgoMatch",
+     "VOQ"
+    ],
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop2.dxr.1",
+   "type": "device",
+   "parentId": "pop2",
+   "position": {
+    "x": 536,
+    "y": 64
+   },
+   "data": {
+    "label": "DX border 1",
+    "model": "7280R3A",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "MACsec"
+    ],
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop2.dxr.2",
+   "type": "device",
+   "parentId": "pop2",
+   "position": {
+    "x": 792,
+    "y": 64
+   },
+   "data": {
+    "label": "DX border 2",
+    "model": "7280R3A",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "MACsec"
+    ],
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop2.sp.1",
+   "type": "device",
+   "parentId": "pop2",
+   "position": {
+    "x": 328,
+    "y": 240
+   },
+   "data": {
+    "label": "PoP spine 1",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "blue",
+    "width": 168,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop2.sp.2",
+   "type": "device",
+   "parentId": "pop2",
+   "position": {
+    "x": 544,
+    "y": 240
+   },
+   "data": {
+    "label": "PoP spine 2",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "blue",
+    "width": 168,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop2.ol.1",
+   "type": "device",
+   "parentId": "pop2",
+   "position": {
+    "x": 272,
+    "y": 416
+   },
+   "data": {
+    "label": "OCA leaf 1",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 224,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop2.ol.2",
+   "type": "device",
+   "parentId": "pop2",
+   "position": {
+    "x": 544,
+    "y": 416
+   },
+   "data": {
+    "label": "OCA leaf 2",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 224,
+    "height": 64
+   }
+  },
+  {
+   "id": "pop2.oca",
+   "type": "device",
+   "parentId": "pop2",
+   "position": {
+    "x": 392,
+    "y": 592
+   },
+   "data": {
+    "label": "Open Connect appliances",
+    "sublabel": "×200",
+    "icon": "cdn",
+    "badges": [
+     "LACP"
+    ],
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "aws.dx",
+   "type": "device",
+   "parentId": "aws",
+   "position": {
+    "x": 200,
+    "y": 64
+   },
+   "data": {
+    "label": "Direct Connect",
+    "icon": "router",
+    "badges": [
+     "⚠3"
+    ],
+    "width": 208,
+    "height": 64
+   }
+  },
+  {
+   "id": "aws.cp",
+   "type": "device",
+   "parentId": "aws",
+   "position": {
+    "x": 32,
+    "y": 592
+   },
+   "data": {
+    "label": "Playback and steering APIs",
+    "icon": "service",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "aws.ctl",
+   "type": "device",
+   "parentId": "aws",
+   "position": {
+    "x": 320,
+    "y": 592
+   },
+   "data": {
+    "label": "Fill and content control",
+    "icon": "controller",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "stu.ssp.1",
+   "type": "device",
+   "parentId": "stu",
+   "position": {
+    "x": 384,
+    "y": 64
+   },
+   "data": {
+    "label": "Studio spine 1",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "blue",
+    "width": 168,
+    "height": 64
+   }
+  },
+  {
+   "id": "stu.ssp.2",
+   "type": "device",
+   "parentId": "stu",
+   "position": {
+    "x": 600,
+    "y": 64
+   },
+   "data": {
+    "label": "Studio spine 2",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "blue",
+    "width": 168,
+    "height": 64
+   }
+  },
+  {
+   "id": "stu.sl.1",
+   "type": "device",
+   "parentId": "stu",
+   "position": {
+    "x": 128,
+    "y": 240
+   },
+   "data": {
+    "label": "Edit and render leaf 1",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 224,
+    "height": 64
+   }
+  },
+  {
+   "id": "stu.sl.2",
+   "type": "device",
+   "parentId": "stu",
+   "position": {
+    "x": 400,
+    "y": 240
+   },
+   "data": {
+    "label": "Edit and render leaf 2",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 224,
+    "height": 64
+   }
+  },
+  {
+   "id": "stu.ll",
+   "type": "device",
+   "parentId": "stu",
+   "position": {
+    "x": 664,
+    "y": 240
+   },
+   "data": {
+    "label": "Low-latency leaf",
+    "model": "7130",
+    "icon": "switch",
+    "tone": "blue",
+    "width": 224,
+    "height": 64
+   }
+  },
+  {
+   "id": "stu.ws",
+   "type": "device",
+   "parentId": "stu",
+   "position": {
+    "x": 256,
+    "y": 416
+   },
+   "data": {
+    "label": "Editing workstations",
+    "sublabel": "×300",
+    "icon": "user",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "stu.st",
+   "type": "device",
+   "parentId": "stu",
+   "position": {
+    "x": 656,
+    "y": 416
+   },
+   "data": {
+    "label": "Media storage",
+    "icon": "storage",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "ops.cvp",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 872,
+    "y": 64
+   },
+   "data": {
+    "label": "CloudVision",
+    "icon": "controller",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "ops.avd",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 1160,
+    "y": 64
+   },
+   "data": {
+    "label": "AVD + GitOps",
+    "icon": "service",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "ops.tel",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 1448,
+    "y": 64
+   },
+   "data": {
+    "label": "gNMI collector",
+    "icon": "database",
+    "width": 248,
+    "height": 64
+   }
+  },
+  {
+   "id": "ops.oob",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 1736,
+    "y": 64
+   },
+   "data": {
+    "label": "OOB mgmt",
+    "model": "720XP",
+    "sublabel": "×8",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 248,
+    "height": 64
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "source": "pop1.pe.1",
+   "target": "pop1.pe.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "HA",
+    "width": 2
+   }
+  },
+  {
+   "id": "e1",
+   "source": "pop1.dxr.1",
+   "target": "pop1.dxr.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "HA",
+    "width": 2
+   }
+  },
+  {
+   "id": "e2",
+   "source": "pop1.sp.1",
+   "target": "pop1.sp.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "width": 2
+   }
+  },
+  {
+   "id": "e3",
+   "source": "pop1.ol.1",
+   "target": "pop1.ol.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "width": 2
+   }
+  },
+  {
+   "id": "e4",
+   "source": "pop2.pe.1",
+   "target": "pop2.pe.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "HA",
+    "width": 2
+   }
+  },
+  {
+   "id": "e5",
+   "source": "pop2.dxr.1",
+   "target": "pop2.dxr.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "HA",
+    "width": 2
+   }
+  },
+  {
+   "id": "e6",
+   "source": "pop2.sp.1",
+   "target": "pop2.sp.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "width": 2
+   }
+  },
+  {
+   "id": "e7",
+   "source": "pop2.ol.1",
+   "target": "pop2.ol.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "width": 2
+   }
+  },
+  {
+   "id": "e8",
+   "source": "stu.ssp.1",
+   "target": "stu.ssp.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "width": 2
+   }
+  },
+  {
+   "id": "e9",
+   "source": "stu.sl.1",
+   "target": "stu.sl.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "width": 2
+   }
+  },
+  {
+   "id": "e10",
+   "source": "stu.ssp.1",
+   "target": "stu.sl.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e11",
+   "source": "stu.ssp.1",
+   "target": "stu.sl.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e12",
+   "source": "stu.ssp.1",
+   "target": "stu.ll",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e13",
+   "source": "stu.ssp.2",
+   "target": "stu.sl.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e14",
+   "source": "stu.ssp.2",
+   "target": "stu.sl.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "EVPN 100G",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e15",
+   "source": "stu.ssp.2",
+   "target": "stu.ll",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.25
+   }
+  },
+  {
+   "id": "e16",
+   "source": "pop1.sp.1",
+   "target": "pop1.ol.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "eBGP 400G"
+   }
+  },
+  {
+   "id": "e17",
+   "source": "pop1.sp.1",
+   "target": "pop1.ol.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e18",
+   "source": "pop1.sp.2",
+   "target": "pop1.ol.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e19",
+   "source": "pop1.sp.2",
+   "target": "pop1.ol.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e20",
+   "source": "pop2.sp.1",
+   "target": "pop2.ol.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "eBGP 400G"
+   }
+  },
+  {
+   "id": "e21",
+   "source": "pop2.sp.1",
+   "target": "pop2.ol.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e22",
+   "source": "pop2.sp.2",
+   "target": "pop2.ol.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e23",
+   "source": "pop2.sp.2",
+   "target": "pop2.ol.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e24",
+   "source": "pop1.ol.1",
+   "target": "pop1.oca",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "LACP 2x100G"
+   }
+  },
+  {
+   "id": "e25",
+   "source": "pop1.ol.2",
+   "target": "pop1.oca",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e26",
+   "source": "stu.sl.1",
+   "target": "stu.ws",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "2x25G"
+   }
+  },
+  {
+   "id": "e27",
+   "source": "stu.sl.2",
+   "target": "stu.ws",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e28",
+   "source": "stu.ll",
+   "target": "stu.st",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "25G"
+   }
+  },
+  {
+   "id": "e29",
+   "source": "pop2.ol.1",
+   "target": "pop2.oca",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "LACP 2x100G"
+   }
+  },
+  {
+   "id": "e30",
+   "source": "pop2.ol.2",
+   "target": "pop2.oca",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e31",
+   "source": "pop1.dxr.1",
+   "target": "pop1.sp.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "2x100G"
+   }
+  },
+  {
+   "id": "e32",
+   "source": "pop1.dxr.1",
+   "target": "pop1.sp.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e33",
+   "source": "pop1.dxr.2",
+   "target": "pop1.sp.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e34",
+   "source": "pop1.dxr.2",
+   "target": "pop1.sp.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e35",
+   "source": "pop2.dxr.1",
+   "target": "pop2.sp.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "2x100G"
+   }
+  },
+  {
+   "id": "e36",
+   "source": "pop2.dxr.1",
+   "target": "pop2.sp.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e37",
+   "source": "pop2.dxr.2",
+   "target": "pop2.sp.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e38",
+   "source": "pop2.dxr.2",
+   "target": "pop2.sp.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e43",
+   "source": "pop1.pe.2",
+   "target": "pop1.sp.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "4x400G"
+   }
+  },
+  {
+   "id": "e48",
+   "source": "pop2.pe.2",
+   "target": "pop2.sp.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "4x400G"
+   }
+  },
+  {
+   "id": "e49",
+   "source": "net.tr",
+   "target": "pop2.pe.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "peering",
+    "label": "Transit 400G"
+   }
+  },
+  {
+   "id": "e50",
+   "source": "net.isp",
+   "target": "pop1.pe.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "peering",
+    "label": "100G PNI"
+   }
+  },
+  {
+   "id": "e51",
+   "source": "aws.dx",
+   "target": "aws.ctl",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "overlay",
+    "label": "private VIF"
+   }
+  },
+  {
+   "id": "e52",
+   "source": "aws.dx",
+   "target": "aws.cp",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "overlay",
+    "label": "private VIF"
+   }
+  },
+  {
+   "id": "e53",
+   "source": "stu.ssp.1",
+   "target": "pop1.sp.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "overlay",
+    "label": "EVPN DCI",
+    "points": [
+     {
+      "x": 468,
+      "y": 1136
+     },
+     {
+      "x": 468,
+      "y": 944
+     },
+     {
+      "x": 248,
+      "y": 944
+     },
+     {
+      "x": 248,
+      "y": 544
+     },
+     {
+      "x": 328,
+      "y": 544
+     }
+    ]
+   }
+  },
+  {
+   "id": "e54",
+   "source": "aws.dx",
+   "target": "pop2.dxr.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "wan",
+    "label": "DX 2x100G"
+   }
+  },
+  {
+   "id": "e55",
+   "source": "net.ixp",
+   "target": "pop1.pe.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "peering",
+    "label": "IXP eBGP RPKI"
+   }
+  },
+  {
+   "id": "e56",
+   "source": "net.isp",
+   "target": "pop2.pe.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "peering",
+    "label": "100G PNI",
+    "points": [
+     {
+      "x": 636,
+      "y": 128
+     },
+     {
+      "x": 636,
+      "y": 254
+     },
+     {
+      "x": 1264,
+      "y": 254
+     },
+     {
+      "x": 1264,
+      "y": 336
+     }
+    ]
+   }
+  },
+  {
+   "id": "e57",
+   "source": "pop1.pe.2",
+   "target": "pop2.pe.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "wan",
+    "label": "SR backbone",
+    "points": [
+     {
+      "x": 392,
+      "y": 336
+     },
+     {
+      "x": 392,
+      "y": 232
+     },
+     {
+      "x": 1024,
+      "y": 232
+     },
+     {
+      "x": 1024,
+      "y": 368
+     },
+     {
+      "x": 1160,
+      "y": 368
+     }
+    ]
+   }
+  },
+  {
+   "id": "e58",
+   "source": "aws.dx",
+   "target": "pop1.dxr.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "wan",
+    "label": "DX 2x100G",
+    "points": [
+     {
+      "x": 2560,
+      "y": 336
+     },
+     {
+      "x": 2560,
+      "y": 220
+     },
+     {
+      "x": 896,
+      "y": 220
+     },
+     {
+      "x": 896,
+      "y": 336
+     }
+    ]
+   }
+  },
+  {
+   "id": "e59",
+   "source": "ops.cvp",
+   "target": "stu.ssp.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "mgmt",
+    "label": "gNMI",
+    "points": [
+     {
+      "x": 996,
+      "y": 1760
+     },
+     {
+      "x": 996,
+      "y": 1592
+     }
+    ]
+   }
+  },
+  {
+   "id": "e60",
+   "source": "ops.cvp",
+   "target": "pop1.pe.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "mgmt",
+    "label": "gNMI",
+    "points": [
+     {
+      "x": 996,
+      "y": 1760
+     },
+     {
+      "x": 996,
+      "y": 1610
+     },
+     {
+      "x": 1050,
+      "y": 1610
+     },
+     {
+      "x": 1050,
+      "y": 968
+     },
+     {
+      "x": 996,
+      "y": 968
+     }
+    ]
+   }
+  },
+  {
+   "id": "e61",
+   "source": "ops.cvp",
+   "target": "pop2.pe.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "mgmt",
+    "label": "gNMI",
+    "points": [
+     {
+      "x": 1021,
+      "y": 1760
+     },
+     {
+      "x": 1644,
+      "y": 968
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-video-0",
+   "source": "aws.cp",
+   "target": "aws.dx",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 1,
+    "points": [
+     {
+      "x": 2428.6728027431436,
+      "y": 866.1592038910419
+     },
+     {
+      "x": 2464.819871953733,
+      "y": 737.2020921127228
+     },
+     {
+      "x": 2465.3596729264937,
+      "y": 735.276315669361
+     },
+     {
+      "x": 2558.7334088037496,
+      "y": 402.1592038910419
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-video-1",
+   "source": "aws.dx",
+   "target": "pop1.dxr.2",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 2,
+    "points": [
+     {
+      "x": 2568,
+      "y": 336
+     },
+     {
+      "x": 2568,
+      "y": 212
+     },
+     {
+      "x": 2153.16,
+      "y": 212
+     },
+     {
+      "x": 2151.16,
+      "y": 212
+     },
+     {
+      "x": 888,
+      "y": 212
+     },
+     {
+      "x": 888,
+      "y": 336
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-video-2",
+   "source": "pop1.dxr.2",
+   "target": "pop1.sp.1",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 3,
+    "points": [
+     {
+      "x": 805.2660554953063,
+      "y": 392.4816526120925
+     },
+     {
+      "x": 718.8458489187948,
+      "y": 423.90718227627855
+     },
+     {
+      "x": 716.9662620718179,
+      "y": 424.5906684024519
+     },
+     {
+      "x": 493.2660554953064,
+      "y": 505.936198066638
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-video-3",
+   "source": "pop1.sp.1",
+   "target": "pop1.ol.1",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 4,
+    "points": [
+     {
+      "x": 399.00844845841004,
+      "y": 574.7430796101189
+     },
+     {
+      "x": 394.17647259805426,
+      "y": 605.1154993037838
+     },
+     {
+      "x": 393.862242500584,
+      "y": 607.090659916454
+     },
+     {
+      "x": 381.1902666402282,
+      "y": 686.7430796101189
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-video-4",
+   "source": "pop1.ol.1",
+   "target": "pop1.oca",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 5,
+    "points": [
+     {
+      "x": 401.6,
+      "y": 756.8
+     },
+     {
+      "x": 424.52000000000004,
+      "y": 787.3599999999999
+     },
+     {
+      "x": 425.72,
+      "y": 788.9599999999999
+     },
+     {
+      "x": 485.6,
+      "y": 868.8
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-video-5",
+   "source": "pop1.oca",
+   "target": "pop1.pe.2",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 6,
+    "points": [
+     {
+      "x": 524,
+      "y": 864
+     },
+     {
+      "x": 524,
+      "y": 864
+     },
+     {
+      "x": 524,
+      "y": 716.04
+     },
+     {
+      "x": 524,
+      "y": 714.04
+     },
+     {
+      "x": 524,
+      "y": 360
+     },
+     {
+      "x": 496,
+      "y": 360
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-video-6",
+   "source": "pop1.pe.2",
+   "target": "net.isp",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 7,
+    "points": [
+     {
+      "x": 426.66093669852336,
+      "y": 341.3420340453017
+     },
+     {
+      "x": 478.2378883252136,
+      "y": 283.84641583849947
+     },
+     {
+      "x": 479.573396836539,
+      "y": 282.35765225210395
+     },
+     {
+      "x": 613.249171992641,
+      "y": 133.3420340453017
+     }
+    ]
+   }
+  }
+ ]
+}

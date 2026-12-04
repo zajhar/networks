@@ -1,0 +1,93 @@
+%% PLAN: 2,048 GPUs = 256 servers x 8 x 400G. GPU zone on top, three separate fabrics below side by side: backend (col 0), frontend (col 1), storage (col 2); ops band at the bottom.
+%% PLAN: Backend is rail-optimized, non-blocking 2-tier: 32 leaves 7060X6 (4 per rail x 8 rails, 64x400G down / 64x400G up) and 16 spines 7060X6 (128x400G each). X-series: low latency, shallow buffer is fine with PFC/ECN on uniform collective traffic.
+%% PLAN: Frontend (scheduler, login, image pull) is small, 7060X5 leaf/spine. Storage fabric needs incast absorption from 256 clients to 32 parallel-FS nodes: 7800R4 deep-buffer spine, 7280R3 storage leaves facing the PFS, 7060X5 client-side leaves.
+%% PLAN: Flows: collective (GPU rail NIC > rail leaf > spine > rail leaf > peer GPU) and checkpoint (GPU > storage NIC leaf > 7800R4 spine > storage leaf > PFS), kept on separate fabrics.
+flowchart TB
+%% title "AI training cluster: 2,048 GPUs on Arista" sub="256 x 8 GPU servers, 400G/GPU, RoCEv2 backend rails, separate frontend, storage and OOB networks"
+%% tiers ext:"GPU compute" spine:"Spine" leaf:"Leaf" svc:"Services"
+subgraph gpu["GPU compute pod"] %% at=0,0 span=3 kind=zone tone=slate
+  subgraph gpu__ext["GPU compute"]
+    gpu_a["GPU servers: rails 0-3 NICs"]:::svc %% gpu x256 sub="8x H100/H200 per server"
+    gpu_b["GPU servers: rails 4-7 NICs"]:::svc %% gpu x256 sub="same 256 servers"
+    gpu_fe["Frontend NICs"]:::svc %% server x256 sub="2x100G mgmt/data"
+    gpu_st["Storage NICs"]:::svc %% server x256 sub="1x400G to PFS"
+  end
+end
+subgraph be["Backend scale-out fabric"] %% at=0,1 tone=amber
+  subgraph be__spine["Spine"]
+    be_sp["Backend spine"]:::dev %% 7060X6 x16 badge=64x800G
+  end
+  subgraph be__leaf["Leaf"]
+    be_rl1["Rail leaves R0-R3"]:::dev %% 7060X6 x16 badge=rail,non-blocking
+    be_rl2["Rail leaves R4-R7"]:::dev %% 7060X6 x16 badge=rail,non-blocking
+  end
+  be__spine -- "400G ECMP" --- be__leaf
+end
+subgraph fe["Frontend network"] %% at=1,1 tone=blue
+  subgraph fe__spine["Spine"]
+    fe_sp["Frontend spine"]:::pair %% 7060X5
+  end
+  subgraph fe__leaf["Leaf"]
+    fe_lf["Frontend leaf"]:::dev %% 7060X5 x8
+  end
+  subgraph fe__svc["Services"]
+    fe_sched["Slurm / K8s scheduler"]:::svc %% controller tone=teal
+    fe_login["Login + image registry"]:::svc %% service tone=teal
+  end
+  fe__spine -- "eBGP 400G" --- fe__leaf
+  fe_lf == "2x100G" === fe_sched
+  fe_lf == "2x100G" === fe_login
+end
+subgraph st["Storage network"] %% at=2,1 tone=green
+  subgraph st__spine["Spine"]
+    st_sp["Storage spine"]:::pair %% 7800R4 badge=deep,buffer,VOQ
+  end
+  subgraph st__leaf["Leaf"]
+    st_cl["Client-side leaf"]:::dev %% 7060X5 x16
+    st_lf["PFS leaf"]:::pair %% 7280R3
+  end
+  subgraph st__svc["Services"]
+    st_pfs["Parallel FS nodes"]:::svc %% storage x32 tone=green badge=NVMe,800G
+  end
+  st__spine -- "eBGP 400G" --- st__leaf
+  st_lf == "2x400G" === st_pfs
+end
+subgraph ops["Management & telemetry"] %% at=0,2 span=3 kind=band tone=amber
+  subgraph ops__svc["Services"]
+    ops_cvp["CloudVision"]:::svc %% controller
+    ops_tel["gNMI + INT telemetry"]:::svc %% database
+    ops_avd["AVD + GitOps"]:::svc %% service
+    ops_oob["OOB switches"]:::dev %% 720XP x12
+  end
+end
+gpu_a == "4x400G rails" === be_rl1
+gpu_b == "4x400G rails" === be_rl2
+gpu_fe -- "2x100G" --- fe_lf
+gpu_st -- "400G" --- st_cl
+ops_cvp -. "gNMI" .- be %% mgmt
+ops_cvp -. "gNMI" .- fe %% mgmt
+ops_cvp -. "gNMI" .- st %% mgmt
+ops_oob -. "1G OOB" .- gpu %% mgmt
+%% flow coll "GPU collective (AllReduce)" tone=amber: gpu_a > be_rl1 > be_sp > be_rl2 > gpu_b
+%% flow ckpt "Checkpoint to storage" tone=green: gpu_st > st_cl > st_sp > st_lf > st_pfs
+%% panel bom "Bill of materials" table: Role | Model | Qty | Why
+%%   row: Backend rail leaf | 7060X6 | 32 | 64x400G down + 64x400G up, non-blocking
+%%   row: Backend spine | 7060X6 | 16 | 128x400G radix, low latency
+%%   row: Frontend leaf/spine | 7060X5 | 8 + 2 | 32x400G, modest bandwidth
+%%   row: Storage client leaf | 7060X5 | 16 | 16 down / 16 up per 400G NIC
+%%   row: Storage spine | 7800R4 | 2 | deep buffer, VOQ for checkpoint incast
+%%   row: PFS leaf | 7280R3 | 2 | incast toward 32 FS nodes
+%%   row: OOB | 720XP | 12 | management
+%% panel risks "Top 3 risks"
+%%   - "Backend spine tier is a shared failure domain; 16 spines limit loss per failure to 1/16" @be_sp
+%%   - "Checkpoint incast can overflow storage buffers and trigger PFC storms" @st_sp
+%%   - "Flapping optics on a rail leaf stall an entire rail's collective" @be_rl1
+%% panel day2 "Day-2 operations"
+%%   - "CloudVision streams gNMI: per-queue ECN marks, PFC pause counters, drops, optics DOM"
+%%   - "Alert on link flaps and rising CRC/FEC errors; auto-shut flapping ports"
+%%   - "AVD + Git CI renders configs; change control with hitless upgrades"
+%% panel notes "Design notes"
+%%   - "RoCEv2 on lossless priority 3: PFC for headroom only, ECN marking (WRED) triggers DCQCN, PFC watchdog on all ports"
+%%   - "Elephant flows: dynamic load balancing / flowlet and RoCE-aware hashing, 400G uniform ECMP, optional packet spraying"
+%%   - "Rail design keeps same-rail traffic one hop; each rail is its own failure domain"
+%%   - "Backend uses X-series: shallow buffer acceptable with ECN-first congestion control; R-series reserved for storage incast"

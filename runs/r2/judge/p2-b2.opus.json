@@ -1,0 +1,7 @@
+{"P22A": {"layout":6,"completeness":8,"correctness":7,"style":5,"overall":6,"problem":"Very small text and a large empty band at the top; the canvas is badly used, so the dense two-DC detail is hard to read."},
+"P22B": {"layout":5,"completeness":7,"correctness":5,"style":6,"overall":5,"problem":"The playback flow skips the CDN cache and goes through the DC to the origin, and long crossing flow lines plus a single spine node per DC weaken it."},
+"P22C": {"layout":6,"completeness":7,"correctness":5,"style":5,"overall":5,"problem":"The PoP router, border and spine are each drawn as one node, which hides redundancy, and tiny text sits on a mostly empty canvas."},
+"P22D": {"layout":5,"completeness":8,"correctness":7,"style":5,"overall":6,"problem":"The full spine-to-leaf fan-out creates heavy line crossings, and the labels are tiny."},
+"P22E": {"layout":5,"completeness":7,"correctness":5,"style":4,"overall":4,"problem":"Each PoP has one peering router and one cache leaf (single points of failure), the upload flow stops at ingress before transcode/publish, and the text is tiny."},
+"P22F": {"layout":7,"completeness":6,"correctness":5,"style":7,"overall":6,"problem":"The playback flow bypasses the CDN cache and pulls from DC storage, and each PoP is artificially limited to upload-only or playback-only."},
+"P22G": {"layout":6,"completeness":7,"correctness":5,"style":5,"overall":5,"problem":"Almost the same as P22C: the PoP router, border and spine are each drawn as one node, hiding redundancy, with tiny text on a sparse canvas."}}

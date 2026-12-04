@@ -1,0 +1,121 @@
+%% PLAN: Row 0 Internet zone (creators, viewers, transit); row 1 two edge PoPs (R-series peering routers + X-series cache leaves); row 2 two mirrored regional DCs (like=); ops band last.
+%% PLAN: Sizing: 10M uploads/day x ~300 MB = ~3 PB/day (~280 Gbps avg, ~1 Tbps peak ingest); 5M viewers x ~5 Mbps = ~25 Tbps egress, served ~95% from PoP/CDN caches so origin fill is ~1.25 Tbps.
+%% PLAN: R-series (deep buffer, VOQ, FlexRoute) for peering routers, DC border/DCI, storage leaf and origin leaf where incast and fan-in occur; X-series for spines, GPU/app leaves and cache leaves where latency and radix matter.
+%% PLAN: Segmentation by VRF: APP (latency-sensitive metadata/API), BULK (upload, transcode, storage), EGRESS (origin to CDN); storage replication runs on its own DCI path (replication links) separate from user-facing wan.
+%% PLAN: eBGP L3LS underlay, EVPN-VXLAN overlay, ECMP + DCQCN/ECN and buffer telemetry for congestion visibility; each leaf pair is a failure domain; DC2 can absorb DC1 via DCI.
+%% PLAN: Flow 1 upload-to-publish: creator > PoP > DC border > spine > ingest leaf > gateways/queue > GPU transcode > object store > metadata. Flow 2 playback: viewer > PoP router > cache leaf > CDN cache.
+flowchart TB
+%% title "Video platform: 2 regions + 2 edge PoPs" sub="Arista L3LS, eBGP underlay, EVPN-VXLAN, VRF APP / BULK / EGRESS; 10M uploads/day, 5M concurrent viewers"
+%% tiers ext:"Internet" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+subgraph net["Internet & users"] %% at=0,0 span=2 kind=zone tone=slate
+  subgraph net__ext["Internet"]
+    net_up["Creators (upload)"]:::svc %% user
+    net_isp["Transit & IXP"]:::svc %% internet
+    net_view["Viewers x5M"]:::svc %% user
+  end
+end
+subgraph pop1["Edge PoP 1"] %% at=0,1 tone=teal
+  subgraph pop1__pop["Edge PoP"]
+    pop1_er["Peering router"]:::pair %% 7280R3
+  end
+  subgraph pop1__leaf["Leaf"]
+    pop1_cl["Cache leaf"]:::pair %% 7060X5
+  end
+  subgraph pop1__svc["Services"]
+    pop1_cdn["CDN cache servers"]:::svc %% cdn x200
+  end
+  pop1_er == "2x400G" === pop1_cl
+  pop1_cl == "4x100G" === pop1_cdn
+end
+subgraph pop2["Edge PoP 2"] %% at=1,1 like=pop1
+end
+subgraph dc1["Region DC1"] %% at=0,2 tone=blue
+  subgraph dc1__edge["DC edge / DCI"]
+    dc1_be["Border / DCI"]:::pair %% 7280R3A badge=MACsec,VOQ
+  end
+  subgraph dc1__spine["Spine"]
+    dc1_sp["Spine"]:::pair %% 7060X5
+  end
+  subgraph dc1__leaf["Leaf"]
+    dc1_il["Ingest leaf"]:::pair %% 7050X4
+    dc1_gl["GPU leaf"]:::pair %% 7060X5
+    dc1_sl["Storage leaf"]:::pair %% 7280R3
+    dc1_al["Metadata leaf"]:::pair %% 7050X4
+    dc1_ol["Origin leaf"]:::pair %% 7280R3
+  end
+  subgraph dc1__svc["Services"]
+    subgraph dc1_ing["VRF BULK ingest"] %% tone=amber
+      dc1_gw["Upload gateways"]:::svc %% service x40
+      dc1_q["Processing queue"]:::svc %% queue
+    end
+    subgraph dc1_gpu["VRF BULK transcode"] %% tone=purple
+      dc1_gpuw["GPU transcoders"]:::svc %% gpu x400
+    end
+    subgraph dc1_store["VRF BULK storage"] %% tone=amber
+      dc1_obj["Object storage"]:::svc %% storage badge=PB
+    end
+    subgraph dc1_meta["VRF APP metadata"] %% tone=green
+      dc1_db["Metadata / API"]:::svc %% database x12
+    end
+    subgraph dc1_org["VRF EGRESS origin"] %% tone=blue
+      dc1_origin["Origin cache"]:::svc %% cdn x30
+    end
+  end
+  dc1_be == "2x400G" === dc1_sp
+  dc1__spine -- "eBGP 2x400G" --- dc1__leaf
+  dc1_il == "2x100G" === dc1_ing
+  dc1_gl == "2x400G" === dc1_gpu
+  dc1_sl == "4x100G" === dc1_store
+  dc1_al == "2x25G" === dc1_meta
+  dc1_ol == "4x100G" === dc1_org
+  dc1_ing -- "work queue" --- dc1_gpu
+  dc1_gpu -- "chunks" --- dc1_store
+  dc1_store -- "index" --- dc1_meta
+  dc1_store -- "serve" --- dc1_org
+end
+subgraph dc2["Region DC2"] %% at=1,2 like=dc1
+end
+subgraph ops["Management & telemetry"] %% at=0,3 span=2 kind=band tone=amber
+  subgraph ops__svc["Services"]
+    ops_cvp["CloudVision"]:::svc %% controller
+    ops_avd["AVD + GitOps"]:::svc %% service
+    ops_tel["gNMI / buffer telemetry"]:::svc %% database
+    ops_oob["OOB mgmt"]:::dev %% 720XP x8
+  end
+end
+net_up -- "anycast ingest" --- pop1_er %% peering
+net_isp -- "2x100G transit" --- pop1_er %% peering
+net_isp -- "2x100G transit" --- pop2_er %% peering
+net_view -- "Eyeball 100G" --- pop2_er %% peering
+pop1_er -- "WAN 2x400G" --- dc1_be %% wan
+pop2_er -- "WAN 2x400G" --- dc2_be %% wan
+dc1_be -- "DCI EVPN 4x400G" --- dc2_be %% wan
+dc1_store -. "Async replication" .- dc2_store %% replication
+ops_cvp -. "gNMI" .- dc1 %% mgmt
+ops_cvp -. "gNMI" .- dc2 %% mgmt
+ops_cvp -. "gNMI" .- pop1 %% mgmt
+ops_cvp -. "gNMI" .- pop2 %% mgmt
+%% flow upload "Upload-to-publish" tone=amber: net_up > pop1_er > dc1_be > dc1_sp > dc1_il > dc1_ing > dc1_gpu > dc1_store > dc1_meta
+%% flow play "Viewer playback" tone=teal: net_view > pop2_er > pop2_cl > pop2_cdn
+%% panel bom "Network BoM (representative)" table: Role | Model | Qty | Why
+%%   row: PoP peering router | 7280R3 | 4 | FlexRoute full tables, deep buffer
+%%   row: PoP cache leaf | 7060X5 | 4 | 400G high radix, low latency
+%%   row: Border / DCI | 7280R3A | 4 | MACsec DCI, VOQ
+%%   row: Spine | 7060X5 | 4 | ECMP, high radix
+%%   row: Ingest / metadata leaf | 7050X4 | 8 | 25/100G hosts, EVPN
+%%   row: GPU leaf | 7060X5 | 4 | 400G transcode fabric
+%%   row: Storage / origin leaf | 7280R3 | 8 | incast absorption
+%%   row: OOB | 720XP | 8 | management
+%% panel risks "Top 3 risks"
+%%   - "Cache miss storm overloads origin leaves and DCI" @dc1_origin
+%%   - "Async replication lag raises RPO on regional loss" @dc1_store
+%%   - "Peering router pair is a PoP single failure domain" @pop1_er
+%% panel day2 "Day-2 operations"
+%%   - "CloudVision change control, hitless upgrades, streaming telemetry"
+%%   - "AVD + Git CI renders configs; gNMI/LANZ buffer and ECN visibility"
+%%   - "Regional recovery: withdraw DC1 BGP communities, DC2 absorbs via DCI"
+%% panel notes "Design notes"
+%%   - "Latency-sensitive APP VRF is isolated from BULK upload and storage VRFs"
+%%   - "Streaming egress uses EGRESS VRF; replication on dedicated DCI path"
+%%   - "Sizing: ~25 Tbps egress at 95% cache hit, ~1 Tbps peak ingest"
+%%   - "R-series only where incast/FIB scale needs it; X-series elsewhere"

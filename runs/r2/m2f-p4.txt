@@ -1,0 +1,314 @@
+{
+ "r2-A-json-p4-r1": {
+  "title": "Small company: 1 DC + DR site",
+  "score2": 100,
+  "lintV1": 86,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 7,
+   "meshExcluded": 7,
+   "flowExcluded": 0,
+   "real": 0,
+   "flowOverlayEdges": 4
+  },
+  "crossingsReal": 0,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 0,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 15,
+   "pairs": 5,
+   "flows": 1,
+   "flowHops": 4,
+   "flowCards": 1,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": false,
+    "notes": false,
+    "legend": true
+   },
+   "bomRows": 4,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 10,
+   "total": 10,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [],
+   "longLabels": [],
+   "deviceLabels": [
+    "DR leaf pair 1",
+    "DR leaf pair 2",
+    "DR servers",
+    "Firewall pair 1",
+    "Firewall pair 2",
+    "ISP A",
+    "ISP B",
+    "Leaf pair A 1",
+    "Leaf pair A 2",
+    "Leaf pair B 1",
+    "Leaf pair B 2",
+    "Servers A",
+    "Servers B",
+    "Spine 1",
+    "Spine 2"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: User to server",
+     "hops": [
+      "ISP A",
+      "Firewall pair 1",
+      "Spine 1",
+      "Leaf pair A 1",
+      "Servers A"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "legend"
+   ]
+  }
+ },
+ "r2-A-mermaid-p4-r1": {
+  "title": "Small company: 1 DC + DR site",
+  "score2": 98,
+  "lintV1": 84,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 8,
+   "meshExcluded": 6,
+   "flowExcluded": 1,
+   "real": 1,
+   "flowOverlayEdges": 9
+  },
+  "crossingsReal": 1,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 2,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 18,
+   "pairs": 4,
+   "flows": 2,
+   "flowHops": 11,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": false,
+    "legend": true
+   },
+   "bomRows": 5,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 10,
+   "total": 10,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e24",
+     "b": "e26"
+    }
+   ],
+   "longLabels": [],
+   "deviceLabels": [
+    "CloudVision",
+    "DR edge router",
+    "DR leaf pair 1",
+    "DR leaf pair 2",
+    "DR servers",
+    "Edge firewalls",
+    "Edge router 1",
+    "Edge router 2",
+    "ISP 1",
+    "ISP 2",
+    "Leaf pair A 1",
+    "Leaf pair A 2",
+    "Leaf pair B 1",
+    "Leaf pair B 2",
+    "OOB mgmt",
+    "Servers",
+    "Spine 1",
+    "Spine 2"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: User to application",
+     "hops": [
+      "ISP 1",
+      "Edge firewalls",
+      "Edge router 1",
+      "Spine 1",
+      "Leaf pair A 1",
+      "Servers"
+     ]
+    },
+    {
+     "title": "Flow: DR replication",
+     "hops": [
+      "Servers",
+      "Leaf pair B 1",
+      "Spine 2",
+      "Edge router 1",
+      "DR edge router",
+      "DR leaf pair 1",
+      "DR servers"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "legend"
+   ]
+  }
+ },
+ "r2-A-yaml-p4-r1": {
+  "title": "Small company: 1 DC + DR site",
+  "score2": 100,
+  "lintV1": 86,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 7,
+   "meshExcluded": 7,
+   "flowExcluded": 0,
+   "real": 0,
+   "flowOverlayEdges": 5
+  },
+  "crossingsReal": 0,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 0,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 18,
+   "pairs": 6,
+   "flows": 1,
+   "flowHops": 5,
+   "flowCards": 1,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": false,
+    "legend": true
+   },
+   "bomRows": 4,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 10,
+   "total": 10,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [],
+   "longLabels": [],
+   "deviceLabels": [
+    "Border router 1",
+    "Border router 2",
+    "DR leaf pair 1",
+    "DR leaf pair 2",
+    "DR servers",
+    "Firewall pair",
+    "ISP 1",
+    "ISP 2",
+    "Leaf pair 1 1",
+    "Leaf pair 1 2",
+    "Leaf pair 2 1",
+    "Leaf pair 2 2",
+    "Servers",
+    "Spine 1",
+    "Spine 2",
+    "WAN router 1",
+    "WAN router 2"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: User traffic",
+     "hops": [
+      "ISP 1",
+      "Border router 1",
+      "Firewall pair",
+      "Spine 1",
+      "Leaf pair 1 1",
+      "Servers"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "legend"
+   ]
+  }
+ }
+}
+updated /Users/kamilzajac/Projects/pocs/llm-diagram-lab/runs/r2/metrics2.md

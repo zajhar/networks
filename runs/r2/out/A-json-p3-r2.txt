@@ -1,0 +1,91 @@
+{
+  "plan": [
+    "GPU server zone on top (256 servers x 8 GPUs); below it the backend fabric (col 0) and frontend fabric (col 1) side by side, storage fabric under the frontend, ops band last.",
+    "Backend: 8 rails x 8 rail leaves (7060X5, 32 down / 32 up at 400G = 1:1 non-blocking) over 16 spines (7060X6, 128x400G via breakout). Shallow buffer + high radix, low latency; congestion handled by ECN/PFC tuning.",
+    "Frontend: 7060X5 leaves (2x100G per server) and 7060X6 spine pair for scheduler/job traffic and the path to storage; kept physically separate from the RoCE fabric.",
+    "Storage: 7800R4 deep-buffer spines and 7280R3 deep-buffer leaves absorb checkpoint incast (thousands of GPU writers into 32 parallel-FS nodes).",
+    "RoCEv2 lossless on the backend only: PFC on the RoCE priority, ECN marking (DCQCN), per-packet/flowlet spraying (RAIL-aware ECMP) for elephant flows.",
+    "Flows: collective (GPU -> rail leaf -> spine -> rail leaf -> GPU) and checkpoint (server frontend NIC -> frontend -> storage spine -> parallel FS) shown separately.",
+    "Ops band: CloudVision + gNMI telemetry over a 720XP OOB network, links summarised to whole fabrics."
+  ],
+  "title": "2,048-GPU AI training cluster: backend, frontend, storage, OOB",
+  "sub": "256 servers x 8 GPUs @ 400G, rail-optimized 1:1 backend, RoCEv2, EVPN-free L3 eBGP underlay, separate frontend and storage fabrics",
+  "tiers": [
+    {"id": "host", "label": "GPU servers"}, {"id": "spine", "label": "Spine"}, {"id": "leaf", "label": "Leaf"},
+    {"id": "store", "label": "Storage nodes"}, {"id": "mgmt", "label": "Management"}
+  ],
+  "sites": [
+    {"id": "gpu", "label": "GPU compute pod", "at": [0, 0], "span": 2, "kind": "zone", "tone": "slate", "rows": [
+      {"tier": "host", "items": [
+        {"kind": "svc", "id": "srv", "label": "GPU servers (8 rails)", "icon": "gpu", "count": 256, "sub": "8x400G backend NIC"},
+        {"kind": "svc", "id": "fnic", "label": "Frontend NIC", "icon": "server", "count": 256, "sub": "2x100G"},
+        {"kind": "svc", "id": "sched", "label": "Slurm / K8s scheduler", "icon": "controller"}]}]},
+    {"id": "be", "label": "Backend fabric (scale-out, RoCEv2)", "at": [0, 1], "tone": "purple", "rows": [
+      {"tier": "spine", "items": [{"kind": "dev", "id": "bsp", "label": "Backend spine", "model": "7060X6", "count": 16, "badges": ["800G", "ECN", "PFC"]}]},
+      {"tier": "leaf", "items": [{"kind": "dev", "id": "rl", "label": "Rail leaf (8 rails x 8)", "model": "7060X5", "count": 64, "badges": ["32 down", "32 up", "1:1"]}]}],
+     "links": [{"mesh": true, "a": "spine", "b": "leaf", "kind": "physical", "label": "32x400G per leaf"}]},
+    {"id": "fe", "label": "Frontend fabric", "at": [1, 1], "tone": "blue", "rows": [
+      {"tier": "spine", "items": [{"kind": "pair", "id": "fsp", "label": "Frontend spine", "model": "7060X6"}]},
+      {"tier": "leaf", "items": [{"kind": "dev", "id": "fl", "label": "Frontend leaf", "model": "7060X5", "count": 8}]}],
+     "links": [{"mesh": true, "a": "spine", "b": "leaf", "kind": "lag", "label": "eBGP 2x400G"}]},
+    {"id": "st", "label": "Storage fabric (parallel FS)", "at": [1, 2], "tone": "green", "rows": [
+      {"tier": "spine", "items": [{"kind": "pair", "id": "ssp", "label": "Storage spine", "model": "7800R4", "badges": ["VOQ", "deep buffer"]}]},
+      {"tier": "leaf", "items": [{"kind": "dev", "id": "sl", "label": "Storage leaf", "model": "7280R3", "count": 8}]},
+      {"tier": "store", "items": [
+        {"kind": "svc", "id": "pfs", "label": "Parallel FS nodes", "icon": "storage", "count": 32, "badges": ["NVMe"]},
+        {"kind": "svc", "id": "mds", "label": "Metadata servers", "icon": "database", "count": 4}]}],
+     "links": [
+      {"mesh": true, "a": "spine", "b": "leaf", "kind": "lag", "label": "8x400G"},
+      {"a": "sl", "b": "pfs", "kind": "lag", "label": "2x400G"},
+      {"a": "sl", "b": "mds", "kind": "lag", "label": "2x100G"}]},
+    {"id": "ops", "label": "Management, OOB & telemetry", "at": [0, 3], "span": 2, "kind": "band", "tone": "amber", "rows": [
+      {"tier": "mgmt", "items": [
+        {"kind": "svc", "id": "cvp", "label": "CloudVision", "icon": "controller"},
+        {"kind": "svc", "id": "tel", "label": "gNMI telemetry + INT", "icon": "database"},
+        {"kind": "svc", "id": "avd", "label": "AVD + GitOps", "icon": "service"},
+        {"kind": "dev", "id": "oob", "label": "OOB mgmt switch", "model": "720XP", "count": 12}]}]}
+  ],
+  "links": [
+    {"a": "gpu.srv", "b": "be.rl", "kind": "physical", "label": "8x400G rails"},
+    {"a": "gpu.fnic", "b": "fe.fl", "kind": "physical", "label": "2x100G"},
+    {"a": "gpu.sched", "b": "fe.fl", "kind": "physical", "label": "job control"},
+    {"a": "fe.fsp", "b": "st.ssp", "kind": "lag", "label": "4x400G"},
+    {"a": "ops.cvp", "b": "be", "kind": "mgmt", "label": "gNMI"},
+    {"a": "ops.cvp", "b": "fe", "kind": "mgmt", "label": "gNMI"},
+    {"a": "ops.cvp", "b": "st", "kind": "mgmt", "label": "gNMI"},
+    {"a": "ops.oob", "b": "gpu", "kind": "mgmt", "label": "BMC / OOB"}
+  ],
+  "flows": [
+    {"id": "coll", "label": "GPU collective (all-reduce)", "tone": "purple",
+     "hops": ["gpu.srv", "be.rl", "be.bsp", "be.rl", "gpu.srv"]},
+    {"id": "ckpt", "label": "Checkpoint to storage", "tone": "green",
+     "hops": ["gpu.fnic", "fe.fl", "fe.fsp", "st.ssp", "st.sl", "st.pfs"]}
+  ],
+  "panels": [
+    {"kind": "bom", "title": "Bill of materials", "columns": ["Role", "Model", "Qty", "Why"], "rows": [
+      ["Backend rail leaf", "7060X5", "64", "64x400G, 32 down/32 up, low latency"],
+      ["Backend spine", "7060X6", "16", "64x800G = 128x400G radix, 1:1 for 64 leaves"],
+      ["Frontend leaf", "7060X5", "8", "2x100G per server via breakout"],
+      ["Frontend spine", "7060X6", "2", "high radix, small buffer need"],
+      ["Storage spine", "7800R4", "2", "deep buffer + VOQ for checkpoint incast"],
+      ["Storage leaf", "7280R3", "8", "deep buffer toward parallel FS nodes"],
+      ["OOB", "720XP", "12", "1G management / BMC"]]},
+    {"kind": "risks", "title": "Top 3 risks", "items": [
+      {"text": "PFC storm or deadlock on the lossless backend stalls the whole job", "ref": "be.rl"},
+      {"text": "Elephant-flow hash collisions create hot spine links and slow collectives", "ref": "be.bsp"},
+      {"text": "Checkpoint incast overruns storage leaf buffers and slows training", "ref": "st.sl"}]},
+    {"kind": "notes", "title": "RoCEv2 congestion control", "items": [
+      {"text": "PFC only on the RoCE priority, ECN marking at low queue thresholds so DCQCN throttles senders before PFC fires"},
+      {"text": "PFC watchdog and storm control on all backend ports; CNP on a strict-priority queue"},
+      {"text": "Shallow-buffer X-series is acceptable on the backend because traffic is 1:1 and ECN-controlled"}]},
+    {"kind": "notes", "title": "Load balancing and failure domains", "items": [
+      {"text": "Rail-optimized: same-rail GPUs share a leaf, so most collective traffic needs one hop to the spine"},
+      {"text": "Elephant flows: enable dynamic load balancing (flowlet) or per-packet spraying with NIC reordering"},
+      {"text": "Failure domain: one rail leaf loses one GPU rail per 32 servers; 16 spines mean a spine loss costs 1/16 of bandwidth"},
+      {"text": "Frontend, storage and OOB are separate fabrics: storage or scheduler faults never touch RoCE"}]},
+    {"kind": "day2", "title": "CloudVision and telemetry", "items": [
+      {"text": "gNMI streaming of queue depth, ECN marks, PFC pause counters and drops per port"},
+      {"text": "Flapping links flagged by interface-state and CRC/FEC counter trends, auto-routed out via CloudVision"},
+      {"text": "Congestion hotspots found with latency analyzer (LANZ) and INT; AVD + Git CI renders and validates configs"}]}
+  ]
+}

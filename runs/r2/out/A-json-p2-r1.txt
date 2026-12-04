@@ -1,0 +1,112 @@
+{
+  "plan": [
+    "Row 0 zone: creators (uploads) and viewers. Row 1: two mirrored edge PoPs (like). Row 2: two mirrored regional DCs (like). Row 3: ops band.",
+    "Tiers edge/spine/leaf/svc aligned. DC svc row left to right follows the pipeline: upload ingress, transcode/GPU, metadata, storage + origin.",
+    "R-series where tables, buffers and incast matter: PoP edge and DC border (7280R3, full Internet table, VOQ), storage leaf (7280R3, write incast from transcoders and replication).",
+    "X-series where latency and radix matter: spines 7060X5, GPU leaf 7060X5, ingress and metadata leaves 7050X4 (shallow buffer, low latency for RPC traffic).",
+    "Separation by VRF groups: APP (latency-sensitive metadata/API), BULK (upload, transcode, replication), EGRESS (origin/CDN fill). Traffic classes by DSCP, bulk is not allowed to share queues with app.",
+    "Sizing assumption: 5M viewers at ~5 Mbps = 25 Tbps egress, ~85% served from PoP caches, 10M uploads/day at ~100 MB = ~12 Gbps average ingest, ~60 Gbps peak.",
+    "Flows: upload-to-publish via PoP1 to DC1; viewer playback via PoP2 with cache miss fill from DC2 origin.",
+    "Failure containment: MLAG pairs, per-site eBGP underlay, EVPN per DC, regional recovery via DCI and async object replication between DC1 and DC2."
+  ],
+  "title": "Video platform: 2 regional DCs + 2 edge PoPs",
+  "sub": "Arista L3LS, eBGP underlay, EVPN-VXLAN, VRF APP / BULK / EGRESS; 5M concurrent viewers, 10M uploads/day",
+  "tiers": [
+    {"id": "ext", "label": "Users"}, {"id": "edge", "label": "Edge / DCI"}, {"id": "spine", "label": "Spine"},
+    {"id": "leaf", "label": "Leaf"}, {"id": "svc", "label": "Services"}
+  ],
+  "sites": [
+    {"id": "net", "label": "Creators and viewers (Internet)", "at": [0, 0], "span": 2, "kind": "zone", "tone": "slate", "rows": [
+      {"tier": "ext", "items": [
+        {"kind": "svc", "id": "up", "label": "Creators (uploads)", "icon": "user", "count": 10000000, "sub": "per day"},
+        {"kind": "svc", "id": "view", "label": "Viewers (playback)", "icon": "user", "count": 5000000, "sub": "concurrent"}]}]},
+    {"id": "pop1", "label": "Edge PoP 1", "at": [0, 1], "tone": "teal", "rows": [
+      {"tier": "edge", "items": [{"kind": "pair", "id": "pe", "label": "PoP edge router", "model": "7280R3", "badges": ["FlexRoute", "VOQ"]}]},
+      {"tier": "leaf", "items": [{"kind": "pair", "id": "cl", "label": "Cache leaf", "model": "7060X5"}]},
+      {"tier": "svc", "items": [
+        {"kind": "group", "id": "cdn", "label": "CDN cache / ingest proxy", "tone": "teal", "items": [
+          {"kind": "svc", "id": "cache", "label": "Edge cache", "icon": "cdn", "count": 200},
+          {"kind": "svc", "id": "uprx", "label": "Upload proxy", "icon": "service", "count": 20}]}]}],
+     "links": [
+      {"a": "pe", "b": "cl", "kind": "lag", "label": "4x400G"},
+      {"a": "cl", "b": "cdn", "kind": "lag", "label": "2x100G per host"}]},
+    {"id": "pop2", "label": "Edge PoP 2", "at": [1, 1], "like": "pop1"},
+    {"id": "dc1", "label": "Region DC1", "at": [0, 2], "tone": "blue", "rows": [
+      {"tier": "edge", "items": [{"kind": "pair", "id": "be", "label": "Border / DCI", "model": "7280R3", "badges": ["MACsec", "VOQ"]}]},
+      {"tier": "spine", "items": [{"kind": "pair", "id": "sp", "label": "Spine", "model": "7060X5"}]},
+      {"tier": "leaf", "items": [
+        {"kind": "pair", "id": "il", "label": "Ingress leaf", "model": "7050X4"},
+        {"kind": "pair", "id": "gl", "label": "GPU leaf", "model": "7060X5"},
+        {"kind": "pair", "id": "ml", "label": "Metadata leaf", "model": "7050X4"},
+        {"kind": "pair", "id": "sl", "label": "Storage leaf", "model": "7280R3"}]},
+      {"tier": "svc", "items": [
+        {"kind": "group", "id": "ing", "label": "Upload ingress + queues (BULK)", "tone": "amber", "items": [
+          {"kind": "svc", "id": "gw", "label": "Upload gateway", "icon": "service", "count": 40},
+          {"kind": "svc", "id": "q", "label": "Processing queue", "icon": "queue"}]},
+        {"kind": "group", "id": "xc", "label": "Transcode (BULK)", "tone": "purple", "items": [
+          {"kind": "svc", "id": "gpu", "label": "GPU transcoders", "icon": "gpu", "count": 300},
+          {"kind": "svc", "id": "pkg", "label": "Packager", "icon": "service", "count": 20}]},
+        {"kind": "group", "id": "meta", "label": "Metadata (APP)", "tone": "green", "items": [
+          {"kind": "svc", "id": "api", "label": "Metadata API", "icon": "service", "count": 60},
+          {"kind": "svc", "id": "db", "label": "Metadata DB", "icon": "database"}]},
+        {"kind": "group", "id": "obj", "label": "Storage + origin (EGRESS)", "tone": "red", "items": [
+          {"kind": "svc", "id": "osd", "label": "Object storage", "icon": "storage", "badges": ["~40 PB"]},
+          {"kind": "svc", "id": "orig", "label": "Origin cache", "icon": "cdn", "count": 50}]}]}],
+     "links": [
+      {"a": "be", "b": "sp", "kind": "lag", "label": "2x400G"},
+      {"mesh": true, "a": "spine", "b": "leaf", "kind": "physical", "label": "eBGP 400G"},
+      {"a": "il", "b": "ing", "kind": "lag", "label": "2x100G"},
+      {"a": "gl", "b": "xc", "kind": "lag", "label": "2x100G"},
+      {"a": "ml", "b": "meta", "kind": "lag", "label": "2x25G"},
+      {"a": "sl", "b": "obj", "kind": "lag", "label": "4x100G"}]},
+    {"id": "dc2", "label": "Region DC2", "at": [1, 2], "like": "dc1"},
+    {"id": "ops", "label": "Management and telemetry", "at": [0, 3], "span": 2, "kind": "band", "tone": "amber", "rows": [
+      {"tier": "svc", "items": [
+        {"kind": "svc", "id": "cvp", "label": "CloudVision", "icon": "controller"},
+        {"kind": "svc", "id": "avd", "label": "AVD + GitOps", "icon": "service"},
+        {"kind": "svc", "id": "tel", "label": "gNMI + INT/LANZ collector", "icon": "database"},
+        {"kind": "dev", "id": "oob", "label": "OOB mgmt", "model": "720XP", "count": 8}]}]}
+  ],
+  "links": [
+    {"a": "net.up", "b": "pop1.pe", "kind": "peering", "label": "uploads 2x100G"},
+    {"a": "net.view", "b": "pop2.pe", "kind": "peering", "label": "egress 8x100G"},
+    {"a": "pop1.pe", "b": "dc1.be", "kind": "wan", "label": "WAN 4x400G"},
+    {"a": "pop2.pe", "b": "dc2.be", "kind": "wan", "label": "Fill 4x400G"},
+    {"a": "dc1.be", "b": "dc2.be", "kind": "wan", "label": "DCI EVPN 4x400G"},
+    {"a": "dc1.obj", "b": "dc2.obj", "kind": "replication", "label": "Async replication"},
+    {"a": "ops.cvp", "b": "dc1", "kind": "mgmt", "label": "gNMI"},
+    {"a": "ops.cvp", "b": "dc2", "kind": "mgmt", "label": "gNMI"},
+    {"a": "ops.tel", "b": "pop1", "kind": "mgmt", "label": "telemetry"},
+    {"a": "ops.tel", "b": "pop2", "kind": "mgmt", "label": "telemetry"}
+  ],
+  "flows": [
+    {"id": "publish", "label": "Upload to publish", "tone": "amber",
+     "hops": ["net.up", "pop1.pe", "dc1.be", "dc1.sp", "dc1.il", "dc1.ing", "dc1.xc", "dc1.obj", "dc1.meta"]},
+    {"id": "play", "label": "Viewer playback", "tone": "green",
+     "hops": ["net.view", "pop2.pe", "pop2.cl", "pop2.cdn", "dc2.be", "dc2.sp", "dc2.sl", "dc2.obj"]}
+  ],
+  "panels": [
+    {"kind": "bom", "title": "Network bill of materials", "columns": ["Role", "Model", "Qty", "Why"], "rows": [
+      ["PoP edge + DC border/DCI", "7280R3", "12", "full Internet table, deep buffer VOQ, MACsec DCI"],
+      ["Storage leaf", "7280R3", "8", "write incast from transcoders and replication"],
+      ["Spine", "7060X5", "8", "400G high radix, low latency"],
+      ["GPU / cache leaf", "7060X5", "12", "low latency, 400G to GPU and cache hosts"],
+      ["Ingress / metadata leaf", "7050X4", "16", "25G/100G hosts, EVPN features"],
+      ["OOB", "720XP", "8", "management network"]]},
+    {"kind": "risks", "title": "Top 3 risks", "items": [
+      {"text": "Viral content cache-miss storm overloads origin and PoP WAN fill links", "ref": "pop2.pe"},
+      {"text": "Transcode burst congests storage leaf and starves metadata if QoS is mis-set", "ref": "dc1.sl"},
+      {"text": "Async replication lag means data loss window (RPO) on regional failover", "ref": "dc1.obj"}]},
+    {"kind": "notes", "title": "Sizing, routing and hardware choice", "items": [
+      {"text": "Assumed 5M viewers x ~5 Mbps = ~25 Tbps egress; ~85% from PoP caches, ~4 Tbps origin fill across both regions."},
+      {"text": "R-series by role: PoP/border (7280R3 FlexRoute for full tables), storage leaf (deep buffer absorbs incast)."},
+      {"text": "X-series by role: spines, GPU and cache leaves, app leaves (7060X5/7050X4 low latency, high radix)."},
+      {"text": "Routing: eBGP underlay per DC, EVPN-VXLAN overlay, anycast viewer VIPs per PoP, DCI EVPN between regions."},
+      {"text": "Segmentation: VRF APP (latency-sensitive RPC), BULK (upload/transcode/replication), EGRESS (origin to CDN)."},
+      {"text": "Congestion visibility: LANZ microburst, INT/streaming counters via gNMI into CloudVision, ECN/PFC off for non-RDMA."},
+      {"text": "Failure containment: MLAG pairs, per-VRF route limits, BFD; regional recovery by DNS/anycast shift to the surviving DC."}]},
+    {"kind": "day2", "title": "Day-2 operations", "items": [
+      {"text": "CloudVision change control, hitless upgrades, per-VRF compliance checks"},
+      {"text": "AVD + Git CI renders configs; gNMI streaming telemetry and LANZ alerts"}]}
+  ]
+}

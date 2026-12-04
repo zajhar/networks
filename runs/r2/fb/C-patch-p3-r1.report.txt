@@ -1,0 +1,17 @@
+DRAFT 1/4 | SCORE2 86/100 | hard errors 0 | real crossings 5 | long labels 2
+content: devices 16, pairs 2, flows 2 (7 hops), panels bom,risks,day2,notes,legend, BoM rows 7, risks 3
+coverage 18/18
+compiler warnings:
+  L26 UNKNOWN_TOKEN buffer (in ss)
+  L43 FLOW_GAP st.ss>st.pfs no link, routed free
+hard errors: none
+real crossings:
+  CROSSING: lag "MLAG" "Frontend spine 1" in "Frontend network" -> "Frontend spine 2" in "Frontend network"  X  physical "25G" "Frontend leaf" in "Frontend network" -> "Slurm / K8s scheduler" in "Frontend network"
+  CROSSING: lag "MLAG" "Storage spine 1" in "Storage network" -> "Storage spine 2" in "Storage network"  X  lag "2x200G" "Storage leaf" in "Storage network" -> "Parallel FS nodes" in "Storage network"
+  CROSSING: mgmt "gNMI" "CloudVision" in "Management, OOB & telemetry" -> "Frontend leaf" in "Frontend network"  X  mgmt "ECN/PFC counters" "gNMI / INT telemetry" in "Management, OOB & telemetry" -> "Rail leaf (8 rails x 8)" in "Backend fabric (scale-out, RoCEv2)"
+  CROSSING: mgmt "ECN/PFC counters" "gNMI / INT telemetry" in "Management, OOB & telemetry" -> "Rail leaf (8 rails x 8)" in "Backend fabric (scale-out, RoCEv2)"  X  mgmt "gNMI" "CloudVision" in "Management, OOB & telemetry" -> "Storage leaf" in "Storage network"
+  CROSSING: mgmt "BMC 1G" "OOB mgmt" in "Management, OOB & telemetry" -> "GPU server 8x400G + 2x200G" in "GPU compute"  X  mgmt "gNMI" "CloudVision" in "Management, OOB & telemetry" -> "Storage leaf" in "Storage network"
+long labels (>22 chars, may truncate):
+  node gpu.node: GPU server 8x400G + 2x200G
+  node be.rl: Rail leaf (8 rails x 8)
+CONTENT GUARD: this is draft1 (baseline for the guard).

@@ -1,0 +1,1172 @@
+{
+ "A-yaml-p2-r2": {
+  "opus": {
+   "layout": 6,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 5,
+   "overall": 6,
+   "problem": "Very small text and a large empty band at the top; the canvas is badly used, so the dense two-DC detail is hard to read."
+  },
+  "sonnet": {
+   "layout": 6,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "Dense full-mesh bus and long orthogonal flow paths with tiny text; edge PoPs only carry cache leaves and the viewer flow card is thin."
+  }
+ },
+ "B-noexample-p2-r1": {
+  "opus": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "The playback flow skips the CDN cache and goes through the DC to the origin, and long crossing flow lines plus a single spine node per DC weaken it."
+  },
+  "sonnet": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 5,
+   "overall": 5,
+   "problem": "Flow lines from the internet cross and loop around PoP boxes, and the DC2 flows are unmarked, which makes the playback path hard to trace."
+  }
+ },
+ "C-patch-p2-r1": {
+  "opus": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 5,
+   "overall": 5,
+   "problem": "The PoP router, border and spine are each drawn as one node, which hides redundancy, and tiny text sits on a mostly empty canvas."
+  },
+  "sonnet": {
+   "layout": 7,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 6,
+   "overall": 6,
+   "problem": "PoPs are reduced to a single router plus cache nodes, and metadata and origin services sit on separate leaves with a thin separation of latency-sensitive traffic."
+  }
+ },
+ "A-mermaid-p2-r1": {
+  "opus": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 5,
+   "overall": 6,
+   "problem": "The full spine-to-leaf fan-out creates heavy line crossings, and the labels are tiny."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "Spine-to-leaf mesh is cluttered, and the upload and viewer flows cross at the top with transit lines that run through other groups."
+  }
+ },
+ "B-noplan-p2-r1": {
+  "opus": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 4,
+   "overall": 4,
+   "problem": "Each PoP has one peering router and one cache leaf (single points of failure), the upload flow stops at ingress before transcode/publish, and the text is tiny."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 6,
+   "overall": 5,
+   "problem": "Origin pull lines run across the whole diagram, and the flow lines to the viewers and creators cross the PoP boxes."
+  }
+ },
+ "C-vision-p2-r2": {
+  "opus": {
+   "layout": 7,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 7,
+   "overall": 6,
+   "problem": "The playback flow bypasses the CDN cache and pulls from DC storage, and each PoP is artificially limited to upload-only or playback-only."
+  },
+  "sonnet": {
+   "layout": 8,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 7,
+   "overall": 7,
+   "problem": "Cleanest layout, but the viewer playback flow ends at the DC storage leaf instead of the edge cache, and the edge PoPs are minimal."
+  }
+ },
+ "C-vision-p2-r1": {
+  "opus": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 5,
+   "overall": 5,
+   "problem": "Almost the same as P22C: the PoP router, border and spine are each drawn as one node, hiding redundancy, with tiny text on a sparse canvas."
+  },
+  "sonnet": {
+   "layout": 7,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 6,
+   "overall": 6,
+   "problem": "Near-duplicate of P22C with a slightly different PoP layout; same thin PoPs, and the transit line cuts through the PoP box."
+  }
+ },
+ "A-yaml-p1-r2": {
+  "opus": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 6,
+   "overall": 6,
+   "problem": "Large empty Backbone core and AWS boxes plus a looping Direct Connect path waste space and make the control-plane flow hard to follow."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "Backbone and AWS boxes are mostly empty, the Direct Connect path loops awkwardly over them, and the studio fabric hangs off a long dotted EVPN line."
+  }
+ },
+ "C-2stage-p1-r2": {
+  "opus": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 5,
+   "overall": 5,
+   "problem": "The diagram fills only a small part of a mostly empty canvas, so the text is tiny, and the PoP is a tangle of crossing links."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 6,
+   "style": 4,
+   "overall": 5,
+   "problem": "The diagram is tiny on a huge canvas, with unreadable text and a tangled bundle of crossing links above the peering edge."
+  }
+ },
+ "C-agent-p1-r2": {
+  "opus": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 7,
+   "overall": 6,
+   "problem": "A single DX/control router (a single point of failure) sits in a largely empty box, and a long red flow line loops across the whole canvas."
+  },
+  "sonnet": {
+   "layout": 7,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 7,
+   "overall": 6,
+   "problem": "A long red flow line runs across the whole diagram, and the 9-step flow plus the 7060X5 core spine are weak on deep-buffer logic."
+  }
+ },
+ "C-vision-p1-r1": {
+  "opus": {
+   "layout": 7,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "The top-3 risks are listed without mitigations, and the studio tier floats with empty upper space."
+  },
+  "sonnet": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "Large empty areas in the studio and AWS boxes, and the studio fabric hangs on a single long line from the core."
+  }
+ },
+ "B-noplan-p1-r1": {
+  "opus": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 6,
+   "style": 6,
+   "overall": 6,
+   "problem": "Long DX and backbone paths snake across the external zone, and the X-series 7060X5 DX/control edge undercuts the R-series reasoning."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 5,
+   "overall": 5,
+   "problem": "Two PoPs plus the studio fabric stacked below force long dashed and red routes, and the right side of the canvas is empty and cluttered."
+  }
+ },
+ "B-noexample-p1-r2": {
+  "opus": {
+   "layout": 6,
+   "completeness": 5,
+   "correctness": 4,
+   "style": 7,
+   "overall": 5,
+   "problem": "Direct Connect lands straight on the PoP core, which breaks control/data-plane separation, and the BoM leaves out DX, OOB and quantity detail."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 6,
+   "overall": 5,
+   "problem": "The studio fabric is placed beside the PoP with overlapping labels, the flow lines are confusing, and the diagram is thin on resiliency detail."
+  }
+ },
+ "A-dsl-p1-r2": {
+  "opus": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "Risk mitigations live only in the design notes rather than next to each risk, and the control spine-to-PoP-core backbone link is a bit ambiguous."
+  },
+  "sonnet": {
+   "layout": 7,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "The control-plane and studio boxes are sparse, and the private VIF label overlaps the link."
+  }
+ },
+ "B-noexample-p1-r1": {
+  "opus": {
+   "layout": 4,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 5,
+   "overall": 5,
+   "problem": "A single DX edge feeds AWS control traffic straight into a peering edge (a single point of failure and a plane-mixing problem), inside a narrow, sparse layout with a mostly empty AWS box."
+  },
+  "sonnet": {
+   "layout": 4,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 5,
+   "overall": 4,
+   "problem": "Direct Connect lands on the peering edge, which couples the control plane to the data plane, and long dotted gNMI lines cut across the canvas."
+  }
+ },
+ "A-json-p2-r2": {
+  "sonnet": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 6,
+   "style": 5,
+   "overall": 5,
+   "problem": "Very dense with tiny text and a wide collapsed-bus leaf row; long WAN routes and crowded flow lines make it hard to read, though it has the most complete content (both flows, sizing, risks)."
+  },
+  "opus": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 4,
+   "overall": 5,
+   "problem": "Huge canvas with tiny unreadable text and large empty regions; flow lines snake across PoP/DC boundaries."
+  }
+ },
+ "C-2stage-p2-r2": {
+  "sonnet": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 5,
+   "overall": 4,
+   "problem": "Viewer and upload flow lines cross the whole canvas through the internet/transit node, overlapping and obscuring labels, with tangled spine-to-leaf meshes."
+  },
+  "opus": {
+   "layout": 6,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 6,
+   "overall": 7,
+   "problem": "Dense spine-to-leaf fan-out and long cross-diagram flow lines create clutter in the DC tiers."
+  }
+ },
+ "B-noexample-p2-r2": {
+  "sonnet": {
+   "layout": 7,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 6,
+   "overall": 6,
+   "problem": "Cleanest hierarchy but the viewer playback flow is drawn from an edge PoP straight to the DC without a distinct CDN-hit path, and the upload flow is only partly shown; the single-leaf-per-role design lacks redundancy."
+  },
+  "opus": {
+   "layout": 7,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 7,
+   "overall": 6,
+   "problem": "Single non-redundant leaves per role and playback flow bypasses the edge cache to hit DC origin."
+  }
+ },
+ "C-patch-p2-r2": {
+  "sonnet": {
+   "layout": 6,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 6,
+   "overall": 6,
+   "problem": "Edge PoPs are asymmetric (upload-only vs playback-only), and viewers hit the origin storage via the DC rather than CDN caches; dashed and solid WAN lines overlap."
+  },
+  "opus": {
+   "layout": 7,
+   "completeness": 6,
+   "correctness": 4,
+   "style": 7,
+   "overall": 5,
+   "problem": "Each PoP has a single edge router and PoPs are split upload-only/playback-only, with playback skipping the CDN cache."
+  }
+ },
+ "A-json-p2-r1": {
+  "sonnet": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 5,
+   "overall": 5,
+   "problem": "Text is very small and the sizing notes are crammed into the bottom panel; dense spine-leaf mesh and flow lines overlap at the PoP-to-DC links."
+  },
+  "opus": {
+   "layout": 6,
+   "completeness": 9,
+   "correctness": 8,
+   "style": 5,
+   "overall": 6,
+   "problem": "Most complete design but text is very small and the canvas is mostly whitespace, hurting readability."
+  }
+ },
+ "C-agent-p2-r2": {
+  "sonnet": {
+   "layout": 6,
+   "completeness": 5,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "The spine tier has a single node and the border pair is only partly wired, so redundancy is not shown; the design notes are thin."
+  },
+  "opus": {
+   "layout": 7,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 7,
+   "overall": 5,
+   "problem": "Over-collapsed: single drawn spine and PoP router hide redundancy, and playback bypasses the edge cache."
+  }
+ },
+ "A-dsl-p2-r2": {
+  "sonnet": {
+   "layout": 6,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 6,
+   "overall": 6,
+   "problem": "It is nearly identical to P21D, with the same asymmetric PoPs and an incomplete CDN-hit playback path; the dotted management lines add clutter."
+  },
+  "opus": {
+   "layout": 7,
+   "completeness": 6,
+   "correctness": 4,
+   "style": 7,
+   "overall": 5,
+   "problem": "Single PoP edge router per PoP with role-split PoPs and playback routed to DC origin instead of edge cache."
+  }
+ },
+ "A-mermaid-p2-r2": {
+  "sonnet": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 5,
+   "overall": 5,
+   "problem": "Text is tiny and the collapsed leaf bus makes it hard to see the topology; the viewer flow stops at the CDN cache and the upload flow wraps through long, thin routes."
+  },
+  "opus": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 8,
+   "style": 4,
+   "overall": 5,
+   "problem": "Technically sound with correct edge-cache playback, but text is microscopic on a sprawling mostly-empty canvas."
+  }
+ },
+ "B-lean-p3-r1": {
+  "sonnet": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "Long dotted telemetry lines and tangled links cross the whole canvas; 1/32 leaf and 7060X6 leaf at 800G logic is muddled."
+  },
+  "opus": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "GPU compute box is a mostly empty tall panel with a single server node, and tangled dotted management lines plus a checkpoint path routed through the frontend leaf muddle the storage story."
+  }
+ },
+ "A-yaml-p3-r1": {
+  "sonnet": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "Three separate fabrics are clear and well explained, but the diagram is still highly abstracted and the 2 GPU-to-fabric flows overlap box borders."
+  },
+  "opus": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 8,
+   "style": 7,
+   "overall": 7,
+   "problem": "Tier order is inverted (servers on top, spines below leaves) and storage spine connects directly to PFS nodes, which reads oddly."
+  }
+ },
+ "C-vision-p3-r1": {
+  "sonnet": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 7,
+   "overall": 6,
+   "problem": "Storage leaf on 7060X5 with only 2 storage spines is thin, and a long vertical line cuts through the frontend group."
+  },
+  "opus": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 7,
+   "overall": 6,
+   "problem": "Storage leaf is a shallow-buffer 7060X5 even though its own risk #3 is checkpoint incast overrunning storage leaf buffers, and a link line slices through the storage spine pair."
+  }
+ },
+ "B-noplan-p3-r2": {
+  "sonnet": {
+   "layout": 4,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 6,
+   "overall": 4,
+   "problem": "Flow lines route through other groups and overlap, and the checkpoint flow is incomplete (storage leaf to FS nodes missing in the flow)."
+  },
+  "opus": {
+   "layout": 5,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 6,
+   "overall": 5,
+   "problem": "Collective flow stops at the spine (only 2 steps) and checkpoint path skips the storage spines, while long looping wires around the frontend box add clutter."
+  }
+ },
+ "C-patch-p3-r1": {
+  "sonnet": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 7,
+   "overall": 6,
+   "problem": "GPU server drawn with a switch icon and the checkpoint path loops awkwardly around the right edge into the FS box."
+  },
+  "opus": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "The GPU server node is labelled with switch model 7060X5, a visible technical error on the central element."
+  }
+ },
+ "C-2stage-p3-r2": {
+  "sonnet": {
+   "layout": 5,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 7,
+   "overall": 5,
+   "problem": "Frontend and storage are merged into one fabric, so there is no distinct high-throughput storage network as requested."
+  },
+  "opus": {
+   "layout": 6,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 7,
+   "overall": 5,
+   "problem": "Frontend and storage are merged into one fabric, violating the request for a separate high-throughput storage network."
+  }
+ },
+ "A-json-p3-r1": {
+  "sonnet": {
+   "layout": 4,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 5,
+   "overall": 4,
+   "problem": "Tiny layout with large empty space, GPU servers split into halves that imply cross-server rail paths, and crossing lines with truncated labels."
+  },
+  "opus": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "Diagram occupies a small band of a huge canvas with tiny text, and management/telemetry links are mostly not drawn."
+  }
+ },
+ "B-noexample-p3-r2": {
+  "sonnet": {
+   "layout": 3,
+   "completeness": 5,
+   "correctness": 3,
+   "style": 5,
+   "overall": 3,
+   "problem": "Rail 1 vs rails 2-8 leaves and GPU servers 'rails 1-8' x128 twice are technically wrong, with long crossing flow lines."
+  },
+  "opus": {
+   "layout": 4,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 5,
+   "overall": 4,
+   "problem": "Confusing rail grouping ('Rail 1 leaf x8' vs 'Rails 2-8 leaf x56', two server nodes both labelled 'rails 1-8') with crossing links and BoM quantities that contradict the drawing."
+  }
+ },
+ "C-patch-p1-r2": {
+  "sonnet": {
+   "layout": 7,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 7,
+   "overall": 6,
+   "problem": "Backbone/spine tier mixes R-series PoP core with X-series control spines and the 6-step flow routes control traffic through the PoP core, muddying the split-plane story; the Private VIF label is clipped."
+  },
+  "opus": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "Control-plane-edge spines/leaves (7060X5/7050X4) and the 'Private VIF' label overlapping the flow badge in the AWS box make the DX path slightly hard to read; otherwise a solid but generic three-pane layout."
+  }
+ },
+ "A-mermaid-p1-r2": {
+  "sonnet": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 5,
+   "overall": 4,
+   "problem": "Two PoPs with long blue and orange links crossing the whole canvas, overlapping labels, and the studio tied into the PoP via a long dashed line make it cluttered and hard to read."
+  },
+  "opus": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "Long external peering and DX lines criss-cross over both PoPs, and the large empty right side leaves tiny, hard-to-read text."
+  }
+ },
+ "C-vision-p1-r2": {
+  "sonnet": {
+   "layout": 7,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 7,
+   "overall": 6,
+   "problem": "Same structure as the other split-plane variant; the DX path crosses the PoP core and the OCA-to-ISP flow is tangled with the control flow on the OCA leaf and core links."
+  },
+  "opus": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "Near-template layout; the 'VIF' label is clipped behind the flow badge and the control-plane spine/leaf block adds little to the Netflix-specific story."
+  }
+ },
+ "B-lean-p1-r2": {
+  "sonnet": {
+   "layout": 4,
+   "completeness": 5,
+   "correctness": 5,
+   "style": 5,
+   "overall": 4,
+   "problem": "The CloudVision/telemetry group is empty and cut off at the bottom, the canvas is badly off-centre with wasted space, and the DX link bypasses the core in a confusing way."
+  },
+  "opus": {
+   "layout": 4,
+   "completeness": 5,
+   "correctness": 6,
+   "style": 4,
+   "overall": 4,
+   "problem": "The CloudVision/AVD/telemetry tier is an empty box cut off at the bottom, with large dead whitespace and the flow arrow 5 looping awkwardly."
+  }
+ },
+ "A-json-p1-r2": {
+  "sonnet": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "A dashed studio uplink loops awkwardly around the AWS box, the AWS control plane is shown between the PoP and studio, and a label overlaps the ISP subscribers link."
+  },
+  "opus": {
+   "layout": 7,
+   "completeness": 9,
+   "correctness": 8,
+   "style": 8,
+   "overall": 8,
+   "problem": "The dashed studio-uplink line wanders across the top of the AWS pane and the AWS control-plane box is mostly empty space."
+  }
+ },
+ "B-lean-p1-r1": {
+  "sonnet": {
+   "layout": 4,
+   "completeness": 6,
+   "correctness": 4,
+   "style": 5,
+   "overall": 4,
+   "problem": "The OCA leaf is a shallow-buffer 7050X4 sitting in front of the speed-mismatch egress, and the AWS plane has crossing diagonal links and Direct Connect labels that are hard to follow."
+  },
+  "opus": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "The DX edge lands on the peering edge rather than an isolated path, OCA leaves use shallow-buffer 7050X4 against the brief, and the OCA LACP label is truncated."
+  }
+ },
+ "C-agent-p3-r1": {
+  "opus": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 7,
+   "overall": 6,
+   "problem": "Parallel FS nodes sit inside the GPU pod box and the backend fabric is squeezed into a narrow column, which blurs network separation."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "Collective and checkpoint flow lines cross diagonally through the frontend and storage groups, and 7800R4 is used as a 4-unit backend spine without radix justification."
+  }
+ },
+ "B-lean-p3-r2": {
+  "opus": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 6,
+   "overall": 5,
+   "problem": "Tall, sparse layout with a huge empty scheduler box and the checkpoint path looping around the whole canvas through the frontend spine."
+  },
+  "sonnet": {
+   "layout": 3,
+   "completeness": 5,
+   "correctness": 4,
+   "style": 5,
+   "overall": 4,
+   "problem": "Checkpoint path is a long looping orange line around the whole canvas, with large empty boxes (scheduler, OOB) and the 2,048-GPU backend collapsed to a single server and leaf box."
+  }
+ },
+ "C-agent-p3-r2": {
+  "opus": {
+   "layout": 7,
+   "completeness": 7,
+   "correctness": 8,
+   "style": 7,
+   "overall": 7,
+   "problem": "Backend fabric is drawn as one tiny leaf/spine pair, so rail optimisation is only stated in text, not shown."
+  },
+  "sonnet": {
+   "layout": 6,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 7,
+   "overall": 6,
+   "problem": "Flow lines from the GPU servers are tangled across the frontend group, and the checkpoint path is only 3 steps with weak failure-domain and congestion detail."
+  }
+ },
+ "A-mermaid-p3-r2": {
+  "opus": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 8,
+   "style": 7,
+   "overall": 7,
+   "problem": "Small text and many edge labels in the storage fabric make it dense; frontend has a single leaf node, so redundancy is not visible."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "Backend split into R0-R3 and R4-R7 leaf blocks with an oddly drawn collective path, plus the storage network is cluttered with crossing links and a client-side leaf layer."
+  }
+ },
+ "B-noplan-p3-r1": {
+  "opus": {
+   "layout": 7,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 7,
+   "overall": 6,
+   "problem": "Collective flow stops at the rail leaf without returning to a GPU, and the bundled server uplinks overlap near the compute node."
+  },
+  "sonnet": {
+   "layout": 7,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 7,
+   "overall": 6,
+   "problem": "Collective path shows only one rail leaf and one spine with a long vertical GPU-to-tier line, and checkpoint traffic hairpins through the frontend rather than a dedicated storage attachment."
+  }
+ },
+ "A-mermaid-p3-r1": {
+  "opus": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "Backend leaves are drawn above the spine (inverted hierarchy) and the storage path wraps around the frame in long, confusing loops."
+  },
+  "sonnet": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 5,
+   "overall": 5,
+   "problem": "Dense and messy: heavy line crossings in the frontend, thick storage flow loops overlapping group labels, and a rail split into 'Rail 1' vs 'Rails 2-8' that is confusing."
+  }
+ },
+ "C-patch-p3-r2": {
+  "opus": {
+   "layout": 6,
+   "completeness": 6,
+   "correctness": 7,
+   "style": 7,
+   "overall": 6,
+   "problem": "The GPU collective path stops at the backend spine and never comes back down to a destination GPU, so the key flow is incomplete."
+  },
+  "sonnet": {
+   "layout": 7,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 7,
+   "overall": 6.5,
+   "problem": "The GPU collective flow is only 2 steps with no return path, and the checkpoint path crosses frontend spine into the storage fabric instead of using a dedicated storage NIC path."
+  }
+ },
+ "C-2stage-p2-r1": {
+  "opus": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "Upload flow ends at storage replication rather than metadata/publish, and the playback flow is drawn only as a cache-miss path back to origin instead of viewer-to-edge."
+  },
+  "sonnet": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "Flow overlays cross the DC and PoP boundaries with long lines through other groups, and the canvas is very large with tiny text; the flows are readable but mix on shared edges."
+  }
+ },
+ "B-noplan-p2-r2": {
+  "opus": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 4,
+   "overall": 5,
+   "problem": "Diagram is shrunk into a band with huge empty margins, so labels and side panels are too small to read."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 6,
+   "style": 6,
+   "overall": 5,
+   "problem": "The diagram is tiny on a huge canvas with a lot of empty space, and the full-mesh bus makes the leaf tier hard to trace."
+  }
+ },
+ "B-lean-p2-r2": {
+  "opus": {
+   "layout": 3,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 4,
+   "overall": 4,
+   "problem": "Long dashed backup and cache-fill lines cut across both regions, and X-Series 7060X5 at anycast PoP edges is a questionable choice for peering."
+  },
+  "sonnet": {
+   "layout": 3,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 4,
+   "overall": 4,
+   "problem": "Long orthogonal flow lines cross multiple groups, labels collide, and several edges run through unrelated boxes, so the flows are hard to follow."
+  }
+ },
+ "A-yaml-p2-r1": {
+  "opus": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "Dense spine-to-leaf fan of thin lines clutters the DCs, and the playback flow is a trivial three-step path that never shows cache fill."
+  },
+  "sonnet": {
+   "layout": 6,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "The spine-to-leaf mesh is dense and the PoP cache fill lines run long distances; the text is small, though the playback and upload flows are separate."
+  }
+ },
+ "A-dsl-p2-r1": {
+  "opus": {
+   "layout": 6,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "Single border, PoP router and spine boxes read as single points of failure, and redundancy is hidden in xN counts."
+  },
+  "sonnet": {
+   "layout": 7,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "The diagram is clean and compact, but each DC has a single border router and a single spine node, so redundancy is not shown."
+  }
+ },
+ "B-lean-p2-r1": {
+  "opus": {
+   "layout": 4,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 5,
+   "overall": 5,
+   "problem": "Long orthogonal flow lines snake across regions (upload enters via PoP2 diagonal into DC2), which makes both flows hard to follow."
+  },
+  "sonnet": {
+   "layout": 3,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 4,
+   "overall": 4,
+   "problem": "The orange and teal flow lines are routed through other service groups and cross each other, which confuses the upload and playback paths."
+  }
+ },
+ "C-agent-p2-r1": {
+  "opus": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "Upload flow stops at object store with no publish/metadata step, and the small text plus wasted whitespace hurt readability."
+  },
+  "sonnet": {
+   "layout": 6,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "The Edge PoP 2 and DC flows share lines and cross, and the large mesh with long service-group links makes it hard to follow."
+  }
+ },
+ "A-dsl-p3-r1": {
+  "opus": {
+   "layout": 6,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 6,
+   "overall": 6,
+   "problem": "GPU server node is labelled as a 7060X5 switch and the platform-choice/buffer justification is thin, with large empty areas inside the fabric groups."
+  },
+  "sonnet": {
+   "layout": 6,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 7,
+   "overall": 5,
+   "problem": "Single GPU server box with flows overlapping on the same line; no rail structure drawn, 7060X5 as the GPU server is wrong, and no buffer/radix justification beyond the BoM."
+  }
+ },
+ "C-vision-p3-r2": {
+  "opus": {
+   "layout": 6,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 6,
+   "overall": 6,
+   "problem": "The GPU-to-GPU collective path stops at the backend spine (it never returns to a destination GPU), and the rail-NIC link loops awkwardly around the backend group."
+  },
+  "sonnet": {
+   "layout": 6,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "The backend panel is a narrow box with the thick flow-1 line looping around it, the flow-2 text is truncated (backend path is 2 steps only), and 7800R4 is used for frontend spines (overkill) while the collective path is incomplete."
+  }
+ },
+ "C-2stage-p3-r1": {
+  "opus": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 5,
+   "overall": 5,
+   "problem": "GPU servers sit below the fabrics, so the hierarchy is inverted, and long diagonal links plus OOB dotted lines cross the middle of the diagram."
+  },
+  "sonnet": {
+   "layout": 4,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 5,
+   "overall": 4,
+   "problem": "Messy layout: the title is clipped, the GPU compute pod sits at the bottom with lines running across the whole diagram, OOB lines run through labels, and the backend flow arrows overlap."
+  }
+ },
+ "A-yaml-p3-r2": {
+  "opus": {
+   "layout": 6,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 6,
+   "overall": 7,
+   "problem": "The collective flow ends at the backend spine, the scheduler link takes a long detour across the storage group, and the GPU server label is truncated."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 6,
+   "overall": 6,
+   "problem": "A long orthogonal scheduler line wraps around the diagram and crosses the storage flow, and the storage panel overlaps in places; the collective path stops at the backend spine."
+  }
+ },
+ "B-noexample-p3-r1": {
+  "opus": {
+   "layout": 5,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "Frontend and storage share one core, which contradicts the requested separate storage network, and the flows are incomplete inside a tall, sparse layout."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 5,
+   "correctness": 5,
+   "style": 5,
+   "overall": 4,
+   "problem": "A single 7280R3 frontend leaf is shared with storage, so frontend and storage are not truly separate, and the top-of-diagram layout is clipped, with the storage path running long vertical lines."
+  }
+ },
+ "A-dsl-p3-r2": {
+  "opus": {
+   "layout": 5,
+   "completeness": 6,
+   "correctness": 6,
+   "style": 5,
+   "overall": 5,
+   "problem": "The frontend flow line runs through the frontend spine MLAG link and truncates its label, and the collective path again stops at the spine."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "Flow 1 line overlaps the MLAG label and wraps awkwardly around the backend box; the backend fabric panel is cramped with no justification of the choices."
+  }
+ },
+ "A-json-p3-r2": {
+  "opus": {
+   "layout": 6,
+   "completeness": 9,
+   "correctness": 7,
+   "style": 6,
+   "overall": 7,
+   "problem": "Flow links between the compute pod and the backend and frontend groups take tangled orthogonal detours and overlap, which makes the paths hard to trace."
+  },
+  "sonnet": {
+   "layout": 5,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "Colliding flow lines loop around the top and the title is clipped, but it is the most complete and technically sound design (clean 7800R4/7280R3 storage and 7060X6 spines with justification, separate frontend and storage)."
+  }
+ },
+ "C-agent-p1-r1": {
+  "sonnet": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 6,
+   "overall": 5,
+   "problem": "A long diagonal Direct Connect flow cuts across the AWS box and the layout is unbalanced; the DX edge sits in the PoP and the risk 3 story is weakened."
+  },
+  "opus": {
+   "layout": 4,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 5,
+   "overall": 4,
+   "problem": "The AWS control plane box is mostly empty, crossed by long diagonal Direct Connect lines, and the OCA-to-ISP flow card starts at Direct Connect, which muddles the split-plane story."
+  }
+ },
+ "C-2stage-p1-r1": {
+  "sonnet": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 6,
+   "overall": 5,
+   "problem": "Dashed DCI lines and many crossing links make the layout cluttered, the AWS box is mostly empty, and the 7800R3 is used for both edge and core."
+  },
+  "opus": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 6,
+   "overall": 6,
+   "problem": "The PoP has a dense mesh of crossing core links, and some labels overlap (the 'ess' label at ISP networks, the 'Open Connect fleet' title); the risks panel lists risks without mitigations."
+  }
+ },
+ "A-mermaid-p1-r1": {
+  "sonnet": {
+   "layout": 3,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 4,
+   "overall": 3,
+   "problem": "The studio fabric is placed inside the management box. Long routes cross the diagram, labels overlap, and the AWS flow loops around the PoPs."
+  },
+  "opus": {
+   "layout": 3,
+   "completeness": 6,
+   "correctness": 5,
+   "style": 4,
+   "overall": 3,
+   "problem": "The studio fabric sits inside the Management & telemetry group, and a long orange DX line wraps around the canvas, so the tier grouping is misleading."
+  }
+ },
+ "C-patch-p1-r1": {
+  "sonnet": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "The studio and backbone boxes are sparse with a lot of whitespace, and the studio fabric connects with a single long line."
+  },
+  "opus": {
+   "layout": 7,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "Flow step 7 draws an odd bypass arrow from OCA leaf straight to the peering edge, skipping the spine; the risks panel gives no mitigations and the Design notes panel is clipped at the right edge."
+  }
+ },
+ "B-noplan-p1-r2": {
+  "sonnet": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 5,
+   "overall": 4,
+   "problem": "The diagram is cut off at the top and bottom. Long purple flow lines loop around the PoPs, there are crossing links, and the 7060X6 choice is odd."
+  },
+  "opus": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 6,
+   "style": 5,
+   "overall": 5,
+   "problem": "Two PoPs plus a studio fabric make the canvas cluttered: the 'Video egress' and control-VRF lines snake around groups, and the management band is cut off at the bottom edge."
+  }
+ },
+ "A-json-p1-r1": {
+  "sonnet": {
+   "layout": 6,
+   "completeness": 8,
+   "correctness": 6,
+   "style": 6,
+   "overall": 6,
+   "problem": "The AWS box has crossed DX lines to the control-plane nodes, and the flow route from the DX edge to the PoP spine is hard to follow."
+  },
+  "opus": {
+   "layout": 7,
+   "completeness": 8,
+   "correctness": 7,
+   "style": 7,
+   "overall": 7,
+   "problem": "The DX edge switches cross-connect directly to the control-plane API nodes inside the AWS box, which is physically unrealistic, and badge 7 overlaps the 'Access' label."
+  }
+ },
+ "A-yaml-p1-r1": {
+  "sonnet": {
+   "layout": 4,
+   "completeness": 7,
+   "correctness": 5,
+   "style": 5,
+   "overall": 4,
+   "problem": "Long red and dashed routes loop around the top and overlap the peering links, and the DX borders are mixed into the peering row."
+  },
+  "opus": {
+   "layout": 5,
+   "completeness": 7,
+   "correctness": 7,
+   "style": 5,
+   "overall": 5,
+   "problem": "Long red and dashed DX lines run across the top of the canvas and overlap the 'Open Connect PoP 2' title; with the extra PoP the diagram is busy and hard to follow."
+  }
+ }
+}

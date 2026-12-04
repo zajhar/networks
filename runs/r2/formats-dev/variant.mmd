@@ -1,0 +1,49 @@
+Here is the diagram:
+```mermaid
+---
+title: AI cluster
+---
+flowchart TB
+%% PLAN: one site, two tiers
+%% tiers spine:"Spine" leaf:"Leaf" svc:"Services"
+subgraph dc["GPU DC"]
+  %% at=(0, 0) tone=blue
+  direction TB
+  subgraph dc__spine[Spine]
+    direction LR
+    dc_sp1["Spine A<br/>7800R3"]
+    dc_sp2("Spine B"):::dev %% 7060X5 badge=400G
+  end
+  subgraph leaf["Leaf"]
+    dc_lf["GPU leaf"] %% pair 7060X5 x8
+    dc_x[Orphan]
+  end
+  subgraph dc__svc[Services]
+    subgraph dc_gpu["GPU pods"]
+      %% tone=green
+      dc_g1[(GPU servers)] %% gpu x64
+      subgraph dc_inner[Inner]
+        dc_s[(Storage)] %% storage
+      end
+    end
+  end
+  dc_sp1 & dc_sp2 ---|400G| dc_lf
+  dc__spine --- dc__leaf
+  dc_lf ==> dc_gpu
+end
+subgraph mgmt["Ops"] %% at=0,1 kind=band
+  subgraph mgmt__svc[svc]
+    mgmt_cvp["CVP"] %% controller
+  end
+end
+mgmt_cvp -.-> dc
+%% mgmt
+mgmt_cvp -.- dc_lf.1 %% kind=telemetry
+dc_lf --o dc_s %% replication
+ghost --- dc_lf
+class dc_x svc
+%% flow f1 "Train": dc_g1 -> dc_lf -> dc_sp1
+%% panel notes "Notes"
+%%   - "Leaf pair is x8" @dc_lf
+classDef dev fill:#eee
+```

@@ -1,0 +1,98 @@
+PLAN:
+- Story: north-south from internet/MPLS at the top, down through edge, spine, leaf, to banking services; DC2 mirrors DC1 at smaller scale.
+- Tiers: 0 external, 1 edge+firewall, 2 spine, 3 leaf, 4 services, 5 management.
+- Groups: External, DC1, DC2 (each with Edge, Fabric, Services zones), Branches, Management.
+- Meshes: DC1 2×4 spine-leaf (8 links, drawn straight), DC2 2×3.
+- DCI: one wan link between DC edges. Replication: storage to storage.
+- Flow: branch teller → core banking in DC1. Omit OOB cabling details.
+
+DIAGRAM:
+title "Physical: Regional bank dual-DC with MPLS branches"
+subtitle "2 DCs active/standby, ~80 branches, EVPN-VXLAN fabric"
+zone ext "External" tone=slate {
+  node inet "Internet" role=internet tier=0
+  node mpls "MPLS provider" role=wan-cloud icon=cloud tier=0
+}
+site dc1 "DC1 Primary" tone=blue {
+  zone dc1-edge "Edge" {
+    node dc1-er1 "DC1-EDGE-1" model=7280R3 role=internet-edge tier=1
+    node dc1-er2 "DC1-EDGE-2" model=7280R3 role=internet-edge tier=1
+    node dc1-fw "DC1 firewall pair" role=firewall tier=1 tone=red
+  }
+  zone dc1-fab "Fabric" {
+    node dc1-sp1 "DC1-SPINE-1" model=7060X5 role=spine tier=2
+    node dc1-sp2 "DC1-SPINE-2" model=7060X5 role=spine tier=2
+    node dc1-lf1 "DC1-LEAF-1" model=7050X4 role=leaf tier=3
+    node dc1-lf2 "DC1-LEAF-2" model=7050X4 role=leaf tier=3
+    node dc1-lf3 "DC1-LEAF-3" model=7050X4 role=leaf tier=3
+    node dc1-lf4 "DC1-STOR-LEAF" model=7280R3 role=storage-leaf tier=3
+  }
+  zone dc1-svc "Services" tone=green {
+    node dc1-app "App servers" role=server count=x40 tier=4
+    node dc1-core "Core banking" role=database tier=4 emphasis
+    node dc1-stor "Storage array" role=storage tier=4
+  }
+}
+site dc2 "DC2 Standby" tone=blue {
+  zone dc2-edge "Edge" {
+    node dc2-er1 "DC2-EDGE-1" model=7280R3 role=internet-edge tier=1
+  }
+  zone dc2-fab "Fabric" {
+    node dc2-sp1 "DC2-SPINE-1" model=7060X5 role=spine tier=2
+    node dc2-sp2 "DC2-SPINE-2" model=7060X5 role=spine tier=2
+    node dc2-lf1 "DC2-LEAF-1" model=7050X4 role=leaf tier=3
+    node dc2-lf2 "DC2-LEAF-2" model=7050X4 role=leaf tier=3
+    node dc2-lf3 "DC2-STOR-LEAF" model=7280R3 role=storage-leaf tier=3
+  }
+  zone dc2-svc "Services" tone=green {
+    node dc2-app "App servers" role=server count=x16 tier=4
+    node dc2-stor "Storage array" role=storage tier=4
+  }
+}
+zone br "Branches" tone=amber {
+  node br-rtr "Branch router" model=7280R3A role=wan count=x80 tier=1
+  node br-sw "Branch access" model=720XP role=campus-access tier=2
+}
+zone mgmt "Management" tone=purple {
+  node cvp "CloudVision" role=controller tier=5
+}
+inet -> dc1-er1 peering 100G "eBGP"
+inet -> dc2-er1 peering 100G "eBGP"
+mpls -> dc1-er2 wan 10G "L3VPN"
+mpls -> br-rtr wan 1G "L3VPN"
+br-rtr -> br-sw physical 10G
+dc1-er1 -> dc1-fw lag 2x100G
+dc1-er2 -> dc1-fw lag 2x100G
+dc1-fw -> dc1-sp1 physical 100G
+dc1-fw -> dc1-sp2 physical 100G
+dc2-er1 -> dc2-sp1 physical 100G
+dc2-er1 -> dc2-sp2 physical 100G
+dc1-er1 -- dc2-er1 wan 100G "DCI EVPN"
+mesh dc1-sp* -> dc1-lf* physical 400G "eBGP L3LS"
+mesh dc2-sp* -> dc2-lf* physical 400G "eBGP L3LS"
+dc1-lf1 -> dc1-app lag 2x25G
+dc1-lf2 -> dc1-core lag 2x25G
+dc1-lf4 -> dc1-stor lag 4x100G
+dc2-lf1 -> dc2-app lag 2x25G
+dc2-lf3 -> dc2-stor lag 4x100G
+dc1-stor -- dc2-stor replication "async repl"
+cvp -> dc1-sp1 mgmt "telemetry"
+cvp -> dc2-sp1 mgmt
+flow tx "Teller transaction" : br-rtr -> mpls "L3VPN to DC" -> dc1-er2 "ingress" -> dc1-fw "inspect" -> dc1-sp1 -> dc1-lf2 -> dc1-core "post ledger"
+bom {
+  Model | Qty | Role | Notes
+  7280R3 | 5 | Edge, storage leaf | deep buffer for WAN/storage bursts
+  7060X5 | 4 | Spine | high-radix 400G
+  7050X4 | 5 | Leaf | 25G server access
+  7280R3A | 80 | Branch router | MACsec on uplinks
+  720XP | 80 | Branch access | PoE
+}
+risks {
+  - Single DCI link: DC isolation on fibre cut → add diverse second path
+  - Firewall pair is the north-south choke point → size for 2× peak, LANZ alerts
+  - Async replication → RPO > 0 for core banking; document failover runbook
+}
+notes "Day-2 operations" {
+  - CloudVision for config, image and compliance
+  - AVD GitOps pipeline, gNMI streaming telemetry
+}

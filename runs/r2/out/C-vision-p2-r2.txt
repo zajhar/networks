@@ -1,0 +1,68 @@
+%% PLAN: Internet zone on top (creators + viewers); PoP1 (upload ingress) and PoP2 (playback edge) in row 1, each above the DC it feeds; DC1/DC2 mirrored (like=); ops band last.
+%% Sizing: 10M uploads/day = ~116/s avg, ~400/s peak x ~100 MB = ~300 Gbps ingest peak; 5M viewers x ~5 Mbps = ~25 Tbps egress, ~95% served by PoP/CDN caches so origin fill is ~1.5 Tbps per region.
+%% R-series (deep buffer, VOQ) for PoP/DCI edge and storage/origin leaves where incast and bulk fan-in occur; X-series (low latency, high radix) for spines, ingest/metadata leaves and GPU leaves.
+%% Traffic classes: latency-sensitive app/metadata (VRF APP), bulk video transfer (VRF MEDIA), storage replication (VRF STORE, DC to DC), streaming egress (VRF EDGE); EVPN-VXLAN segments each, eBGP underlay, per-pod failure domains.
+%% justify-removal: PoP gNMI links dropped (long dotted routes clutter the gap; PoP telemetry is summarised in the legend). Creators/viewers split into two zones above their PoPs for straight links.
+%% Flows: upload-to-publish enters at PoP1 into DC1 (ingest, transcode, store); playback enters at PoP2 and fills cache misses from DC2 origin. Ops band runs CloudVision, AVD and streaming telemetry.
+title "Video platform: 2 regions + 2 edge PoPs" sub="Arista L3LS, eBGP underlay, EVPN-VXLAN, VRF APP / MEDIA / STORE / EDGE; 10M uploads/day, 5M concurrent viewers"
+tiers ext:"Users" edge:"PoP / DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site crz "Internet: creators" at=0,0 kind=zone tone=slate
+  ext: svc up "Creators (10M uploads/day)" user
+end
+site vwz "Internet: viewers" at=1,0 kind=zone tone=slate
+  ext: svc view "Viewers (5M concurrent)" user
+end
+site pop1 "Edge PoP 1: upload ingress" at=0,1 kind=zone tone=teal
+  edge: dev pe "PoP edge" 7280R3
+  svc:  svc cdn "CDN cache nodes" cdn x40
+  pe -- cdn "100G"
+end
+site pop2 "Edge PoP 2: playback" at=1,1 like=pop1
+site dc1 "Region 1 DC" at=0,2 tone=blue
+  edge:  pair be "Border / DCI" 7280R3 badge=MACsec,VOQ
+  spine: pair sp "Spine" 7060X5
+  leaf:  pair il "Ingest leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair sl "Storage leaf" 7280R3
+  svc:   [ing "Upload and metadata" tone=blue: svc gw "Upload gateway" service x20, svc q "Processing queue" queue, svc meta "Metadata services" database] | [gpu "Transcode workers" tone=purple: svc enc "GPU transcode farm" gpu x400] | [store "Storage and origin" tone=green: svc obj "Object storage" storage, svc org "Origin delivery" cdn x30]
+  be == sp "2x400G"
+  mesh spine -- leaf "eBGP 400G"
+  il == ing "2x100G"
+  gl == gpu "4x100G"
+  sl == store "4x400G"
+  ing -- gpu "job dispatch"
+  gpu -- store "bulk 4x100G"
+end
+site dc2 "Region 2 DC" at=1,2 like=dc1
+site ops "CloudVision, automation, telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI + LANZ + sFlow" database | dev oob "OOB mgmt" 720XP x4
+end
+crz.up -p- pop1.pe "Ingest 2x100G"
+vwz.view -p- pop2.pe "Egress 4x400G"
+pop1.pe -w- dc1.be "WAN 4x400G"
+pop2.pe -w- dc2.be "WAN 4x400G"
+dc1.be -w- dc2.be "DCI EVPN 8x400G"
+dc1.obj >> dc2.obj "Async replication"
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+flow upload "Upload to publish" tone=blue: crz.up > pop1.pe > dc1.be > dc1.sp > dc1.il > dc1.ing > dc1.gpu > dc1.store
+flow play "Viewer playback" tone=green: vwz.view > pop2.pe > dc2.be > dc2.sp > dc2.sl > dc2.store
+panel bom "Network bill of materials" table: Role | Model | Qty | Why
+  row: PoP edge | 7280R3 | 2 | full tables, deep buffer
+  row: Border / DCI | 7280R3 | 4 | VOQ, MACsec DCI
+  row: Storage / origin leaf | 7280R3 | 4 | incast and fill bursts
+  row: Spine | 7060X5 | 4 | 400G high radix
+  row: GPU leaf | 7060X5 | 4 | low latency, 400G hosts
+  row: Ingest / metadata leaf | 7050X4 | 4 | EVPN leaf, 25G/100G hosts
+  row: OOB | 720XP | 4 | management
+panel risks "Top 3 risks"
+  - "Object storage replication saturates DCI during peaks" @dc1.obj
+  - "GPU transcode farm bursts cause incast on shallow-buffer leaves" @dc1.gpu
+  - "PoP cache miss storm overloads origin delivery" @pop2.cdn
+panel day2 "Day-2 operations"
+  - "CloudVision change control, hitless upgrades, per-pod blast radius"
+  - "AVD + Git CI renders configs; gNMI streaming telemetry"
+  - "LANZ and sFlow for congestion visibility; alerts on queue depth"
+panel notes "Design notes"
+  - "Routing: eBGP underlay, EVPN-VXLAN overlay, ECMP; PoPs peer eBGP to ISPs"
+  - "Segmentation: VRF APP / MEDIA / STORE / EDGE with per-VRF QoS classes"
+  - "Failure containment: MLAG pairs, pod-level fault domains, BFD, max-paths"
+  - "Regional recovery: Region 2 takes ingest and origin via anycast and DCI"

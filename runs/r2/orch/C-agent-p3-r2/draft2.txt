@@ -1,0 +1,60 @@
+%% PLAN: 2,048 GPUs = 256 servers x 8 GPUs. Backend rail-optimized fabric: 8 rails x 8 leaves (32 down/32 up 400G) = 64 leaves, 16 spines, 1:1 non-blocking.
+%% Backend leaves 7060X5 (shallow buffer, low latency, 64x400G); backend spines 7060X6 (64x800G = 128x400G high radix). RoCEv2: PFC+ECN/DCQCN, dynamic load balancing/packet spray for elephants.
+%% Frontend + storage use deep-buffer R-series (7280R3 leaves, 7800R4 storage spine) to absorb checkpoint incast; frontend leaf 7060X5.
+%% GPU servers dual-home: 8 backend NICs (one per rail) + frontend/storage NICs. OOB band with 720XP and CloudVision at the bottom.
+%% Flows: collective (GPU > rail leaf > spine > rail leaf > GPU) in backend; checkpoint (GPU server > FE leaf > storage spine > storage leaf > parallel FS).
+title "2,048-GPU AI cluster: backend, frontend, storage, OOB" sub="256 servers x 8 GPUs, 400G/GPU, rail-optimized non-blocking RoCEv2 backend"
+tiers hosts:"GPU servers" spine:"Spine" leaf:"Leaf" svc:"Services"
+site gpu "GPU compute pod" at=0,0 span=3 tone=purple
+  hosts: svc srv "GPU servers 8x400G" gpu x256 | svc fes "Scheduler Slurm/K8s" service
+end
+site bk "Backend fabric (scale-out)" at=0,1 tone=purple
+  spine: dev bsp "Backend spine" 7060X6 x16
+  leaf: dev brl "Rail leaf 8x8" 7060X5 x64
+  mesh spine -- leaf "32x400G, non-blocking"
+end
+site fe "Frontend network" at=1,1 tone=blue
+  spine: pair fsp "Frontend spine" 7800R4
+  leaf: pair fl "Frontend leaf" 7060X5
+  mesh spine -- leaf "2x400G eBGP"
+end
+site st "Storage network" at=2,1 tone=teal
+  spine: pair ssp "Storage spine" 7800R4
+  leaf: pair sl "Storage leaf" 7280R3
+  svc: svc pfs "Parallel FS nodes" storage x48
+  mesh spine -- leaf "400G eBGP"
+  sl == pfs "2x400G"
+end
+site ops "OOB management & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc tel "gNMI telemetry / INT" database | dev oob "OOB mgmt" 720XP x16
+end
+gpu.srv == bk.brl "8 rails x 400G"
+gpu.srv -- fe.fl "2x200G frontend"
+gpu.fes -- fe.fl "scheduler"
+gpu.srv -- st.sl "2x200G storage"
+ops.cvp .. bk "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+flow coll "GPU-to-GPU collective" tone=purple: gpu.srv > bk.brl > bk.bsp > bk.brl > gpu.srv
+flow ckpt "Checkpoint to storage" tone=teal: gpu.srv > st.sl > st.pfs
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend leaf | 7060X5 | 64 | 64x400G, low latency, 32 down/32 up
+  row: Backend spine | 7060X6 | 16 | 128x400G radix, 1:1 non-blocking
+  row: Frontend spine | 7800R4 | 2 | deep buffer, VOQ
+  row: Frontend leaf | 7060X5 | 8 | 400G server access
+  row: Storage spine | 7800R4 | 2 | incast buffer for checkpoints
+  row: Storage leaf | 7280R3 | 8 | deep buffer PFS access
+  row: OOB | 720XP | 16 | management
+panel risks "Top 3 risks"
+  - "PFC storms or deadlock stall the whole backend fabric" @bk.brl
+  - "Checkpoint incast overruns storage fabric buffers" @st.ssp
+  - "Rail-leaf failure drops a rail of 32 GPUs, slowing collectives" @bk.brl
+panel day2 "Day-2 operations"
+  - "CloudVision gNMI streaming flags congested and flapping links"
+  - "Alert on ECN marks, PFC pause counters, discards, optics errors"
+  - "AVD + Git CI renders configs; hitless upgrades per rail"
+panel notes "Design notes"
+  - "RoCEv2: PFC on lossless class, ECN/DCQCN primary, thresholds tuned"
+  - "Elephant flows: dynamic load balancing / packet spray, ECMP hash tuned"
+  - "Failure domains: one rail, one spine of 16, separate FE and storage"
+  - "7060X for latency and radix; 7800R4 deep buffer only where incast occurs"

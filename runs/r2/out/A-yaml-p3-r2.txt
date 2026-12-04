@@ -1,0 +1,154 @@
+plan:
+  - "Three separate fabrics under one GPU server pool: backend rail-optimized RoCEv2 (collectives), frontend (scheduler/control), storage (checkpoints)."
+  - "Backend: 2048 x 400G = 8 rails x 256 ports; 64 rail leaves 7060X5 (32 down / 32 up) + 16 spines 7060X6 (2x400G per leaf) = non-blocking 1:1, 2 hops."
+  - "Shallow-buffer X-series on the backend (low latency, high radix; ECN/PFC tuned); R-series deep buffer only where incast happens (storage)."
+  - "Storage: 7280R3 leaves + 7800R4 spine pair absorb 256-writer checkpoint incast into the parallel FS nodes; frontend is small 7050X4/7060X5."
+  - "Management band at the bottom: CloudVision, AVD, gNMI telemetry and 720XP OOB reaching every fabric."
+  - "Flows: GPU-to-GPU collective (backend only) and checkpoint-to-storage (storage fabric only), drawn separately."
+title: "2,048-GPU AI training cluster: backend, frontend, storage, OOB"
+sub: "256 servers x 8 GPUs x 400G, rail-optimized non-blocking RoCEv2 backend, eBGP underlay, PFC/ECN/DCQCN"
+tiers:
+  - {id: ext, label: Users and control}
+  - {id: srv, label: GPU servers}
+  - {id: leaf, label: Leaf}
+  - {id: spine, label: Spine}
+  - {id: stor, label: Storage nodes}
+  - {id: mgmt, label: Management}
+sites:
+  - id: ext
+    label: Researchers and scheduler
+    at: [1, 0]
+    span: 2
+    kind: zone
+    tone: slate
+    rows:
+      - tier: ext
+        items:
+          - {kind: svc, id: res, label: Researchers, icon: user}
+          - {kind: svc, id: sch, label: Slurm / K8s scheduler, icon: controller}
+  - id: gpu
+    label: GPU server pool
+    at: [0, 1]
+    span: 3
+    kind: zone
+    tone: green
+    rows:
+      - tier: srv
+        items:
+          - {kind: svc, id: srv, label: "GPU server 8x GPU, 8x400G rail NIC", icon: gpu, count: 256, sub: 2048 GPUs}
+  - id: be
+    label: Backend fabric (scale-out)
+    at: [0, 2]
+    kind: plane
+    tone: purple
+    rows:
+      - tier: leaf
+        items:
+          - {kind: dev, id: rl, label: "Rail leaf (8 rails x 8)", model: 7060X5, count: 64, badges: [RoCEv2, PFC, ECN]}
+      - tier: spine
+        items:
+          - {kind: dev, id: bs, label: Backend spine, model: 7060X6, count: 16, badges: [ECMP, DLB]}
+    links:
+      - {mesh: true, a: leaf, b: spine, kind: physical, label: 2x400G 1:1}
+  - id: fe
+    label: Frontend network
+    at: [1, 2]
+    kind: plane
+    tone: blue
+    rows:
+      - tier: leaf
+        items:
+          - {kind: dev, id: fl, label: Frontend leaf, model: 7050X4, count: 8}
+      - tier: spine
+        items:
+          - {kind: pair, id: fs, label: Frontend spine, model: 7060X5}
+    links:
+      - {mesh: true, a: leaf, b: spine, kind: physical, label: 2x100G}
+  - id: st
+    label: Storage network
+    at: [2, 2]
+    kind: plane
+    tone: teal
+    rows:
+      - tier: leaf
+        items:
+          - {kind: dev, id: sl, label: Storage leaf, model: 7280R3, count: 8}
+      - tier: spine
+        items:
+          - {kind: pair, id: ss, label: Storage spine, model: 7800R4}
+      - tier: stor
+        items:
+          - kind: group
+            id: pfs
+            label: Parallel filesystem
+            tone: teal
+            items:
+              - {kind: svc, id: data, label: PFS data nodes, icon: storage, count: 32, badges: [NVMe]}
+              - {kind: svc, id: meta, label: Metadata nodes, icon: database, count: 4}
+    links:
+      - {mesh: true, a: leaf, b: spine, kind: physical, label: 4x400G}
+      - {a: ss, b: pfs, kind: lag, label: 2x400G}
+  - id: ops
+    label: Management and telemetry
+    at: [0, 3]
+    span: 3
+    kind: band
+    tone: amber
+    rows:
+      - tier: mgmt
+        items:
+          - {kind: svc, id: cvp, label: CloudVision, icon: controller}
+          - {kind: svc, id: avd, label: AVD + GitOps, icon: service}
+          - {kind: svc, id: tel, label: gNMI + INT collector, icon: database}
+          - {kind: dev, id: oob, label: OOB mgmt, model: 720XP, count: 16}
+links:
+  - {a: gpu.srv, b: be.rl, kind: physical, label: 8x400G rails}
+  - {a: gpu.srv, b: fe.fl, kind: physical, label: 2x100G}
+  - {a: gpu.srv, b: st.sl, kind: physical, label: 2x200G}
+  - {a: ext.sch, b: fe.fs, kind: physical, label: 2x100G}
+  - {a: ops.cvp, b: be, kind: mgmt, label: gNMI}
+  - {a: ops.cvp, b: fe, kind: mgmt, label: gNMI}
+  - {a: ops.cvp, b: st, kind: mgmt, label: gNMI}
+  - {a: ops.oob, b: gpu, kind: mgmt, label: OOB 1G}
+flows:
+  - {id: coll, label: GPU-to-GPU collective, tone: purple, hops: [gpu.srv, be.rl, be.bs]}
+  - {id: ckpt, label: Checkpoint to storage, tone: teal, hops: [gpu.srv, st.sl, st.ss, st.pfs]}
+panels:
+  - kind: bom
+    title: Bill of materials
+    columns: [Role, Model, Qty, Why]
+    rows:
+      - [Backend rail leaf, 7060X5, 64, "32x400G down / 32x400G up, low latency"]
+      - [Backend spine, 7060X6, 16, "64x800G high radix, 1:1"]
+      - [Frontend leaf, 7050X4, 8, "25/100G, feature-rich"]
+      - [Frontend spine, 7060X5, 2, "small control fabric"]
+      - [Storage leaf, 7280R3, 8, "deep buffer, incast"]
+      - [Storage spine, 7800R4, 2, "deep buffer VOQ, 800G radix"]
+      - [OOB, 720XP, 16, management]
+  - kind: notes
+    title: Platform choice - buffer and radix
+    columns: [Role, Pick, Rationale]
+    rows:
+      - [Backend leaf and spine, "7060X5 / 7060X6", "Shallow buffer keeps latency low; 1:1 fabric with ECN means little queueing"]
+      - [Storage and incast, 7800R4 / 7280R3, "Deep buffer and VOQ absorb many-to-few checkpoint writes"]
+      - [Why not 7800R4 on backend, 7800R4, "Deep buffers hide congestion from DCQCN and add latency and cost"]
+  - kind: notes
+    title: RoCEv2 and load balancing
+    items:
+      - "DCQCN: ECN marking on backend queues first; PFC only as lossless safety net on the RoCE priority"
+      - "PFC watchdog and storm protection on all leaves"
+      - "Elephant flows: dynamic load balancing (flowlet or per-packet spraying) plus rail-aware ECMP hashing"
+      - "Rails stay inside one leaf group, so most collectives take one hop; cross-rail traffic goes through spines"
+      - "Failure domains: one rail leaf loses one rail of 32 servers; one spine of 16 loses 6% of capacity; fabrics are fully isolated"
+  - kind: risks
+    title: Top 3 risks
+    items:
+      - {text: "PFC storm or deadlock stalls a whole training job", ref: be.rl}
+      - {text: "Hash polarization and elephant-flow collisions cut collective throughput", ref: be.bs}
+      - {text: "Checkpoint incast overloads the storage spine and PFS nodes", ref: st.ss}
+  - kind: day2
+    title: CloudVision and telemetry
+    items:
+      - "gNMI streaming: queue depth, ECN marks, PFC pause counters and drops per port"
+      - "Flapping link detection: link-state and CRC/FEC error trends raise CloudVision events"
+      - "Congestion hot spots found by latency analyzer and INT; AVD with Git CI for change control"

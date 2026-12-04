@@ -1,0 +1,76 @@
+%% PLAN: Three split planes side by side under an external zone: Open Connect PoP (data plane), AWS control plane region, optional studio fabric.
+%% PoP: R-series everywhere bursts or full tables matter (7800R3 peering, 7280R3 IXP/PNI + OCA leaf, 7800R4 spine); 7050X4 only for lower-tier PoP leaves.
+%% AWS plane reaches the PoP only through 7280R3A DX/WAN edge over Direct Connect, no shared path with video egress; control leaf is X-series.
+%% Studio is X-series (7060X5 spine, 7050X4 leaf, 7130 for live paths), EVPN-VXLAN, optional 7280R3A WAN to the PoP.
+%% Flows: AWS steering request to OCA stream, and video egress from OCA to the ISP. CloudVision/AVD/telemetry in the bottom band.
+title "Netflix-style split-plane network on Arista" sub="eBGP L3LS underlay, EVPN-VXLAN, RPKI + GSHUT peering, LACP OCA LAGs, CloudVision + AVD + gNMI"
+tiers ext:"External" edge:"Peering / DX edge" spine:"Core / spine" leaf:"Leaf" svc:"Endpoints / services"
+site net "IXPs, transit, ISPs, AWS" at=0,0 span=3 kind=zone tone=slate
+  ext: svc ixp "IXPs" internet | svc tr "Transit providers" internet | svc dcx "AWS Direct Connect" cloud | svc isp "ISP peers and subscribers" user
+end
+site pop "Open Connect PoP (data plane)" at=0,1 tone=blue
+  edge:  pair pe "Peering edge" 7800R3 badge=FlexRoute,AlgoMatch,VOQ | dev ixpe "IXP / PNI edge" 7280R3 x4
+  spine: pair core "Core / spine" 7800R4
+  leaf:  pair ocl "OCA leaf" 7280R3 x8 | pair ocl2 "OCA leaf (small PoP)" 7050X4 x4 badge=EVPN
+  svc:   [oca "Open Connect appliances" tone=teal: svc cache "OCA cache servers" server x400, svc fill "Fill / mgmt VRF" service]
+  mesh edge -- spine "eBGP 400G ECMP"
+  mesh spine -- leaf "eBGP L3LS 400G"
+  ocl == cache "LACP 2x100G"
+  ocl2 == fill "LACP 4x25G"
+end
+site aws "AWS control plane (separate plane)" at=1,1 kind=plane tone=amber
+  edge: pair dx "DX / WAN edge" 7280R3A badge=MACsec,VRF
+  leaf: pair cpl "Control-plane leaf" 7050X4
+  svc:  [cp "Control services" tone=purple: svc steer "Steering" service, svc cat "Catalog" database, svc api "Playback APIs" service]
+  dx -- cpl "eBGP 100G"
+  cpl == cp "2x100G"
+end
+site stu "Studio media (optional, east-west)" at=2,1 tone=pink
+  edge:  dev swan "Studio WAN" 7280R3A
+  spine: pair ssp "Studio spine" 7060X5
+  leaf:  pair sl "Studio leaf" 7050X4 | dev llm "Low-latency media" 7130 x2
+  svc:   svc med "Edit, render, storage" storage x20
+  swan -- ssp "100G"
+  mesh spine -- leaf "eBGP 400G"
+  sl == med "EVPN-VXLAN"
+end
+site ops "Management and telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + Git CI" service | svc tel "gNMI / LANZ collector" database | dev oob "OOB mgmt" 720XP x2
+end
+net.ixp -p- pop.ixpe "IXP 100G LAG"
+net.tr -p- pop.pe "Transit eBGP"
+net.isp -p- pop.pe "ISP/PNI eBGP"
+net.dcx -- aws.dx "DX 10/100G"
+aws.dx -w- pop.pe "DX control path"
+stu.swan -w- pop.pe "Optional WAN 100G"
+ops.cvp .. pop "gNMI"
+ops.cvp .. aws "gNMI"
+ops.cvp .. stu "gNMI"
+flow ctl "AWS request to OCA" tone=purple: aws.steer > aws.cpl > aws.dx > pop.pe > pop.core > pop.ocl > pop.cache
+flow vid "Video egress to ISP" tone=green: pop.cache > pop.ocl > pop.core > pop.pe > net.isp
+panel bom "Bill of materials" table: Tier | Model | Qty | Why
+  row: Peering edge | 7800R3 | 2 | FlexRoute full tables, VOQ, AlgoMatch
+  row: IXP / PNI edge | 7280R3 | 4 | compact full-table peering
+  row: Core / spine | 7800R4 | 2 | 800G, deep buffer fan-in
+  row: OCA leaf | 7280R3 | 8 | burst and speed mismatch
+  row: OCA leaf small PoP | 7050X4 | 4 | cost, bounded bursts
+  row: DX / WAN edge | 7280R3A | 2 | 400G WAN, MACsec
+  row: Control-plane leaf | 7050X4 | 2 | shallow buffer east-west
+  row: Studio spine / leaf | 7060X5 / 7050X4 | 2 / 2 | low latency
+  row: Live media | 7130 | 2 | ultra low latency
+  row: OOB | 720XP | 2 | management
+panel risks "Top 3 risks"
+  - "Egress microbursts and speed mismatch drop video; mitigated by VOQ deep buffers plus LANZ/gNMI alerts" @pop.ocl
+  - "Full-table growth and route leaks or hijacks; mitigated by FlexRoute, RPKI, prefix limits, GSHUT" @pop.pe
+  - "Control-plane coupling and failed upgrades widen blast radius; separate DX path and VRFs, hitless upgrades with rollback" @aws.dx
+panel day2 "Day-2 operations"
+  - "CloudVision inventory, change control, compliance, rollback"
+  - "AVD with Git source of truth, ANTA CI checks, staged waves"
+  - "gNMI/OpenConfig streaming plus LANZ for microbursts and degraded paths"
+  - "BFD and latency probes detect path degradation"
+panel notes "Design notes"
+  - "eBGP L3LS underlay, unique ASN per leaf pair, ECMP, no MLAG on the data plane"
+  - "EVPN-VXLAN for studio and control tenants; Segment Routing optional for PoP-to-PoP TE"
+  - "RPKI RTR validators, GSHUT community, BFD on all peers"
+  - "R-series for peering, spine, OCA leaf; X-series where bursts are bounded"
+  - "Hitless EOS upgrades per tier in waves, N+1 on edge and spine"

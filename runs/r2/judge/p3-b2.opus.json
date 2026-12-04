@@ -1,0 +1,9 @@
+{
+"P32A": {"layout":6,"completeness":7,"correctness":7,"style":7,"overall":6,"problem":"Parallel FS nodes sit inside the GPU pod box and the backend fabric is squeezed into a narrow column, which blurs network separation."},
+"P32B": {"layout":4,"completeness":7,"correctness":6,"style":6,"overall":5,"problem":"Tall, sparse layout with a huge empty scheduler box and the checkpoint path looping around the whole canvas through the frontend spine."},
+"P32C": {"layout":7,"completeness":7,"correctness":8,"style":7,"overall":7,"problem":"Backend fabric is drawn as one tiny leaf/spine pair, so rail optimisation is only stated in text, not shown."},
+"P32D": {"layout":7,"completeness":8,"correctness":8,"style":7,"overall":7,"problem":"Small text and many edge labels in the storage fabric make it dense; frontend has a single leaf node, so redundancy is not visible."},
+"P32E": {"layout":7,"completeness":7,"correctness":7,"style":7,"overall":6,"problem":"Collective flow stops at the rail leaf without returning to a GPU, and the bundled server uplinks overlap near the compute node."},
+"P32F": {"layout":5,"completeness":8,"correctness":7,"style":6,"overall":6,"problem":"Backend leaves are drawn above the spine (inverted hierarchy) and the storage path wraps around the frame in long, confusing loops."},
+"P32G": {"layout":6,"completeness":6,"correctness":7,"style":7,"overall":6,"problem":"The GPU collective path stops at the backend spine and never comes back down to a destination GPU, so the key flow is incomplete."}
+}

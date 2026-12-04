@@ -1,0 +1,7 @@
+{"P22A":{"layout":6,"completeness":8,"correctness":7,"style":6,"overall":6,"problem":"Dense full-mesh bus and long orthogonal flow paths with tiny text; edge PoPs only carry cache leaves and the viewer flow card is thin."},
+"P22B":{"layout":4,"completeness":7,"correctness":6,"style":5,"overall":5,"problem":"Flow lines from the internet cross and loop around PoP boxes, and the DC2 flows are unmarked, which makes the playback path hard to trace."},
+"P22C":{"layout":7,"completeness":6,"correctness":6,"style":6,"overall":6,"problem":"PoPs are reduced to a single router plus cache nodes, and metadata and origin services sit on separate leaves with a thin separation of latency-sensitive traffic."},
+"P22D":{"layout":5,"completeness":8,"correctness":7,"style":6,"overall":6,"problem":"Spine-to-leaf mesh is cluttered, and the upload and viewer flows cross at the top with transit lines that run through other groups."},
+"P22E":{"layout":5,"completeness":7,"correctness":6,"style":6,"overall":5,"problem":"Origin pull lines run across the whole diagram, and the flow lines to the viewers and creators cross the PoP boxes."},
+"P22F":{"layout":8,"completeness":6,"correctness":6,"style":7,"overall":7,"problem":"Cleanest layout, but the viewer playback flow ends at the DC storage leaf instead of the edge cache, and the edge PoPs are minimal."},
+"P22G":{"layout":7,"completeness":6,"correctness":6,"style":6,"overall":6,"problem":"Near-duplicate of P22C with a slightly different PoP layout; same thin PoPs, and the transit line cuts through the PoP box."}}

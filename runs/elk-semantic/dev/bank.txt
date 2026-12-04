@@ -1,0 +1,119 @@
+PLAN:
+- Story: retail bank, two active/active DCs joined by DCI, internet + MPLS WAN on top, branches below the WAN.
+- Tiers: 0 external, 1 edge/DCI, 2 spine, 3 leaf, 4 services, 5 mgmt.
+- Each DC: 2 edge routers, 4 spines, 8 leaves (mesh 32 -> bundle), services under leaves.
+- Flows: customer login (internet -> app -> core banking), DC replication.
+- Panels: BoM, risks, day-2 notes.
+
+DIAGRAM:
+title "Regional bank: dual-DC L3LS with EVPN, internet + MPLS WAN"
+
+zone ext "External" tone=slate {
+  node inet "Internet / ISPs" role=internet tier=0
+  node mpls "MPLS WAN" role=wan-cloud icon=cloud tier=0
+}
+
+site dc1 "DC1 Frankfurt" tone=blue {
+  zone dc1edge "Edge & DCI" {
+    node dc1-er1 "DC1-EDGE-1" model=7280R3 role=internet-edge tier=1
+    node dc1-er2 "DC1-EDGE-2" model=7280R3 role=internet-edge tier=1
+    node dc1-fw "DC1-FW pair" role=firewall tier=1 tone=red
+  }
+  zone dc1fab "Fabric" {
+    node dc1-sp1 "DC1-SPINE-1" model=7060X5 role=spine tier=2
+    node dc1-sp2 "DC1-SPINE-2" model=7060X5 role=spine tier=2
+    node dc1-sp3 "DC1-SPINE-3" model=7060X5 role=spine tier=2
+    node dc1-sp4 "DC1-SPINE-4" model=7060X5 role=spine tier=2
+    node dc1-lf1 "DC1-LEAF-1" model=7050X4 role=leaf tier=3
+    node dc1-lf2 "DC1-LEAF-2" model=7050X4 role=leaf tier=3
+    node dc1-lf3 "DC1-LEAF-3" model=7050X4 role=leaf tier=3
+    node dc1-lf4 "DC1-LEAF-4" model=7050X4 role=leaf tier=3
+    node dc1-lf5 "DC1-STOR-LEAF" model=7280R3 role=storage-leaf tier=3
+    node dc1-lf6 "DC1-BORDER-LEAF" model=7280R3 role=leaf tier=3
+  }
+  zone dc1svc "Services" tone=green {
+    node dc1-app "App servers x40" role=server tier=4
+    node dc1-core "Core banking" role=database tier=4 emphasis
+    node dc1-stor "Storage array" role=storage tier=4
+  }
+}
+
+site dc2 "DC2 Munich" tone=blue {
+  zone dc2edge "Edge & DCI" {
+    node dc2-er1 "DC2-EDGE-1" model=7280R3 role=internet-edge tier=1
+    node dc2-er2 "DC2-EDGE-2" model=7280R3 role=internet-edge tier=1
+  }
+  zone dc2fab "Fabric" {
+    node dc2-sp1 "DC2-SPINE-1" model=7060X5 role=spine tier=2
+    node dc2-sp2 "DC2-SPINE-2" model=7060X5 role=spine tier=2
+    node dc2-lf1 "DC2-LEAF-1" model=7050X4 role=leaf tier=3
+    node dc2-lf2 "DC2-LEAF-2" model=7050X4 role=leaf tier=3
+    node dc2-lf3 "DC2-STOR-LEAF" model=7280R3 role=storage-leaf tier=3
+  }
+  zone dc2svc "Services" tone=green {
+    node dc2-app "App servers x24" role=server tier=4
+    node dc2-core "Core banking (standby)" role=database tier=4
+    node dc2-stor "Storage array" role=storage tier=4
+  }
+}
+
+zone br "Branches (x120)" tone=amber {
+  node br-rtr "Branch router x120" model=7280R3A role=wan tier=1
+  node br-sw "Branch access" model=720XP role=campus-access tier=2
+}
+
+zone mgmt "Management" tone=purple {
+  node cvp "CloudVision" role=controller tier=5
+  node oob "OOB switches" model=720XP role=oob-mgmt tier=5
+}
+
+inet -> dc1-er1 peering 100G "eBGP"
+inet -> dc1-er2 peering 100G
+inet -> dc2-er1 peering 100G "eBGP"
+inet -> dc2-er2 peering 100G
+mpls -> dc1-er2 wan 10G
+mpls -> dc2-er2 wan 10G
+mpls -> br-rtr wan 1G "L3VPN"
+br-rtr -> br-sw physical 10G
+dc1-er1 -> dc1-fw lag 2x100G
+dc1-er2 -> dc1-fw lag 2x100G
+dc1-fw -> dc1-sp1 physical 100G
+dc1-fw -> dc1-sp2 physical 100G
+dc1-er1 -- dc2-er1 wan 400G "DCI EVPN"
+mesh dc1-sp* -> dc1-lf* physical 400G "eBGP L3LS"
+mesh dc2-sp* -> dc2-lf* physical 400G "eBGP L3LS"
+dc2-er1 -> dc2-sp1 physical 100G
+dc2-er2 -> dc2-sp2 physical 100G
+dc1-lf1 -> dc1-app lag 2x25G
+dc1-lf2 -> dc1-core lag 2x25G
+dc1-lf5 -> dc1-stor lag 4x100G
+dc2-lf1 -> dc2-app lag 2x25G
+dc2-lf2 -> dc2-core lag 2x25G
+dc2-lf3 -> dc2-stor lag 4x100G
+dc1-stor -- dc2-stor replication "sync repl"
+cvp -> oob mgmt
+oob -> dc1-sp1 mgmt "OOB"
+oob -> dc2-sp1 mgmt
+
+flow login "Customer login" : inet -> dc1-er1 "eBGP ingress" -> dc1-fw "inspect" -> dc1-sp1 -> dc1-lf1 -> dc1-app "TLS app" -> dc1-core "ledger lookup"
+flow repl "DC replication" tone=teal : dc1-stor -> dc2-stor "sync writes"
+
+bom {
+  Model | Qty | Role | Notes
+  7280R3 | 6 | Edge, DCI, storage leaf | deep buffer, FlexRoute
+  7060X5 | 6 | Spine | 64x400G
+  7050X4 | 6 | Leaf | 25G server access
+  7280R3A | 120 | Branch | MACsec
+  720XP | 4 | OOB | 1G mgmt
+}
+
+risks {
+  - DCI single path: second DCI pair needed for zone failure
+  - Sync replication latency > 2 ms limits distance
+  - Firewall pair is a choke point for north-south traffic
+}
+
+notes "Day-2 operations" {
+  - CloudVision + AVD GitOps for config
+  - gNMI streaming telemetry, LANZ for congestion
+}

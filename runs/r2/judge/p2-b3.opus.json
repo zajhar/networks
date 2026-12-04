@@ -1,0 +1,9 @@
+{
+"P23A": {"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"Upload flow ends at storage replication rather than metadata/publish, and the playback flow is drawn only as a cache-miss path back to origin instead of viewer-to-edge."},
+"P23B": {"layout":4,"completeness":7,"correctness":7,"style":4,"overall":5,"problem":"Diagram is shrunk into a band with huge empty margins, so labels and side panels are too small to read."},
+"P23C": {"layout":3,"completeness":6,"correctness":5,"style":4,"overall":4,"problem":"Long dashed backup and cache-fill lines cut across both regions, and X-Series 7060X5 at anycast PoP edges is a questionable choice for peering."},
+"P23D": {"layout":6,"completeness":7,"correctness":7,"style":6,"overall":6,"problem":"Dense spine-to-leaf fan of thin lines clutters the DCs, and the playback flow is a trivial three-step path that never shows cache fill."},
+"P23E": {"layout":6,"completeness":6,"correctness":5,"style":6,"overall":5,"problem":"Single border, PoP router and spine boxes read as single points of failure, and redundancy is hidden in xN counts."},
+"P23F": {"layout":4,"completeness":6,"correctness":6,"style":5,"overall":5,"problem":"Long orthogonal flow lines snake across regions (upload enters via PoP2 diagonal into DC2), which makes both flows hard to follow."},
+"P23G": {"layout":6,"completeness":7,"correctness":7,"style":6,"overall":6,"problem":"Upload flow stops at object store with no publish/metadata step, and the small text plus wasted whitespace hurt readability."}
+}

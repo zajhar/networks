@@ -1,0 +1,8 @@
+{"P31A":{"layout":4,"completeness":7,"correctness":5,"style":6,"overall":5,"problem":"Long dotted telemetry lines and tangled links cross the whole canvas; 1/32 leaf and 7060X6 leaf at 800G logic is muddled."},
+"P31B":{"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"Three separate fabrics are clear and well explained, but the diagram is still highly abstracted and the 2 GPU-to-fabric flows overlap box borders."},
+"P31C":{"layout":6,"completeness":7,"correctness":6,"style":7,"overall":6,"problem":"Storage leaf on 7060X5 with only 2 storage spines is thin, and a long vertical line cuts through the frontend group."},
+"P31D":{"layout":4,"completeness":6,"correctness":6,"style":6,"overall":4,"problem":"Flow lines route through other groups and overlap, and the checkpoint flow is incomplete (storage leaf to FS nodes missing in the flow)."},
+"P31E":{"layout":6,"completeness":7,"correctness":6,"style":7,"overall":6,"problem":"GPU server drawn with a switch icon and the checkpoint path loops awkwardly around the right edge into the FS box."},
+"P31F":{"layout":5,"completeness":6,"correctness":5,"style":7,"overall":5,"problem":"Frontend and storage are merged into one fabric, so there is no distinct high-throughput storage network as requested."},
+"P31G":{"layout":4,"completeness":6,"correctness":5,"style":5,"overall":4,"problem":"Tiny layout with large empty space, GPU servers split into halves that imply cross-server rail paths, and crossing lines with truncated labels."},
+"P31H":{"layout":3,"completeness":5,"correctness":3,"style":5,"overall":3,"problem":"Rail 1 vs rails 2-8 leaves and GPU servers 'rails 1-8' x128 twice are technically wrong, with long crossing flow lines."}}

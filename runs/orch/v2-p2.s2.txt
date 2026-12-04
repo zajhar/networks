@@ -1,0 +1,158 @@
+sites:
+  - id: internet
+    label: Internet (Uploaders and Viewers)
+    kind: internet
+    tiers:
+      - name: Clients
+        devices:
+          - {id: uploaders, label: "Uploaders (10M uploads/day)"}
+          - {id: viewers, label: "Viewers (5M concurrent, ~25 Tbps peak)"}
+  - id: pop1
+    label: Edge PoP-1
+    kind: site
+    tiers:
+      - name: Peering and cache attachment
+        devices:
+          - {id: pop1-edge, label: "PoP-1 edge/leaf", model: 7280R3, count: 2, pair: true}
+      - name: Cache servers
+        devices:
+          - {id: pop1-cache, label: "Cache server group (~95% hit)"}
+  - id: dca
+    label: Regional DC-A
+    kind: site
+    tiers:
+      - name: T1 Internet edge (upload ingress, origin egress)
+        devices:
+          - {id: dca-edge, label: "DC-A edge", model: 7280R3, count: 2, pair: true}
+      - name: T2 Spine
+        devices:
+          - {id: dca-spine, label: "DC-A spine", model: 7800R3, count: 2, pair: true}
+      - name: T3 Leaves
+        devices:
+          - {id: dca-app, label: "App/metadata leaf (latency-sensitive)", model: 7050X4, count: 2, pair: true}
+          - {id: dca-gpu, label: "Transcode/GPU + queue leaf", model: 7060X5, count: 2, pair: true}
+          - {id: dca-stor, label: "Object storage leaf", model: 7280R3, count: 2, pair: true}
+      - name: Service groups (representative)
+        devices:
+          - {id: dca-svc-app, label: "Upload API and metadata services"}
+          - {id: dca-svc-proc, label: "Processing queues and transcode/GPU workers"}
+          - {id: dca-svc-stor, label: "Object storage (raw and renditions)"}
+          - {id: dca-svc-origin, label: "Origin delivery"}
+      - name: DCI
+        devices:
+          - {id: dca-dci, label: "DC-A DCI", model: 7280R3A, count: 2, pair: true}
+  - id: dcb
+    label: Regional DC-B
+    kind: site
+    tiers:
+      - name: T1 Internet edge (upload ingress, origin egress)
+        devices:
+          - {id: dcb-edge, label: "DC-B edge", model: 7280R3, count: 2, pair: true}
+      - name: T2 Spine
+        devices:
+          - {id: dcb-spine, label: "DC-B spine", model: 7800R3, count: 2, pair: true}
+      - name: T3 Leaves
+        devices:
+          - {id: dcb-app, label: "App/metadata leaf (latency-sensitive)", model: 7050X4, count: 2, pair: true}
+          - {id: dcb-gpu, label: "Transcode/GPU + queue leaf", model: 7060X5, count: 2, pair: true}
+          - {id: dcb-stor, label: "Object storage leaf", model: 7280R3, count: 2, pair: true}
+      - name: Service groups (representative)
+        devices:
+          - {id: dcb-svc-app, label: "Upload API and metadata services"}
+          - {id: dcb-svc-proc, label: "Processing queues and transcode/GPU workers"}
+          - {id: dcb-svc-stor, label: "Object storage (raw and renditions)"}
+          - {id: dcb-svc-origin, label: "Origin delivery"}
+      - name: DCI
+        devices:
+          - {id: dcb-dci, label: "DC-B DCI", model: 7280R3A, count: 2, pair: true}
+  - id: pop2
+    label: Edge PoP-2
+    kind: site
+    tiers:
+      - name: Peering and cache attachment
+        devices:
+          - {id: pop2-edge, label: "PoP-2 edge/leaf", model: 7280R3, count: 2, pair: true}
+      - name: Cache servers
+        devices:
+          - {id: pop2-cache, label: "Cache server group (~95% hit)"}
+  - id: mgmt
+    label: Management plane (out of band)
+    kind: plane
+    tiers:
+      - name: OOB and controller
+        devices:
+          - {id: oob, label: "OOB switches", model: 720XP, count: 2, pair: true}
+          - {id: cv, label: "CloudVision (provisioning, change control, telemetry, compliance)"}
+links:
+  - {a: uploaders, b: dca-edge, kind: peering, speed: 400G, label: "eBGP transit/peering, LAG (upload ingress)"}
+  - {a: uploaders, b: dcb-edge, kind: peering, speed: 400G, label: "eBGP transit/peering, LAG (upload ingress)"}
+  - {a: viewers, b: pop1-edge, kind: peering, speed: 400G, label: "Streaming egress, eBGP peering/transit, anycast VIPs"}
+  - {a: viewers, b: pop2-edge, kind: peering, speed: 400G, label: "Streaming egress, eBGP peering/transit, anycast VIPs"}
+  - {a: pop1-edge, b: pop1-cache, kind: physical, speed: 400G, label: "Cache attachment"}
+  - {a: pop2-edge, b: pop2-cache, kind: physical, speed: 400G, label: "Cache attachment"}
+  - {a: pop1-edge, b: dca-edge, kind: wan, speed: 400G, label: "Cache fill / origin delivery (WAN/overlay)"}
+  - {a: pop2-edge, b: dcb-edge, kind: wan, speed: 400G, label: "Cache fill / origin delivery (WAN/overlay)"}
+  - {a: dca-edge, b: dca-spine, kind: physical, speed: 400G, label: "eBGP ECMP", mesh: true}
+  - {a: dca-spine, b: dca-app, kind: physical, speed: 400G, label: "Latency-sensitive app class (strict priority)", mesh: true}
+  - {a: dca-spine, b: dca-gpu, kind: physical, speed: 400G, label: "Bulk video class (best effort)", mesh: true}
+  - {a: dca-spine, b: dca-stor, kind: physical, speed: 400G, label: "Deep-buffer path, storage VRF/QoS", mesh: true}
+  - {a: dca-spine, b: dca-dci, kind: physical, speed: 400G, label: "Replication (scavenger)", mesh: true}
+  - {a: dca-app, b: dca-svc-app, kind: physical, label: "Metadata/API"}
+  - {a: dca-gpu, b: dca-svc-proc, kind: physical, label: "400G worker east-west"}
+  - {a: dca-stor, b: dca-svc-stor, kind: physical, label: "Storage write/rebuild"}
+  - {a: dca-stor, b: dca-svc-origin, kind: physical, label: "Origin reads"}
+  - {a: dcb-edge, b: dcb-spine, kind: physical, speed: 400G, label: "eBGP ECMP", mesh: true}
+  - {a: dcb-spine, b: dcb-app, kind: physical, speed: 400G, label: "Latency-sensitive app class (strict priority)", mesh: true}
+  - {a: dcb-spine, b: dcb-gpu, kind: physical, speed: 400G, label: "Bulk video class (best effort)", mesh: true}
+  - {a: dcb-spine, b: dcb-stor, kind: physical, speed: 400G, label: "Deep-buffer path, storage VRF/QoS", mesh: true}
+  - {a: dcb-spine, b: dcb-dci, kind: physical, speed: 400G, label: "Replication (scavenger)", mesh: true}
+  - {a: dcb-app, b: dcb-svc-app, kind: physical, label: "Metadata/API"}
+  - {a: dcb-gpu, b: dcb-svc-proc, kind: physical, label: "400G worker east-west"}
+  - {a: dcb-stor, b: dcb-svc-stor, kind: physical, label: "Storage write/rebuild"}
+  - {a: dcb-stor, b: dcb-svc-origin, kind: physical, label: "Origin reads"}
+  - {a: dca-dci, b: dcb-dci, kind: lag, speed: 8x400G, label: "DCI LAG, MACsec, storage replication (~0.4 Tbps)"}
+  - {a: oob, b: cv, kind: mgmt, speed: 1G/25G, label: "Streaming telemetry (gNMI) over mgmt VRF"}
+  - {a: oob, b: dca-edge, kind: mgmt, speed: 1G/25G, label: "OOB to all DC-A devices"}
+  - {a: oob, b: dcb-edge, kind: mgmt, speed: 1G/25G, label: "OOB to all DC-B devices"}
+  - {a: oob, b: pop1-edge, kind: mgmt, speed: 1G/25G, label: "OOB to PoP-1"}
+  - {a: oob, b: pop2-edge, kind: mgmt, speed: 1G/25G, label: "OOB to PoP-2"}
+flows:
+  - name: "Upload-to-publish"
+    hops: [uploaders, dca-edge, dca-spine, dca-app, dca-svc-app, dca-stor, dca-svc-stor, dca-gpu, dca-svc-proc, dca-stor, dca-app, dca-dci, dcb-dci, dcb-stor, dcb-svc-origin]
+  - name: "Viewer playback (cache hit, ~95%)"
+    hops: [viewers, pop1-edge, pop1-cache, pop1-edge, viewers]
+  - name: "Viewer playback (cache miss, origin fill)"
+    hops: [viewers, pop1-edge, dca-edge, dca-spine, dca-stor, dca-svc-origin, dca-stor, dca-spine, dca-edge, pop1-edge, pop1-cache, viewers]
+  - name: "Manifest/metadata lookup (priority class)"
+    hops: [viewers, pop1-edge, dca-edge, dca-spine, dca-app, dca-svc-app]
+panels:
+  bom:
+    - [DC edge (upload ingress, origin egress), 7280R3, 4, "R-series: FlexRoute full tables, deep buffer absorbs bursty ingress/egress"]
+    - [DC spine, 7800R3, 4, "R-series: VOQ lossless-like fabric, deep buffer protects storage incast"]
+    - [App/metadata leaf, 7050X4, 4, "X-series: shallow buffer, low latency, feature-rich leaf"]
+    - [Transcode/GPU + queue leaf, 7060X5, 4, "X-series: 400G high radix for GPU/worker east-west, cost per port"]
+    - [Object storage leaf, 7280R3, 4, "R-series: deep buffer for many-to-one write/rebuild incast"]
+    - [DCI, 7280R3A, 4, "R-series: DCI/WAN role, MACsec option"]
+    - [PoP edge/leaf, 7280R3, 4, "Peering plus 400G cache attachment, deep buffer for ISP/egress bursts"]
+    - [OOB management, 720XP, 2, "OOB management role"]
+    - [Optics, 400G DR4/FR4, "as required", "400G leaf-spine, peering, WAN and DCI links"]
+    - [Management software, CloudVision licences, "as required", "Provisioning, change control, config compliance, telemetry"]
+  risks:
+    - "Storage incast / microburst loss. Mitigation: deep-buffer R-series on storage leaves and spine, VOQ, ECN/PFC avoided, per-class queues."
+    - "Replication starving app traffic over DCI. Mitigation: scavenger class, rate shaping, MACsec headroom."
+    - "Regional failure / cache stampede on origin. Mitigation: origin shielding, anycast failover, capacity N+1 per DC."
+  day2:
+    - "CloudVision: provisioning, change control, config compliance."
+    - "Automation: eAPI, Terraform, Ansible."
+    - "Streaming telemetry (gNMI) over mgmt VRF."
+    - "LANZ for queue/microburst visibility; latency analyzer; flow telemetry (sFlow/IPFIX) for congestion visibility."
+  notes:
+    - "Sizing: 5M viewers x 5 Mbps = ~25 Tbps peak egress; ~95% served at edge/ISP caches, so origin fill ~1.25 Tbps (~0.6 Tbps per DC)."
+    - "Uploads: 10M x 150 MB = ~1.5 PB/day, ~140 Gbps average, ~0.4 Tbps peak (3x). Cross-region replication ~0.4 Tbps."
+    - "R-series (7280R3, 7800R3, 7280R3A) for DC edge, spine, storage, DCI and PoP: deep buffers, full tables. X-series (7050X4, 7060X5) for app and GPU leaves: low latency, port density, cost per port."
+    - "Traffic classes: latency-sensitive app (metadata/API, strict priority), bulk video (queues/transcode, best effort), replication (scavenger), streaming egress (dedicated edge uplinks)."
+    - "Routing: eBGP underlay leaf-spine; EVPN-VXLAN overlay with VRFs per plane (app, bulk, storage, mgmt); BGP communities and anycast VIPs at PoPs; BFD for fast failure detection."
+    - "Failure containment: prefix limits and route filtering per DC. Regional recovery: DC-A/DC-B active-active with BGP local-pref."
+    - "Management plane is out of band from the data plane."
+    - "Total 30 devices (28 entries; pairs expressed with count)."
+coverage: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11]

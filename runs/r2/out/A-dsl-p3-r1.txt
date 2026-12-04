@@ -1,0 +1,64 @@
+%% PLAN: 256 GPU servers on top (row 0); three isolated fabrics below side by side: backend (col 0), frontend (col 1), storage (col 2); OOB/CloudVision band at the bottom.
+%% Backend: 8 rails x 8 leaves = 64 rail leaves 7060X5 (32x400G down, 32x400G up = non-blocking 1:1); 16 spines 7060X6 (64x800G = 128x400G) so one tier-2 spine layer suffices. X-series: shallow buffer, lowest latency, high radix; PFC/ECN with DCQCN tuned to keep queues short, no deep buffer needed for balanced all-reduce.
+%% Storage: checkpoint writes are bursty many-to-one incast, so 7800R4 deep-buffer VOQ spines absorb bursts; 7060X5 storage leaves; frontend uses 7060X5 spines and 7050X4 leaves for scheduler/login traffic.
+%% Load balancing: dynamic/flowlet ECMP with RoCE-aware hashing (or packet spraying) for elephant flows; each rail isolated so a leaf failure costs 1/64 of bandwidth and one rail, not the job fabric.
+%% Flows: (1) GPU collective path over the backend rail; (2) checkpoint path over the storage network, never touching the backend.
+title "2,048-GPU AI training cluster" sub="256 servers x 8 GPUs, 400G/GPU; non-blocking rail-optimized backend, separate frontend, storage and OOB; RoCEv2 with PFC/ECN/DCQCN"
+tiers srv:"GPU servers" leaf:"Leaf" spine:"Spine" svc:"Services"
+site gpu "GPU compute" at=0,0 span=3 kind=zone tone=slate
+  srv: dev node "GPU server 8x400G + 2x200G" 7060X5 x256 badge=H100/B200
+end
+site be "Backend fabric (scale-out, RoCEv2)" at=0,1 kind=plane tone=purple
+  leaf:  dev rl "Rail leaf (8 rails x 8)" 7060X5 x64 badge=PFC,ECN,DCQCN
+  spine: dev bs "Backend spine" 7060X6 x16 badge=DLB,1:1
+  mesh leaf -- spine "2x400G uplinks"
+end
+site fe "Frontend network" at=1,1 tone=blue
+  leaf:  dev fl "Frontend leaf" 7050X4 x8
+  spine: pair fs "Frontend spine" 7060X5
+  svc:   svc sched "Slurm / K8s scheduler" service | svc gw "Login + Internet gw" internet
+  mesh leaf -- spine "eBGP 2x100G"
+  fl -- sched "25G"
+  fl -- gw "25G"
+end
+site st "Storage network" at=2,1 tone=teal
+  leaf:  dev sl "Storage leaf" 7060X5 x8 badge=ECN,PFC
+  spine: pair ss "Storage spine" 7800R4 badge=VOQ,deep buffer
+  svc:   svc pfs "Parallel FS nodes" storage x32 badge=NVMe
+  mesh leaf -- spine "2x400G"
+  sl == pfs "2x200G"
+end
+site ops "Management, OOB & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc tel "gNMI / INT telemetry" database | svc avd "AVD + GitOps" service | dev oob "OOB mgmt" 720XP x24
+end
+gpu.node == be.rl "8 rails 400G"
+gpu.node -- fe.fl "2x200G"
+gpu.node -- st.sl "2x200G"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+ops.tel .. be "ECN/PFC counters"
+ops.oob .. gpu "BMC 1G"
+flow coll "GPU-to-GPU collective" tone=purple: gpu.node > be.rl > be.bs > be.rl > gpu.node
+flow ckpt "Checkpoint to storage" tone=teal: gpu.node > st.sl > st.ss > st.pfs
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend rail leaf | 7060X5 | 64 | 32x400G down / 32 up, 1:1, low latency
+  row: Backend spine | 7060X6 | 16 | 64x800G = 128x400G radix, one spine tier
+  row: Storage spine | 7800R4 | 2 | deep buffer VOQ absorbs checkpoint incast
+  row: Storage leaf | 7060X5 | 8 | 400G to PFS and servers
+  row: Frontend spine | 7060X5 | 2 | scheduler, login, image pull
+  row: Frontend leaf | 7050X4 | 8 | 25G/100G service attach
+  row: OOB | 720XP | 24 | BMC and switch management
+panel risks "Top 3 risks"
+  - "PFC storms / deadlock or ECN misthreshold stalls the collective" @be.rl
+  - "Elephant-flow hash collisions cut all-reduce throughput" @be.bs
+  - "Checkpoint incast overruns storage leaf buffers" @st.sl
+panel day2 "Day-2 operations"
+  - "CloudVision streams gNMI: ECN marks, PFC pause, queue depth, CRC and flap counters per port"
+  - "Alert on link flap, pause-frame rate and ECN ratio; auto-drain the bad link"
+  - "Rail failure domain: one leaf loss isolates one rail of 8 servers' GPUs, not the job"
+  - "AVD + Git CI; hitless upgrades one rail at a time"
+panel notes "Design notes"
+  - "RoCEv2: PFC lossless class only for RDMA, ECN marking before PFC, DCQCN at NICs"
+  - "Dynamic load balancing / flowlet ECMP spreads elephant flows; optional packet spraying"
+  - "Backend, frontend, storage and OOB are physically separate failure domains"

@@ -1,0 +1,64 @@
+%% Sizing: 256 servers x 8 GPUs = 2048 x 400G. Rail-optimized backend: 8 rails, 256 ports/rail -> 4 leaves/rail (64x400G down, 32x800G up) = 32 leaves, 1:1 non-blocking.
+%% Backend leaf+spine = 7060X6 (64x800G radix keeps it 2-tier; shallow buffer OK because fabric is non-blocking and PFC/ECN/DCQCN with per-packet/flowlet spraying keeps queues short). 16 spines x 64x800G.
+%% Frontend (job sched + storage access) = 7060X5 leaf/spine; storage fabric = 7800R4 spine (deep buffer VOQ absorbs checkpoint incast) + 7280R3 storage leaf.
+%% OOB = 720XP with CloudVision; gNMI streaming telemetry + LANZ/INT detect ECN-marked queues, PFC storms, CRC/flapping optics.
+%% Collective path: GPU NIC > rail leaf > spine > rail leaf > GPU NIC. Checkpoint path: GPU server FE NIC > FE leaf > storage spine > storage leaf > PFS node.
+%% Failure domains: one rail = 4 leaves (1/8 of GPUs per rail lost per leaf fail); spine loss = 1/16 bandwidth; storage pair is MLAG-free L3 ECMP.
+title "2,048-GPU AI Training Cluster" sub="256 servers x 8 GPU x 400G; RoCEv2 backend, separate FE, storage and OOB"
+tiers spine:"Spine" leaf:"Leaf" svc:"Servers / Nodes"
+site be "Backend scale-out fabric (RoCEv2, rail-optimized)" at=0,0 kind=plane tone=purple
+  spine: bsp "Backend spine x16" 7060X6 x16 !
+  leaf: brl "Rail leaf x32 (8 rails x 4)" 7060X6 x32 !
+  mesh spine -- leaf "2x800G ECMP/spray"
+end
+site gpu "GPU compute" at=0,1 kind=zone tone=green
+  svc: gsrv "GPU server x256 (8x H100/H200 400G)" gpu x256 !
+end
+site fe "Frontend network" at=1,0 kind=plane tone=blue
+  spine: fsp "FE spine" 7060X5 x2
+  leaf: fle "FE leaf" 7060X5 x8
+  mesh spine -- leaf "2x400G eBGP"
+end
+site st "Storage network" at=1,1 kind=plane tone=teal
+  spine: ssp "Storage spine" 7800R4 x2 !
+  leaf: sle "Storage leaf" 7280R3 x4
+  svc: pfs "Parallel FS nodes" storage x24 tone=teal
+  mesh spine -- leaf "2x400G eBGP"
+  sle -- pfs "400G"
+end
+site mg "Out-of-band management and CloudVision" at=0,2 span=2 kind=band tone=slate
+  leaf: oob "OOB switches" 720XP x16
+  svc: cvp "CloudVision" controller | tel "gNMI / LANZ telemetry" database | sch "Scheduler (Slurm)" service
+  oob .. cvp "mgmt"
+  cvp .. tel "streaming"
+end
+gpu.gsrv == be.brl "8 rails x 400G"
+gpu.gsrv -- fe.fle "2x200G FE NIC"
+fe.fsp -- st.ssp "400G eBGP"
+fe.fle -- st.sle "400G storage"
+fe.fle -- mg.sch "job control"
+be.brl .. mg.tel "gNMI"
+be.bsp .. mg.cvp "CVP"
+fe.fsp .. mg.cvp "CVP"
+st.ssp .. mg.cvp "CVP"
+flow collective "GPU-to-GPU collective (NCCL)" tone=purple: gpu.gsrv > be.brl > be.bsp > be.brl > gpu.gsrv
+flow ckpt "Checkpoint to storage" tone=teal: gpu.gsrv > fe.fle > st.ssp > st.sle > st.pfs
+panel bom "Bill of materials" table: Role | SKU | Qty | Note
+  row: Backend leaf | 7060X6 | 32 | 32x800G down split 64x400G, 32x800G up
+  row: Backend spine | 7060X6 | 16 | 64x800G, 1:1 non-blocking
+  row: Frontend leaf/spine | 7060X5 | 10 | 400G, shallow buffer OK
+  row: Storage spine | 7800R4 | 2 | deep buffer VOQ for incast
+  row: Storage leaf | 7280R3 | 4 | 400G PFS attach
+  row: OOB | 720XP | 16 | 1G mgmt + 25G uplink
+panel risks "Top 3 risks"
+  - "PFC storm / deadlock or ECN mis-tuning degrades all-reduce across rails" @be.brl
+  - "Elephant-flow hash polarization on spines without flowlet or packet spraying" @be.bsp
+  - "Checkpoint incast overruns storage leaf buffers and stalls training jobs" @st.sle
+panel day2 "Day-2 operations"
+  - "CloudVision streams gNMI: queue depth, ECN marks, PFC pause counters per rail"
+  - "LANZ microburst alerts and CRC/FEC thresholds flag flapping optics; auto-drain link"
+  - "Per-rail ZTP, config compliance and rollback via CloudVision change control"
+panel notes "Design notes"
+  - "RoCEv2: PFC on lossless TC3, ECN marking at WRED thresholds, DCQCN at NIC; dynamic load balancing for elephant flows"
+  - "7060X6 chosen for backend radix and latency; 7800R4 only where deep buffers pay off (storage)"
+  - "Failure domain: one leaf = 1/32 of backend ports; one spine = 1/16 of bandwidth"

@@ -1,0 +1,63 @@
+%% Sites: Internet zone on top, two edge PoPs (streaming egress, upload ingress), two mirrored regional DCs, CloudVision band at bottom.
+%% Tiers: ext, pop, edge, spine, leaf, svc. DC edge is R-series for full tables and DCI; PoPs use R-series for peering plus X-series for cache leaves.
+%% R vs X: R (7280R3/7800R3) where deep buffers, VOQ and FlexRoute matter (peering, DCI, storage leaf, spine carrying bulk transfers); X (7060X5/7050X4) for latency-sensitive app, GPU and cache leaves.
+%% Sizing: 5M viewers at ~5 Mbps = ~25 Tbps egress, mostly served from PoPs; 10M uploads/day at ~100 MB = ~1 PB/day ingest (~100 Gbps average, bursty); GPU racks 400G per server.
+%% Flows: upload = uploader > PoP ingress > DC edge > spine > queue > transcode > storage > origin > publish; playback = viewer > PoP cache > DC origin on miss.
+%% Segmentation: EVPN-VXLAN with VRFs for app, bulk, storage and mgmt; eBGP underlay; separate DCI EVPN for regional recovery.
+title "Global video platform: 2 regions, 2 edge PoPs" sub="Assumes 25 Tbps peak egress, 1 PB/day ingest, 80% cache hit at PoPs"
+tiers ext:"Internet" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Users and uploaders" at=0,0 span=2 kind=zone tone=slate
+  ext: svc viewers "Viewers 5M concurrent" user | svc creators "Creators 10M uploads/day" user | svc transit "Transit and IXP" internet
+end
+site pop1 "Edge PoP 1" at=0,1 tone=teal
+  pop: dev pe1 "PoP peering" 7280R3 | pair pc1 "Cache leaf" 7060X5 | svc cdn1 "Edge cache and ingest" cdn tone=teal x200
+  pe1 -- pc1 "2x400G"
+  pc1 -- cdn1 "400G"
+end
+site pop2 "Edge PoP 2" at=1,1 like=pop1
+site dc1 "Region DC 1" at=0,2 tone=blue
+  edge: pair de1 "DC edge and DCI" 7280R3
+  spine: pair sp "Spine" 7800R3
+  leaf: pair appl "App leaf" 7050X4 | pair gpul "GPU leaf" 7060X5 | pair stl "Storage leaf" 7280R3
+  svc: [app "Latency-sensitive app" tone=green: svc up "Upload ingress" service, svc q "Processing queues" queue, svc meta "Metadata services" database] | [gpu "Transcode" tone=purple: svc tc "GPU workers" gpu x400] | [store "Bulk and storage" tone=amber: svc obj "Object storage" storage, svc org "Origin delivery" cdn]
+  mesh edge -- spine "2x400G"
+  mesh spine -- leaf "400G"
+  appl -- app "25G"
+  gpul -- gpu "400G"
+  stl -- store "100G"
+end
+site dc2 "Region DC 2" at=1,2 like=dc1
+site mgmt "CloudVision, automation, telemetry" at=0,3 span=2 kind=band tone=slate
+  svc: svc cv "CloudVision" controller | svc auto "Automation and CI" service | svc tel "Streaming telemetry, congestion" database | dev oob "OOB mgmt" 720XP
+end
+net.transit -p- pop1.pe1 "eBGP transit"
+net.transit -p- pop2.pe1 "eBGP transit"
+net.viewers -- pop1.cdn1 "HTTPS"
+net.creators -- pop2.cdn1 "HTTPS"
+pop1.pe1 -w- dc1.de1 "Backbone"
+pop2.pe1 -w- dc2.de1 "Backbone"
+dc1.de1 -w- dc2.de1 "DCI EVPN"
+dc1.store >> dc2.store "Replication"
+dc1.sp ~~ dc2.sp "EVPN"
+mgmt.cv .. dc1 "gNMI"
+mgmt.cv .. dc2 "gNMI"
+flow upload "Upload to publish" tone=amber: net.creators > pop2.cdn1 > dc2.de1 > dc2.up > dc2.q > dc2.tc > dc2.obj > dc2.org > dc2.meta
+flow play "Viewer playback" tone=teal: net.viewers > pop1.cdn1 > pop1.pe1 > dc1.de1 > dc1.org
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: PoP and DC edge | 7280R3 | 8 | Full tables, deep buffer, DCI
+  row: Spine | 7800R3 | 4 | VOQ for bulk transfers
+  row: App and cache leaf | 7050X4 / 7060X5 | 16 | Low latency, high radix
+  row: GPU leaf | 7060X5 | 8 | 400G per server
+  row: Storage leaf | 7280R3 | 8 | Buffers for replication bursts
+  row: OOB | 720XP | 4 | Management
+panel risks "Top 3 risks"
+  - "Bulk upload and replication bursts congest shared spine uplinks" @dc1.sp
+  - "PoP cache miss storms overload origin and DCI" @dc1.de1
+  - "Region loss shifts load to one DC beyond its headroom" @dc2.sp
+panel day2 "Day-2 operations"
+  - "CloudVision change control with CI-validated config and rollback"
+  - "Streaming telemetry for queue depth, ECN marks and drops per VRF"
+  - "Failure domains: MLAG pairs per leaf, per-DC fault isolation, DNS steering for regional failover"
+panel notes "Design notes"
+  - "R-series for edge, spine, storage; X-series for app, GPU and cache leaves"
+  - "eBGP underlay, EVPN-VXLAN overlay, VRFs: app, bulk, storage, mgmt"

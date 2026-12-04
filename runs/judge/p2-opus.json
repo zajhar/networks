@@ -1,0 +1,30 @@
+{
+  "items": {
+    "A": {"checklist": 21, "missing": ["P2-05", "P2-14", "RD-05"], "readability": 4, "technical": 4, "visual": 3, "completeness": 5,
+      "best": "Both DCs mirrored with all 8 service groups, numbered upload (1-7) and playback (1-6) flows drawn on real links, a BoM with an R/X silicon column, sizing converted to bandwidth, and 3 risks with mitigations.",
+      "worst": "The legend is bloated with duplicated per-link junk entries, the long bent Internet-to-PoP flow lines break the 'direct straight' ask, and traffic classes are not legend-backed."},
+    "B": {"checklist": 21, "missing": ["P2-05", "P2-13", "RD-04"], "readability": 4, "technical": 4, "visual": 4, "completeness": 4,
+      "best": "Clean tiered hierarchy (Internet / PoP / DC edge / spine / leaf / services) with mirrored DCs, sensible R-vs-X by role, BoM 'why' column, sizing notes and both flows numbered.",
+      "worst": "The risks have no mitigations, traffic classes appear only as VRF names in the subtitle (not link styles), and the text is tiny with wasted space at the top."},
+    "C": {"checklist": 17, "missing": ["P2-05", "P2-08", "P2-09", "P2-12", "P2-13", "RD-08"], "readability": 4, "technical": 3, "visual": 3, "completeness": 2,
+      "best": "Simple, uncluttered two-region layout that is easy to read in 30 seconds, with correct R/X placement.",
+      "worst": "The flows cut diagonally across the fabric, bypassing spines (not following links), automation and telemetry are barely present, there is almost no sizing, the risks have no mitigations, failure containment and recovery are missing, and the management band is empty."},
+    "D": {"checklist": 16, "missing": ["P2-14", "RD-01", "RD-03", "RD-04", "RD-08"], "readability": 2, "technical": 5, "visual": 2, "completeness": 5,
+      "best": "The most complete engineering content: per-VRF traffic labels, a dedicated R-vs-X panel, explicit sizing math, routing/segmentation/recovery panel and risks with mitigations.",
+      "worst": "An orthogonal-maze canvas with bundled parallel lines, overlapping labels, tiny text and flows that cannot be traced; not deck-ready."},
+    "E": {"checklist": 14, "missing": ["P2-03", "P2-06", "P2-09", "P2-10", "P2-14", "RD-03", "RD-04", "RD-06", "RD-08"], "readability": 2, "technical": 4, "visual": 2, "completeness": 3,
+      "best": "Thoughtful QoS/class labels on fabric links (app strict prio, bulk best effort, storage VRF) and a solid BoM with rationale.",
+      "worst": "A tiny diagram lost in a huge empty canvas, with enumerated device pairs (>25 devices), merged service groups, a truncated upload flow and a 2-step cache-hit-only playback flow."},
+    "F": {"checklist": 19, "missing": ["P2-09", "P2-10", "P2-14", "RD-04", "RD-08"], "readability": 3, "technical": 5, "visual": 3, "completeness": 4,
+      "best": "Best technical narrative: a traffic-class table (APP/BULK/STOR/EDGE/MGMT VRFs), an R-vs-X table with catalog evidence, sizing assumptions, and link labels per class.",
+      "worst": "Flows are text-only (no numbered badges on the canvas), node labels are truncated ('Processing q...', 'Metadata se...'), and the side panels sprawl across a mostly empty canvas."},
+    "G": {"checklist": 19, "missing": ["P2-12", "P2-14", "RD-03", "RD-07"], "readability": 3, "technical": 4, "visual": 3, "completeness": 4,
+      "best": "True mirrored DCs with flanking PoPs and two fully traced numbered flows (upload 1-8 to metadata; playback through edge cache, origin and storage), plus class-labelled links (latency-sensitive, bulk video, async replication).",
+      "worst": "The BoM undercounts (6/6/2 units, no sizing), the orthogonal long-bend routing has parallel overlaps and a strange 'full mesh (36)' dotted run, and the BoM is stranded bottom-left."},
+    "H": {"checklist": 18, "missing": ["P2-05", "P2-10", "P2-12", "P2-13", "RD-06"], "readability": 4, "technical": 4, "visual": 4, "completeness": 3,
+      "best": "The most polished and deck-ready: crisp tiers, MLAG pairs, clear colour-coded flows, and a clean management band with CV, AVD/GitOps, gNMI/LANZ/sFlow and OOB.",
+      "worst": "The playback flow skips the CDN cache, there are no bandwidth sizing assumptions, the risks have no mitigations, the paired devices push the count past 25, and the PoPs are oddly specialised (upload-only vs playback-only)."}
+  },
+  "ranking": ["A", "B", "H", "G", "F", "D", "C", "E"],
+  "notes": "Top 3: A wins on coverage. It meets almost every checklist item, with numbered flows on real links, a silicon column and sizing, at the cost of a messy legend. B is the cleanest hierarchical reading with sound R/X mapping, but its risks have no mitigations and traffic classes are weak. H is the most customer-deck-ready visually but thinner on content (no sizing math, playback bypasses the cache, bare risks). G and F are close: G has excellent flows but poor BoM and routing; F has the best technical prose but no canvas flows. Bottom 2: C is readable but technically thin, with flows that ignore the topology. E wastes the canvas, enumerates devices, merges service groups and truncates both flows. D is the best content but the worst layout, which is why it ranks 6th. All SKUs seen (7800R3, 7280R3/R3A, 7060X5/X6, 7050X4, 720XP) are plausible catalog models; no X-series at Internet/DCI edges anywhere."
+}

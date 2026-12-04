@@ -1,0 +1,30 @@
+devices: +16 -1
+  + App leaf [7050X4]
+  + Border / DCI [7280R3]
+  + CDN cache nodes
+  + GPU leaf [7060X6] (x3)
+  + GPU workers
+  + Ingress leaf [7050X4]
+  + Metadata API
+  + Metadata DB
+  + Object store
+  + Origin cache
+  + Origin leaf [7280R3]
+  + PoP edge router [7280R3]
+  + Processing queue
+  + Spine [7060X5]
+  + Storage leaf [7280R3]
+  + Upload gateway
+  - GPU leaf [7060X5] (x2)
+groups: +7 -0
+  + Edge PoP 3 (EU)
+  + Metadata (latency)
+  + Object storage
+  + Origin delivery
+  + Region 3 DC (EU)
+  + Transcode
+  + Upload ingress
+links: +22 -0
+  + lag: App leaf — Metadata API
+  + lag: Border / DCI — Spine
+  + lag: GPU leaf — GPU workers

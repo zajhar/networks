@@ -1,0 +1,51 @@
+```
+# Story: AI training cluster. Hero = GPU pod band (widest). Read top-down: WAN -> spine -> leaves -> GPUs.
+# Storage column on the right, isolated by a hole; ops hub bottom-left; panels bottom strip.
+title "AI training cluster — Arista 400G/800G fabric"
+frame 16:9
+map
+  wan    wan    wan    .      .
+  spine  spine  spine  spine  stor
+  leaf   leaf   leaf   leaf   stor
+  gpu    gpu    gpu    gpu    stor
+  ops    bom    bom    risks  flow
+end
+area wan   "Campus / WAN edge"            tone=slate layout=row
+area spine "Spine · 7800R4 deep buffer"   tone=blue variant=tier layout=row justify=between
+area leaf  "Rail leaves · 7060X6"         tone=green variant=tier layout=row
+area gpu   "GPU pods"                     tone=green variant=site layout=row
+area stor  "Storage fabric"               tone=purple variant=zone layout=col
+area ops   "Day-2 ops"                    tone=amber variant=zone layout=hub:cvp
+area bom   panel=bom
+area risks panel=risks
+area flow  panel=flow:f1
+node wr[1..2] in=wan "WAN router {i}" sku=7280R3A
+node sp[1..4] in=spine "Spine-{i}" sku=7800R4
+node lf[1..4] in=leaf "Rail leaf {i}" sku=7060X6
+node pod[1..4] in=gpu "GPU pod {i}" icon=gpu count=32 sub="H200 x8 nodes"
+node sl1 in=stor "Storage leaf A" sku=7280R3
+node sl2 in=stor "Storage leaf B" sku=7280R3
+node nas in=stor "Parallel FS" icon=storage count=12
+node cvp in=ops "CloudVision" icon=controller
+node avd in=ops "AVD GitOps" icon=service
+node gnmi in=ops "gNMI collector" icon=database
+link wr1 -- sp1 kind=wan "100G"
+link wr2 -- sp4 kind=wan "100G"
+mesh spine -- leaf kind=physical "400G"
+link lf1 -- pod1 kind=lag "8x400G"
+link lf2 -- pod2 kind=lag
+link lf3 -- pod3 kind=lag
+link lf4 -- pod4 kind=lag
+link sp4 -- sl1 kind=physical "400G"
+link sp4 -- sl2 kind=physical
+link sl1 -- nas kind=lag
+link sl2 -- nas kind=lag
+link cvp -> spine kind=mgmt "telemetry"
+link avd -- cvp kind=mgmt
+link gnmi -- cvp kind=mgmt
+flow f1 "Checkpoint write" : pod1 > lf1 > sp4 > sl1 > nas
+risk r1 on=sp4 sev=high "Storage traffic pinned to one spine; spread over all spines"
+risk r2 on=lf1,lf2 sev=med "Incast on rail leaves during all-reduce; DCQCN + ECN tuning"
+risk r3 on=wr1 sev=low "WAN egress single-homed per router"
+note "Storage isolated from the rail fabric" on=stor
+```

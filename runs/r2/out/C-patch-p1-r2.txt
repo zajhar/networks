@@ -1,0 +1,74 @@
+%% PLAN: Split-plane design. Open Connect PoP (video egress, peering) is separated from the AWS control-plane edge (Direct Connect), with an optional studio fabric.
+%% Row 0: Internet/IXP/ISP zone above the PoP, AWS plane above the DX edge, so peering and DX links stay short and vertical.
+%% R-series (deep buffer, VOQ, FlexRoute) for peering edge, PoP spine and OCA leaf: egress microbursts, 400G-to-100G speed mismatch, full tables.
+%% X-series (7060X5 spine, 7050X4 leaf) for control-plane and studio: low latency, high radix, EVPN-VXLAN, no full tables needed.
+%% Flows: control-plane request (AWS to OCA steering) and video stream (OCA to ISP). CloudVision/AVD/gNMI ops band at the bottom.
+title "Netflix split-plane: Open Connect PoP + AWS control plane" sub="Arista EOS, eBGP L3LS underlay, EVPN-VXLAN overlay, RPKI + graceful shutdown, LACP to OCAs, studio fabric optional"
+tiers ext:"External" edge:"Peering / DX edge" spine:"Core / Spine" leaf:"Leaf" svc:"Services"
+site net "Internet, IXPs & ISPs" at=0,0 kind=zone tone=slate
+  ext: svc ixp "IXPs" internet | svc tr "Transit" internet | svc isp "Eyeball ISPs" user x1000
+end
+site aws "AWS control plane" at=1,0 kind=plane tone=amber
+  ext: svc api "Control-plane APIs" cloud | svc dx "Direct Connect" cloud
+  api -- dx "Private VIF"
+end
+site pop "Open Connect PoP" at=0,1 tone=blue
+  edge:  pair pe "Peering edge" 7280R3 badge=FlexRoute,RPKI
+  spine: pair sp "PoP core" 7800R3
+  leaf:  pair ocl "OCA leaf" 7280R3
+  svc:   [ocag "Open Connect" tone=green: svc oca "OCA video cache" cdn x400]
+  pe == sp "2x400G"
+  mesh spine -- leaf "eBGP L3LS"
+  ocl == ocag "LACP 2x100G"
+end
+site cp "Control-plane edge" at=1,1 tone=purple
+  edge:  pair dxe "DX edge" 7280R3A badge=MACsec
+  spine: pair sp "Spine" 7060X5
+  leaf:  pair cl "Leaf" 7050X4
+  svc:   [ctl "VRF CONTROL" tone=purple: svc steer "Steering API" service x20, svc fw "Policy firewall" firewall]
+  dxe == sp "2x400G"
+  mesh spine -- leaf "eBGP L3LS"
+  cl == ctl "2x25G"
+end
+site st "Studio fabric (optional)" at=2,1 tone=teal
+  spine: pair sp "Studio spine" 7060X5
+  leaf:  pair sl "Studio leaf" 7050X4
+  svc:   [media "VRF MEDIA" tone=teal: svc edit "Edit / render" gpu x80, svc nas "Media storage" storage]
+  mesh spine -- leaf "eBGP L3LS"
+  sl == media "4x100G"
+end
+site ops "CloudVision & automation" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / OpenConfig" database | dev oob "OOB mgmt" 720XP x6
+end
+net.ixp -p- pop.pe "IXP 100G"
+net.tr -p- pop.pe "Transit 2x100G"
+net.isp -p- pop.pe "PNI 400G"
+aws.dx -- cp.dxe "DX 2x100G"
+pop.sp -w- cp.sp "Backbone 4x400G"
+cp.sp ~~ st.sp "EVPN-VXLAN"
+ops.cvp .. pop "gNMI"
+ops.cvp .. cp "gNMI"
+ops.cvp .. st "gNMI"
+flow ctl "End-to-end: AWS request to OCA" tone=purple: aws.api > aws.dx > cp.dxe > cp.sp > pop.sp > pop.ocl > pop.ocag
+flow vid "End-to-end: OCA video stream to ISP" tone=green: pop.ocag > pop.ocl > pop.sp > pop.pe > net.isp
+panel bom "Hardware BoM" table: Tier | Model | Qty | Why
+  row: Peering edge | 7280R3 | 4 | FlexRoute full tables, VOQ
+  row: PoP core | 7800R3 | 2 | deep buffer, AlgoMatch ACLs
+  row: OCA leaf | 7280R3 | 8 | speed mismatch, microbursts
+  row: DX edge | 7280R3A | 2 | MACsec, WAN
+  row: Control spine | 7060X5 | 4 | 400G low latency
+  row: Control / studio leaf | 7050X4 | 8 | EVPN leaf, 25G hosts
+  row: OOB | 720XP | 6 | management
+panel risks "Top 3 risks"
+  - "Egress microbursts and 400G-to-100G speed mismatch drop video" @pop.ocl
+  - "Full-table or RPKI-invalid route leak at peering edge" @pop.pe
+  - "Control-plane path via Direct Connect is a single dependency" @cp.dxe
+panel day2 "Day-2 operations"
+  - "CloudVision change control, hitless EOS upgrades (SSU/ISSU)"
+  - "AVD + Git CI renders and validates configs"
+  - "gNMI/OpenConfig streaming: microburst, LANZ, degraded-path alerts"
+panel notes "Design notes"
+  - "R-series: VOQ deep buffer, FlexRoute, AlgoMatch at peering/OCA tiers"
+  - "X-series: shallow buffer, low latency for control and studio"
+  - "RPKI origin validation, graceful shutdown (GSHUT) for maintenance"
+  - "Segment Routing optional on backbone; EVPN-VXLAN for studio"

@@ -1,0 +1,11 @@
+DRAFT 1/4 | SCORE2 94/100 | hard errors 0 | real crossings 3 | long labels 0
+content: devices 18, pairs 2, flows 2 (7 hops), panels bom,risks,day2,notes,legend, BoM rows 6, risks 3
+coverage 18/18
+compiler warnings:
+  L41 FLOW_GAP st.sl>st.oss no link, routed free
+hard errors: none
+real crossings:
+  CROSSING: lag "MLAG" "Frontend spine 1" in "Frontend fabric" -> "Frontend spine 2" in "Frontend fabric"  X  physical "2x100G" "Frontend NIC 2x100G" in "GPU compute (256 servers)" -> "Frontend leaf" in "Frontend fabric"
+  CROSSING: physical "8x400G" "Frontend spine 2" in "Frontend fabric" -> "Storage spine 1" in "Storage fabric"  X  mgmt "BMC 1G" "OOB switches" in "OOB management and telemetry" -> "Rail NICs 8x400G" in "GPU compute (256 servers)"
+  CROSSING: mgmt "gNMI" "CloudVision" in "OOB management and telemetry" -> "Storage spine 1" in "Storage fabric"  X  mgmt "BMC 1G" "OOB switches" in "OOB management and telemetry" -> "Rail NICs 8x400G" in "GPU compute (256 servers)"
+CONTENT GUARD: this is draft1 (baseline for the guard).

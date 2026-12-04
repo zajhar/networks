@@ -1,0 +1,1473 @@
+{
+ "r2-A-dsl-p1-r1": {
+  "title": "Netflix-style Open Connect on Arista",
+  "score2": 96,
+  "lintV1": 68,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 10,
+   "meshExcluded": 8,
+   "flowExcluded": 2,
+   "real": 0,
+   "flowOverlayEdges": 9
+  },
+  "crossingsReal": 0,
+  "labelTruncation": 2,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 0,
+   "labelTruncation": 4
+  },
+  "content": {
+   "devices": 30,
+   "pairs": 8,
+   "flows": 2,
+   "flowHops": 9,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 8,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 17,
+   "total": 18,
+   "rate": 0.94,
+   "missing": [
+    "e2e-flow"
+   ]
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [],
+   "longLabels": [
+    "node aws.api: Playback & steering APIs",
+    "node pop.oca: Open Connect appliances"
+   ],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "Backbone core 1",
+    "Backbone core 2",
+    "CloudVision",
+    "Direct Connect edge 1",
+    "Direct Connect edge 2",
+    "Edit / render",
+    "Fill origin",
+    "ISP eyeballs",
+    "IXPs",
+    "Low-latency",
+    "Media storage",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "OOB mgmt",
+    "Open Connect appliances",
+    "Peering edge 1",
+    "Peering edge 2",
+    "Playback & steering APIs",
+    "PoP spine 1",
+    "PoP spine 2",
+    "Service leaf 1",
+    "Service leaf 2",
+    "Steering / fill",
+    "Studio leaf 1",
+    "Studio leaf 2",
+    "Studio spine 1",
+    "Studio spine 2",
+    "Transit",
+    "gNMI collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: AWS request to OCA",
+     "hops": [
+      "Playback & steering APIs",
+      "Direct Connect edge 2",
+      "Backbone core 1",
+      "PoP spine 2",
+      "OCA leaf 1",
+      "Open Connect appliances"
+     ]
+    },
+    {
+     "title": "Flow: OCA stream to ISP",
+     "hops": [
+      "Open Connect appliances",
+      "OCA leaf 1",
+      "PoP spine 1",
+      "Peering edge 1",
+      "ISP eyeballs"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-A-dsl-p1-r2": {
+  "title": "Netflix split-plane: Open Connect PoP + AWS control plane",
+  "score2": 98,
+  "lintV1": 71,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 9,
+   "meshExcluded": 5,
+   "flowExcluded": 4,
+   "real": 0,
+   "flowOverlayEdges": 8
+  },
+  "crossingsReal": 0,
+  "labelTruncation": 1,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 0,
+   "labelTruncation": 2
+  },
+  "content": {
+   "devices": 30,
+   "pairs": 8,
+   "flows": 2,
+   "flowHops": 10,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 7,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 17,
+   "total": 18,
+   "rate": 0.94,
+   "missing": [
+    "e2e-flow"
+   ]
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [],
+   "longLabels": [
+    "node cp.steer: Steering / playback API"
+   ],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "CloudVision",
+    "Control-plane APIs",
+    "DX edge 1",
+    "DX edge 2",
+    "Direct Connect",
+    "Edit / render",
+    "Eyeball ISPs",
+    "IXPs",
+    "Leaf 1",
+    "Leaf 2",
+    "Media storage",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "OCA video cache",
+    "OOB mgmt",
+    "Peering edge 1",
+    "Peering edge 2",
+    "PoP core 1",
+    "PoP core 2",
+    "Policy firewall",
+    "Spine 1",
+    "Spine 2",
+    "Steering / playback API",
+    "Studio leaf 1",
+    "Studio leaf 2",
+    "Studio spine 1",
+    "Studio spine 2",
+    "Transit",
+    "gNMI / OpenConfig"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Control-plane request",
+     "hops": [
+      "Control-plane APIs",
+      "Direct Connect",
+      "DX edge 2",
+      "Spine 1",
+      "PoP core 2",
+      "OCA leaf 1",
+      "OCA video cache"
+     ]
+    },
+    {
+     "title": "Flow: Video stream to ISP",
+     "hops": [
+      "OCA video cache",
+      "OCA leaf 2",
+      "PoP core 1",
+      "Peering edge 1",
+      "Eyeball ISPs"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-A-dsl-p1-r3": {
+  "title": "Netflix on Arista: Open Connect PoP, peering, AWS split-plane",
+  "score2": 96,
+  "lintV1": 90,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 4,
+   "meshExcluded": 3,
+   "flowExcluded": 1,
+   "real": 0,
+   "flowOverlayEdges": 9
+  },
+  "crossingsReal": 0,
+  "labelTruncation": 2,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 0,
+   "labelTruncation": 4
+  },
+  "content": {
+   "devices": 21,
+   "pairs": 5,
+   "flows": 2,
+   "flowHops": 9,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 7,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 17,
+   "total": 18,
+   "rate": 0.94,
+   "missing": [
+    "e2e-flow"
+   ]
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [],
+   "longLabels": [
+    "node pop.oca: Open Connect appliances",
+    "node stu.ws: Edit / render workstations"
+   ],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "AWS control plane",
+    "CloudVision",
+    "Core spine 1",
+    "Core spine 2",
+    "Direct Connect router",
+    "Edit / render workstations",
+    "ISP subscribers",
+    "IXP fabrics",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "OOB mgmt",
+    "Open Connect appliances",
+    "Peering edge 1",
+    "Peering edge 2",
+    "Studio leaf 1",
+    "Studio leaf 2",
+    "Studio spine 1",
+    "Studio spine 2",
+    "Transit providers",
+    "gNMI / OpenConfig"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: AWS control to OCA stream",
+     "hops": [
+      "AWS control plane",
+      "Direct Connect router",
+      "Peering edge 2",
+      "Core spine 1",
+      "OCA leaf 1",
+      "Open Connect appliances"
+     ]
+    },
+    {
+     "title": "Flow: OCA video egress to ISP",
+     "hops": [
+      "Open Connect appliances",
+      "OCA leaf 1",
+      "Core spine 1",
+      "Peering edge 1",
+      "ISP subscribers"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-B-lean-p1-r1": {
+  "title": "Netflix Open Connect on Arista",
+  "score2": 88,
+  "lintV1": 69,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 11,
+   "meshExcluded": 6,
+   "flowExcluded": 3,
+   "real": 2,
+   "flowOverlayEdges": 9
+  },
+  "crossingsReal": 2,
+  "labelTruncation": 4,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 4,
+   "labelTruncation": 8
+  },
+  "content": {
+   "devices": 22,
+   "pairs": 6,
+   "flows": 2,
+   "flowHops": 9,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 6,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 17,
+   "total": 18,
+   "rate": 0.94,
+   "missing": [
+    "e2e-flow"
+   ]
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e2",
+     "b": "e31"
+    },
+    {
+     "a": "e17",
+     "b": "e31"
+    }
+   ],
+   "longLabels": [
+    "node pop.oca: Open Connect Appliances",
+    "node aws.ctl: Playback and steering APIs",
+    "node aws.fill: Fill and catalog control",
+    "node cv.gn: gNMI/OpenConfig telemetry"
+   ],
+   "deviceLabels": [
+    "AVD GitOps CI/CD",
+    "CloudVision",
+    "DX edge 1",
+    "DX edge 2",
+    "Edit and render nodes",
+    "Fill and catalog control",
+    "ISP networks x1000",
+    "IXP fabrics",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "Open Connect Appliances",
+    "Peering edge 1",
+    "Peering edge 2",
+    "Playback and steering APIs",
+    "PoP core 1",
+    "PoP core 2",
+    "Studio leaf 1",
+    "Studio leaf 2",
+    "Studio spine 1",
+    "Studio spine 2",
+    "Transit carriers",
+    "gNMI/OpenConfig telemetry"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: AWS control request",
+     "hops": [
+      "Playback and steering APIs",
+      "DX edge 1",
+      "Peering edge 2",
+      "PoP core 1",
+      "OCA leaf 1",
+      "Open Connect Appliances"
+     ]
+    },
+    {
+     "title": "Flow: OCA video stream to ISP",
+     "hops": [
+      "Open Connect Appliances",
+      "OCA leaf 2",
+      "PoP core 1",
+      "Peering edge 1",
+      "ISP networks x1000"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-B-lean-p1-r2": {
+  "title": "Netflix on Arista: Open Connect PoP, AWS control plane, studio fabric",
+  "score2": 96,
+  "lintV1": 83,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 6,
+   "meshExcluded": 2,
+   "flowExcluded": 2,
+   "real": 2,
+   "flowOverlayEdges": 4
+  },
+  "crossingsReal": 2,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 4,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 19,
+   "pairs": 4,
+   "flows": 1,
+   "flowHops": 6,
+   "flowCards": 1,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 6,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e22",
+     "b": "flow-req-4"
+    },
+    {
+     "a": "e23",
+     "b": "flow-req-4"
+    }
+   ],
+   "longLabels": [],
+   "deviceLabels": [
+    "Core 1",
+    "Core 2",
+    "Direct Connect edge",
+    "Edit and render",
+    "ISP eyeball networks",
+    "IXPs",
+    "Media storage",
+    "OCA flash",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "OCA steering",
+    "OCA storage",
+    "Peering edge 1",
+    "Peering edge 2",
+    "Playback API",
+    "Studio ToR",
+    "Studio spine 1",
+    "Studio spine 2",
+    "Transit carriers"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Control to stream",
+     "hops": [
+      "Playback API",
+      "Direct Connect edge",
+      "Core 2",
+      "OCA leaf 1",
+      "OCA flash",
+      "Peering edge 2",
+      "ISP eyeball networks"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-B-noexample-p1-r1": {
+  "title": "Netflix Open Connect on Arista",
+  "score2": 94,
+  "lintV1": 82,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 6,
+   "meshExcluded": 3,
+   "flowExcluded": 1,
+   "real": 2,
+   "flowOverlayEdges": 9
+  },
+  "crossingsReal": 2,
+  "labelTruncation": 1,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 4,
+   "labelTruncation": 2
+  },
+  "content": {
+   "devices": 20,
+   "pairs": 5,
+   "flows": 2,
+   "flowHops": 9,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 6,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 17,
+   "total": 18,
+   "rate": 0.94,
+   "missing": [
+    "e2e-flow"
+   ]
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e29",
+     "b": "e31"
+    },
+    {
+     "a": "e30",
+     "b": "e32"
+    }
+   ],
+   "longLabels": [
+    "node pop.oca: Open Connect Appliances"
+   ],
+   "deviceLabels": [
+    "AVD GitOps",
+    "CloudVision",
+    "Control plane",
+    "Direct Connect edge",
+    "Edit and render",
+    "ISP subscribers",
+    "IXPs",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "Open Connect Appliances",
+    "Peering edge 1",
+    "Peering edge 2",
+    "PoP core 1",
+    "PoP core 2",
+    "Studio leaf 1",
+    "Studio leaf 2",
+    "Studio spine 1",
+    "Studio spine 2",
+    "Transit",
+    "gNMI telemetry"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: AWS request to OCA",
+     "hops": [
+      "Control plane",
+      "Direct Connect edge",
+      "Peering edge 2",
+      "PoP core 1",
+      "OCA leaf 1",
+      "Open Connect Appliances"
+     ]
+    },
+    {
+     "title": "Flow: OCA video to ISP",
+     "hops": [
+      "Open Connect Appliances",
+      "OCA leaf 1",
+      "PoP core 1",
+      "Peering edge 1",
+      "ISP subscribers"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-B-noexample-p1-r2": {
+  "title": "Netflix Open Connect Edge on Arista",
+  "score2": 96,
+  "lintV1": 84,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 7,
+   "meshExcluded": 7,
+   "flowExcluded": 0,
+   "real": 0,
+   "flowOverlayEdges": 4
+  },
+  "crossingsReal": 0,
+  "labelTruncation": 2,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 0,
+   "labelTruncation": 4
+  },
+  "content": {
+   "devices": 18,
+   "pairs": 5,
+   "flows": 1,
+   "flowHops": 6,
+   "flowCards": 1,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 5,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [],
+   "longLabels": [
+    "node ops.cvp: CloudVision + AVD GitOps",
+    "node ops.tel: gNMI / OpenConfig telemetry"
+   ],
+   "deviceLabels": [
+    "CloudVision + AVD GitOps",
+    "Control services",
+    "Core 1",
+    "Core 2",
+    "Direct Connect",
+    "Edit / render",
+    "ISP eyeballs",
+    "IXP / transit",
+    "OCA appliances",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "Peering edge 1",
+    "Peering edge 2",
+    "Studio leaf 1",
+    "Studio leaf 2",
+    "Studio spine 1",
+    "Studio spine 2",
+    "gNMI / OpenConfig telemetry"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: AWS request to ISP stream",
+     "hops": [
+      "Control services",
+      "Direct Connect",
+      "Core 1",
+      "OCA leaf 1",
+      "OCA appliances",
+      "Peering edge 2",
+      "ISP eyeballs"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-B-noplan-p1-r1": {
+  "title": "Netflix on Arista: split-plane video delivery",
+  "score2": 88,
+  "lintV1": 45,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 19,
+   "meshExcluded": 8,
+   "flowExcluded": 5,
+   "real": 6,
+   "flowOverlayEdges": 9
+  },
+  "crossingsReal": 6,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 12,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 36,
+   "pairs": 10,
+   "flows": 2,
+   "flowHops": 11,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 8,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 17,
+   "total": 18,
+   "rate": 0.94,
+   "missing": [
+    "e2e-flow"
+   ]
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e35",
+     "b": "e36"
+    },
+    {
+     "a": "e40",
+     "b": "e58"
+    },
+    {
+     "a": "e49",
+     "b": "e55"
+    },
+    {
+     "a": "e50",
+     "b": "e58"
+    },
+    {
+     "a": "e55",
+     "b": "e58"
+    },
+    {
+     "a": "e59",
+     "b": "e61"
+    }
+   ],
+   "longLabels": [],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "Backbone core 1",
+    "Backbone core 2",
+    "CloudVision",
+    "Control-plane APIs",
+    "Control-plane edge 1",
+    "Control-plane edge 2",
+    "Direct Connect",
+    "Editing and render",
+    "Eyeball ISPs",
+    "IXP fabrics",
+    "Low-latency ingest",
+    "Media leaf 1",
+    "Media leaf 2",
+    "Media storage",
+    "OCA cache",
+    "OCA flash",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "OOB mgmt",
+    "Peering edge 1",
+    "Peering edge 2",
+    "PoP spine 1",
+    "PoP spine 2",
+    "Studio spine 1",
+    "Studio spine 2",
+    "Transit carriers",
+    "gNMI collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: AWS request to OCA stream",
+     "hops": [
+      "Control-plane APIs",
+      "Direct Connect",
+      "Control-plane edge 2",
+      "Backbone core 1",
+      "Peering edge 2",
+      "PoP spine 1",
+      "OCA leaf 1",
+      "OCA cache"
+     ]
+    },
+    {
+     "title": "Flow: Video egress to ISP",
+     "hops": [
+      "OCA cache",
+      "OCA leaf 1",
+      "PoP spine 1",
+      "Peering edge 1",
+      "Eyeball ISPs"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-B-noplan-p1-r2": {
+  "title": "Netflix on Arista: Open Connect split-plane",
+  "score2": 73,
+  "lintV1": 39,
+  "hardErrors": 1,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 1,
+   "edgeThroughNodeV1": 1,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 32,
+   "meshExcluded": 13,
+   "flowExcluded": 5,
+   "real": 14,
+   "flowOverlayEdges": 5
+  },
+  "crossingsReal": 14,
+  "labelTruncation": 1,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 5,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 20,
+   "labelTruncation": 2
+  },
+  "content": {
+   "devices": 40,
+   "pairs": 11,
+   "flows": 1,
+   "flowHops": 7,
+   "flowCards": 1,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 8,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [
+    "flow-req-6>pop.pe.2"
+   ],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e54",
+     "b": "flow-req-6"
+    },
+    {
+     "a": "e55",
+     "b": "e62"
+    },
+    {
+     "a": "e55",
+     "b": "flow-req-6"
+    },
+    {
+     "a": "e57",
+     "b": "e64"
+    },
+    {
+     "a": "e57",
+     "b": "e65"
+    },
+    {
+     "a": "e57",
+     "b": "flow-req-6"
+    },
+    {
+     "a": "e61",
+     "b": "flow-req-5"
+    },
+    {
+     "a": "e62",
+     "b": "e64"
+    },
+    {
+     "a": "e62",
+     "b": "e65"
+    },
+    {
+     "a": "e62",
+     "b": "flow-req-6"
+    },
+    {
+     "a": "e63",
+     "b": "e64"
+    },
+    {
+     "a": "e63",
+     "b": "e65"
+    },
+    {
+     "a": "e64",
+     "b": "e65"
+    },
+    {
+     "a": "e64",
+     "b": "e67"
+    }
+   ],
+   "longLabels": [
+    "node aws.api: Playback / steering APIs"
+   ],
+   "deviceLabels": [
+    "AVD + GitOps CI",
+    "CloudVision",
+    "Control-plane VRF",
+    "DX border 1",
+    "DX border 2",
+    "Edit / render farm",
+    "ISP subscribers",
+    "IXP fabrics",
+    "Low-latency leaf",
+    "Media storage",
+    "OCA flash cache",
+    "OCA leaf (ToR)",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "OCA storage",
+    "OOB mgmt",
+    "Peering edge 1",
+    "Peering edge 2",
+    "Playback / steering APIs",
+    "PoP core 1",
+    "PoP core 2",
+    "Spine 1",
+    "Spine 2",
+    "Studio leaf 1",
+    "Studio leaf 2",
+    "Studio spine 1",
+    "Studio spine 2",
+    "Transit providers",
+    "gNMI / OpenConfig"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Control-plane to stream",
+     "hops": [
+      "Playback / steering APIs",
+      "DX border 2",
+      "PoP core 2",
+      "Spine 1",
+      "OCA leaf 1",
+      "OCA flash cache",
+      "Peering edge 1",
+      "ISP subscribers"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-C-2stage-p1-r1": {
+  "title": "Netflix-style split-plane network on Arista",
+  "score2": 90,
+  "lintV1": 49,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 30,
+   "meshExcluded": 19,
+   "flowExcluded": 6,
+   "real": 5,
+   "flowOverlayEdges": 8
+  },
+  "crossingsReal": 5,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 10,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 33,
+   "pairs": 9,
+   "flows": 1,
+   "flowHops": 8,
+   "flowCards": 1,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 7,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e13",
+     "b": "e54"
+    },
+    {
+     "a": "e15",
+     "b": "e54"
+    },
+    {
+     "a": "e41",
+     "b": "e54"
+    },
+    {
+     "a": "e46",
+     "b": "e54"
+    },
+    {
+     "a": "e55",
+     "b": "e57"
+    }
+   ],
+   "longLabels": [],
+   "deviceLabels": [
+    "100G OCA leaf 1",
+    "100G OCA leaf 2",
+    "AVD + GitOps CI",
+    "AWS control plane",
+    "CloudVision",
+    "Core 1",
+    "Core 2",
+    "DX edge 1",
+    "DX edge 2",
+    "Edit / render",
+    "ISP / PNI edge 1",
+    "ISP / PNI edge 2",
+    "ISP networks",
+    "IXP / transit edge 1",
+    "IXP / transit edge 2",
+    "IXP fabrics",
+    "Media storage",
+    "Media tier 1",
+    "Media tier 2",
+    "OCA fleet mgmt",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "OCA servers",
+    "OOB mgmt",
+    "Playback API steering",
+    "Studio DCI",
+    "Studio leaf 1",
+    "Studio leaf 2",
+    "Studio spine 1",
+    "Studio spine 2",
+    "Subscribers",
+    "Transit providers",
+    "gNMI / LANZ collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: AWS request to OCA stream",
+     "hops": [
+      "AWS control plane",
+      "DX edge 1",
+      "OCA fleet mgmt",
+      "OCA servers",
+      "OCA leaf 1",
+      "Core 1",
+      "ISP / PNI edge 1",
+      "ISP networks",
+      "Subscribers"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-C-2stage-p1-r2": {
+  "title": "Netflix-style split-plane network on Arista",
+  "score2": 86,
+  "lintV1": 48,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 23,
+   "meshExcluded": 13,
+   "flowExcluded": 4,
+   "real": 6,
+   "flowOverlayEdges": 9
+  },
+  "crossingsReal": 6,
+  "labelTruncation": 1,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 12,
+   "labelTruncation": 2
+  },
+  "content": {
+   "devices": 33,
+   "pairs": 8,
+   "flows": 2,
+   "flowHops": 10,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 10,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 17,
+   "total": 18,
+   "rate": 0.94,
+   "missing": [
+    "e2e-flow"
+   ]
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e43",
+     "b": "e44"
+    },
+    {
+     "a": "e44",
+     "b": "e46"
+    },
+    {
+     "a": "e44",
+     "b": "e47"
+    },
+    {
+     "a": "e44",
+     "b": "e48"
+    },
+    {
+     "a": "e45",
+     "b": "e46"
+    },
+    {
+     "a": "e45",
+     "b": "e48"
+    }
+   ],
+   "longLabels": [
+    "node net.isp: ISP peers and subscribers"
+   ],
+   "deviceLabels": [
+    "AVD + Git CI",
+    "AWS Direct Connect",
+    "Catalog",
+    "CloudVision",
+    "Control-plane leaf 1",
+    "Control-plane leaf 2",
+    "Core / spine 1",
+    "Core / spine 2",
+    "DX / WAN edge 1",
+    "DX / WAN edge 2",
+    "Edit, render, storage",
+    "Fill / mgmt VRF",
+    "ISP peers and subscribers",
+    "IXP / PNI edge",
+    "IXPs",
+    "Low-latency media",
+    "OCA cache servers",
+    "OCA leaf (small PoP) 1",
+    "OCA leaf (small PoP) 2",
+    "OCA leaf 1",
+    "OCA leaf 2",
+    "OOB mgmt",
+    "Peering edge 1",
+    "Peering edge 2",
+    "Playback APIs",
+    "Steering",
+    "Studio WAN",
+    "Studio leaf 1",
+    "Studio leaf 2",
+    "Studio spine 1",
+    "Studio spine 2",
+    "Transit providers",
+    "gNMI / LANZ collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: AWS request to OCA",
+     "hops": [
+      "Steering",
+      "Control-plane leaf 1",
+      "DX / WAN edge 1",
+      "Peering edge 2",
+      "Core / spine 1",
+      "OCA leaf 1",
+      "OCA cache servers"
+     ]
+    },
+    {
+     "title": "Flow: Video egress to ISP",
+     "hops": [
+      "OCA cache servers",
+      "OCA leaf 1",
+      "Core / spine 1",
+      "Peering edge 1",
+      "ISP peers and subscribers"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ }
+}
+updated /Users/kamilzajac/Projects/pocs/llm-diagram-lab/runs/r2/metrics2.md

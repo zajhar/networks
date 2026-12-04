@@ -1,0 +1,133 @@
+{
+ "r2-A-dsl-p4-r1": {
+  "title": "Small company: 1 DC + DR site",
+  "score2": 92,
+  "lintV1": 65,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 1,
+   "grazesIgnored": 1,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 25,
+   "meshExcluded": 7,
+   "flowExcluded": 14,
+   "real": 4,
+   "flowOverlayEdges": 11
+  },
+  "crossingsReal": 4,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 8,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 19,
+   "pairs": 4,
+   "flows": 2,
+   "flowHops": 11,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": false,
+    "legend": true
+   },
+   "bomRows": 5,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 10,
+   "total": 10,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e1",
+     "b": "e28"
+    },
+    {
+     "a": "e4",
+     "b": "e28"
+    },
+    {
+     "a": "e8",
+     "b": "e28"
+    },
+    {
+     "a": "e22",
+     "b": "e28"
+    }
+   ],
+   "longLabels": [],
+   "deviceLabels": [
+    "CloudVision",
+    "DR WAN edge",
+    "DR leaf pair 1",
+    "DR leaf pair 2",
+    "DR servers",
+    "Edge router 1",
+    "Edge router 2",
+    "Firewall pair",
+    "ISP A",
+    "ISP B",
+    "Leaf pair A 1",
+    "Leaf pair A 2",
+    "Leaf pair B 1",
+    "Leaf pair B 2",
+    "OOB mgmt",
+    "Servers",
+    "Spine 1",
+    "Spine 2",
+    "Storage"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: User traffic",
+     "hops": [
+      "ISP A",
+      "Edge router 1",
+      "Firewall pair",
+      "Spine 1",
+      "Leaf pair A 1",
+      "Servers"
+     ]
+    },
+    {
+     "title": "Flow: DR replication",
+     "hops": [
+      "Storage",
+      "Leaf pair B 1",
+      "Spine 2",
+      "Edge router 1",
+      "DR WAN edge",
+      "DR leaf pair 1",
+      "DR servers"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "legend"
+   ]
+  }
+ }
+}
+updated /Users/kamilzajac/Projects/pocs/llm-diagram-lab/runs/r2/metrics2.md

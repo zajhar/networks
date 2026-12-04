@@ -1,0 +1,22 @@
+{"op":"replace_line","match":"site studio \"Studio media fabric","text":"site pop2 \"OC PoP EU\" at=2,1 like=pop"}
+{"op":"delete_line","match":"pair ss \"Studio spine\""}
+{"op":"delete_line","match":"pair sl \"Studio leaf\""}
+{"op":"delete_line","match":"svc ed \"Edit / render\""}
+{"op":"delete_line","match":"mesh spine -- leaf \"EVPN-VXLAN\""}
+{"op":"delete_line","match":"sl == ed"}
+{"op":"delete_line","match":"sl == ms"}
+{"op":"delete_line","match":"core.cr -- studio.ss"}
+{"op":"replace_line","match":"ops.cvp .. studio","text":"ops.cvp .. pop2 \"gNMI\""}
+{"op":"replace_line","match":"pair ol \"OCA leaf\"","text":"leaf:  pair ol \"OCA leaf\" 7280R3A badge=VOQ,LACP"}
+{"op":"add_site","before":"ops","text":"site net2 \"European IXPs & ISPs\" at=2,0 kind=zone tone=slate\n  ext: svc ixe \"EU IXPs\" internet | svc tre \"EU transit\" internet | svc ise \"EU ISP eyeballs\" user x500\nend"}
+{"op":"add_line","after":"net.isp -p- pop.pe \"ISP PNI\"","text":"net2.ixe -p- pop2.pe \"IXP LAG\"\nnet2.tre -p- pop2.pe \"Transit eBGP\"\nnet2.ise -p- pop2.pe \"ISP PNI\""}
+{"op":"add_line","after":"pop.ps -w- core.cr \"SR backbone\"","text":"pop2.ps -w- core.cr \"SR backbone\""}
+{"op":"replace_line","match":"%% PoP spine and studio tiers","text":"%% PoP spine and service tiers are X-series (7060X5/7050X4): shallow buffer, low latency, high radix; backbone core is 7800R3 for RIB/FIB scale. OCA leaves are 7280R3A."}
+{"op":"replace_line","match":"%% Underlay eBGP L3LS","text":"%% Underlay eBGP L3LS with BFD; SR-MPLS on the backbone; OC PoP EU clones the first PoP, peers with EU IXPs/ISPs and uses the same AWS control plane via the core; RPKI ROV and graceful shutdown on all peering sessions; OCAs on LACP LAGs."}
+{"op":"replace_line","match":"title \"Netflix-style Open Connect on Arista\"","text":"title \"Netflix-style Open Connect on Arista\" sub=\"Split plane: AWS control plane via Direct Connect, OCA egress PoPs (US + EU), IXP/transit peering\""}
+{"op":"replace_line","match":"row: Peering edge","text":"  row: Peering edge | 7280R3 | 4 | FlexRoute, AlgoMatch, deep buffer"}
+{"op":"replace_line","match":"row: OCA leaf","text":"  row: OCA leaf | 7280R3A | 4 | VOQ absorbs speed mismatch"}
+{"op":"replace_line","match":"row: PoP spine","text":"  row: PoP spine | 7060X5 | 4 | low latency, high radix"}
+{"op":"replace_line","match":"row: Service / studio leaf","text":"  row: Service leaf | 7050X4 | 2 | service leaf"}
+{"op":"delete_line","match":"row: Ultra low latency"}
+{"op":"replace_line","match":"EVPN-VXLAN only in the studio fabric","text":"  - \"SR-MPLS on the backbone; both OC PoPs share one AWS control plane\""}

@@ -1,0 +1,66 @@
+# Story: split-plane Netflix design. Video egress flows top to bottom: external peers, R-series peering edge, 7800R3 core, OCA leaf and OCAs.
+# Hero = peering edge and OCA delivery path, stacked on the left three columns (north-south video egress).
+# AWS control plane is isolated top-right in its own plane, with empty cells below it and a single Direct Connect link into the edge.
+# Studio media fabric is optional and isolated bottom-right (X-series, EVPN-VXLAN), with empty cells above it.
+# Day-2 (CloudVision, AVD, gNMI telemetry) sits in a right rail beside the OCA tier.
+# Panels = bottom strip: BoM, risks, end-to-end flow steps, design notes.
+title "Netflix — Open Connect split-plane Arista architecture"
+frame 16:9
+map
+  ext   ext   ext   .      aws     aws
+  edge  edge  edge  .      aws     aws
+  core  core  core  .      .       ops
+  oca   oca   oca   studio studio  ops
+  bom   bom   risks flow   flow    notes
+end
+area ext    "Internet · IXP · Transit · ISPs"  tone=slate layout=row
+area edge   "Peering & Internet edge (R-series)" tone=amber variant=tier layout=row justify=between
+area core   "Core / spine (R-series)"          tone=blue variant=tier layout=row justify=center
+area oca    "Open Connect PoP · OCA delivery"  tone=green variant=site layout=tiers
+area studio "Studio media fabric (optional)"   tone=pink variant=plane layout=row
+area aws    "AWS control plane (isolated)"     tone=teal variant=plane layout=col
+area ops    "Day-2 · CloudVision"              tone=amber layout=col
+area bom    panel=bom
+area risks  panel=risks
+area flow   panel=flow:f1
+area notes  panel=notes
+node ixp     in=ext "IXPs" icon=internet sub="route servers + PNI"
+node transit in=ext "Transit" icon=internet sub="Tier-1 providers"
+node isp     in=ext "ISP networks" icon=internet sub="eyeball subscribers"
+node pe[1..2] in=edge "Peering edge {i}" sku=7800R3 badges=RPKI,GShut emphasis
+node px      in=edge "IXP / PNI edge" sku=7280R3 count=6 sub="FlexRoute full tables"
+node dx      in=edge "Direct Connect rtr" sku=7280R3A sub="MACsec to AWS"
+node sp[1..2] in=core "Core spine {i}" sku=7800R3 sub="VOQ, SR-MPLS"
+node ol[1..2] in=oca "OCA leaf {i}" sku=7280R3 count=12 tier=0 sub="VOQ, LACP to OCAs"
+node ocas    in=oca "OCA servers" icon=cdn count=48 tier=1 sub="100G LAG per OCA"
+node ss      in=studio "Studio spine" sku=7060X5 count=2 sub="low latency"
+node sl      in=studio "Studio leaf" sku=7050X4 count=6 sub="25G/100G ToR"
+node ws      in=studio "Edit / render" icon=server count=120
+node awscp   in=aws "AWS control plane" icon=cloud sub="steering + auth"
+node api     in=aws "Playback APIs" icon=service sub="request routing"
+node cvp     in=ops "CloudVision" icon=controller
+node avd     in=ops "AVD · GitOps" icon=service
+node tel     in=ops "gNMI telemetry" icon=database sub="OpenConfig streaming"
+link ixp -- px kind=peering "IXP eBGP"
+link transit -- pe1,pe2 kind=wan "Transit eBGP"
+link isp -- pe1,pe2 kind=peering "PNI / eBGP"
+mesh edge -- core kind=lag speed=400G "400G LAG"
+mesh core -- ol kind=physical speed=400G "eBGP L3LS"
+mesh ol -- ocas kind=lag speed=100G "LACP LAG"
+link awscp -- dx kind=wan speed=10G "DX 10G"
+link api -- awscp kind=physical
+link ss -- sl kind=physical speed=400G "400G"
+link sl -- ws kind=physical speed=25G "25G"
+link ss -- sp2 kind=overlay "EVPN-VXLAN"
+link cvp -> core kind=mgmt
+link cvp -> edge kind=mgmt
+link cvp -> oca kind=mgmt
+link avd -> cvp kind=mgmt
+link tel -> cvp kind=mgmt "gNMI"
+flow f1 "AWS request → OCA stream → ISP" : awscp > dx > sp1 > ol1 > ocas > ol1 > sp1 > pe1 > isp
+risk r1 on=pe1,pe2 sev=high "Full-table peering edge is a blast-radius concentration; ECMP across paired 7800R3 with RPKI and graceful shutdown for drains"
+risk r2 on=dx,awscp sev=med "Control plane depends on Direct Connect; dual DX on diverse paths, OCAs keep serving cached video if AWS is unreachable"
+risk r3 on=ol1,ol2 sev=med "Egress microbursts and speed mismatch drop packets at the OCA leaf; VOQ deep buffers plus gNMI streaming to spot degraded paths"
+note "R-series (VOQ, FlexRoute, AlgoMatch) at edge, core and OCA leaf; X-series only where buffers are not the limit"
+note "eBGP L3LS underlay; EVPN-VXLAN in the studio fabric, SR-MPLS for core traffic engineering"
+note "Hitless EOS upgrades via maintenance mode and graceful shutdown; CloudVision and AVD drive changes"

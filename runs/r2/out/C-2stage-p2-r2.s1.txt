@@ -1,0 +1,65 @@
+# Design Brief: Global Video Platform (10M uploads/day, 5M concurrent viewers)
+
+## 1. Requirements checklist
+- R1: Arista reference architecture for a YouTube-style platform, 10M daily uploads, 5M concurrent viewers.
+- R2: Separate upload ingress, processing queues, transcoding/GPU workers, metadata services, object storage, origin delivery, CDN/edge delivery, management.
+- R3: Two regional data centres (DC-A, DC-B) and two representative edge PoPs (PoP-1, PoP-2).
+- R4: Distinguish latency-sensitive app traffic, bulk video transfer, storage replication, streaming egress.
+- R5: Evaluate R-Series vs X-Series by role, with catalog evidence and explicit sizing assumptions.
+- R6: Routing, segmentation, congestion visibility, failure containment, regional recovery.
+- R7: Upload-to-publish flow shown separately.
+- R8: Viewer-to-edge playback flow shown separately.
+- R9: CloudVision, automation, telemetry.
+- R10: Network BoM.
+- R11: Three risks.
+- R12: Compact, editable, hierarchical diagram, straight links, labelled representative service groups.
+
+## 2. Sites & tiers
+Sites: Internet/Users (external), DC-A, DC-B, PoP-1, PoP-2, Management plane (CloudVision, OOB).
+Tiers in each DC (top to bottom): Internet/transit edge (peering) > DC core/spine > leaf tier > service groups (upload ingress, queue, GPU transcode, metadata, object storage, origin cache) > OOB.
+Tiers in each PoP: peering/transit edge > PoP fabric leaf > edge cache servers.
+Management: CloudVision (CVP/CVaaS) with telemetry (streaming gNMI), OOB switch tier.
+
+## 3. Devices per tier
+- DC peering/internet edge: 7280R3 x2 per DC (x4). Full Internet tables (FlexRoute), deep buffer for streaming egress bursts. R-series.
+- DC WAN/DCI: 7280R3A x2 per DC (x4). 400G DCI with MACsec option for storage replication. R-series.
+- DC spine: 7800R3 x2 per DC (x4). Deep-buffer VOQ absorbs bulk/replication incast. R-series.
+- Leaf, application (ingress, queue, metadata): 7050X4 x2 per DC (x4). Feature-rich, 25/100G servers, low latency. X-series.
+- Leaf, GPU transcode: 7060X5 x2 per DC (x4). 400G high radix, low latency. X-series.
+- Leaf, storage and origin: 7280R3 x2 per DC (x4). Deep buffer for many-to-one object-storage and origin reads. R-series.
+- PoP edge: 7280R3 x2 per PoP (x4). Transit/peering with full tables and egress buffering. R-series.
+- PoP cache leaf: 7060X5 x2 per PoP (x4). Cheap 400G fan-out to cache servers, low latency. X-series.
+- OOB: 720XP x1 per site (x4). Management.
+Total about 36 physical, shown as "xN" representative groups (target under 30 boxes).
+
+Sizing assumptions: 5M viewers at ~5 Mbps average = ~25 Tbps peak egress, ~80% served at PoPs/CDN (~20 Tbps) and ~5 Tbps from origin DCs. 10M uploads/day at ~100 MB = ~1 PB/day ingress (~12 Gbps average, ~60 Gbps peak with 5x burst). Transcoding fan-out ~10x renditions is internal east-west.
+
+R vs X by role: R-series (7800R3, 7280R3, 7280R3A) where full tables, deep buffer and incast or WAN/DCI matter (peering, spine, storage, DCI). X-series (7060X5, 7050X4) where shallow buffer, low latency and high radix serve compute leaves.
+
+## 4. Key links
+- Internet/transit to DC and PoP edge: eBGP peering/transit, 100G/400G LAG.
+- DC edge to spine: 400G physical ECMP.
+- Spine to leaf: 400G physical, L3 ECMP (leaf-spine).
+- DC-A to DC-B: DCI/WAN 400G LAG x4, MACsec, storage replication and bulk transfer.
+- DC origin to PoP: WAN 400G, cache-fill/origin delivery.
+- Leaf to servers: 25/100G (app), 400G (GPU), 100G (storage).
+- Segmentation: EVPN-VXLAN overlay VRFs (latency-sensitive app, bulk video, replication, mgmt); QoS classes per VRF.
+- Mgmt: 1G/25G OOB to all devices, CloudVision streaming telemetry.
+
+## 5. Flows
+Upload-to-publish: Creator > Internet edge (7280R3) > DC spine (7800R3) > app leaf (7050X4) > Upload ingress group > Processing queue group > spine > GPU leaf (7060X5) > Transcode GPU workers > spine > storage leaf (7280R3) > Object storage > DCI (replication to other DC) > Metadata services (app leaf) > Publish/Origin cache.
+Viewer playback: Viewer > Internet > PoP edge (7280R3) > PoP cache leaf (7060X5) > Edge cache hit. On miss: PoP edge > WAN > DC edge (7280R3) > spine (7800R3) > storage/origin leaf (7280R3) > Origin delivery > back via same path (cache fill).
+Control/metadata lookups from the player use the latency-sensitive VRF to the metadata services.
+
+## 6. BoM, risks, Day-2, routing
+
+BoM (rows): 7800R3 x4 (chassis plus 400G line cards); 7280R3 x12; 7280R3A x4; 7060X5 x8; 7050X4 x4; 720XP x4; optics 400G-DR4/FR4, 100G, 25G; CloudVision license; MACsec and FlexRoute licensing.
+
+Top risks:
+1. Incast during transcoded-segment writes or cache fill overruns buffers; mitigation: VOQ deep buffer on spine/storage leaf, ECN/PFC avoided, traffic-class isolation.
+2. DCI saturation by replication starves interactive traffic; mitigation: QoS policing, dedicated replication VRF, scheduled bulk windows.
+3. Regional failure or BGP route leak shifts load to the remaining DC; mitigation: 2x capacity headroom, anycast and BGP communities for PoP re-steering, prefix filters.
+
+Day-2: CloudVision change control, config studios, CI/CD via eAPI/Terraform/Ansible, gNMI streaming telemetry, LANZ microburst and queue visibility, latency analyzer, snapshots, compliance checks.
+
+Routing/resiliency: eBGP leaf-spine (unique ASN per tier), ECMP, BFD, EVPN-VXLAN overlay with symmetric IRB, anycast gateways, DC-pair active/active with BGP traffic engineering, graceful shutdown for maintenance, fault domains per leaf pair and per DC.

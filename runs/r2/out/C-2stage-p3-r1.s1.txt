@@ -1,0 +1,73 @@
+# Design Brief: 2,048-GPU AI Training Cluster (Arista)
+
+## 1. Requirements checklist
+- R1: 2,048 GPUs (256 servers x 8 GPUs, 400G per GPU) on Arista.
+- R2: Dedicated non-blocking backend (scale-out) fabric, rail-optimized leaves.
+- R3: Separate frontend network (storage access, job scheduling).
+- R4: High-throughput storage network for parallel filesystem nodes.
+- R5: Out-of-band management network.
+- R6: Choose 7800R4 vs 7060X6 vs 7060X5 per role, justify buffer and radix.
+- R7: RoCEv2 congestion control (PFC/ECN/DCQCN).
+- R8: Load balancing for elephant flows.
+- R9: Failure domains.
+- R10: CloudVision and telemetry detecting congested or flapping links.
+- R11: GPU-to-GPU collective path shown separately.
+- R12: Checkpoint-to-storage path shown separately.
+- R13: BoM and top three risks.
+- R14: Representative diagram using counts.
+
+## 2. Sites & tiers (single AI pod, one site)
+- Backend fabric (GPU-to-GPU, RoCEv2): Tier 1 Spine, Tier 2 Rail leaf, Tier 3 GPU servers (8 NICs each).
+- Frontend (scheduling, access): Tier 0 DC/campus core uplink (external), Tier 1 frontend spine, Tier 2 frontend ToR, Tier 3 servers + login/scheduler (Slurm/K8s) nodes.
+- Storage network: Tier 1 storage spine, Tier 2 storage leaf (PFS side) and storage ToR (compute side), Tier 3 parallel filesystem nodes (NVMe).
+- OOB: OOB aggregation, OOB access switches, all device BMC/mgmt ports; CloudVision (on-prem cluster) attached here.
+
+## 3. Devices per tier
+- Backend rail leaf: 7060X5 x64 (64x400G; 32 down to GPUs, 32 up, 1:1 non-blocking; 8 leaves per rail x 8 rails). X-series shallow buffer is correct because the fabric is non-oversubscribed, ECN keeps queues short, and latency matters.
+- Backend spine: 7060X6 x16 (64x800G = 128x400G breakout; each leaf has 2 links to each of 16 spines). Highest radix keeps the fabric at two tiers; 2,048 uplinks fit in 16 boxes. Alternative 7800R4 chassis rejected here: deep buffer is unnecessary for lossless-managed fabric and adds latency and cost.
+- Frontend ToR: 7050X4 x8 (32 servers each, 100G down, 8x400G up; feature-rich, EVPN/VXLAN capable).
+- Frontend spine: 7060X5 x2 (radix for ToR fan-in, low latency for scheduler/API traffic).
+- Storage compute-side ToR: 7050X4 x8 (2x100G per server to storage network).
+- Storage spine: 7800R4 x2 (deep buffer VOQ absorbs incast when 256 servers checkpoint simultaneously; high radix for many-to-few fan-in).
+- Storage leaf (PFS side): 7280R3 x4 (deep-buffer fixed, 32x400G, attaches PFS nodes at 2x200G).
+- Parallel filesystem nodes: x32 (non-Arista, endpoints).
+- OOB: 720XP x12 access, 720XP x2 aggregation.
+- Frontend/DC core uplink: existing core (external, not in BoM).
+
+## 4. Key links
+- GPU NIC to rail leaf: 400G physical, one NIC per rail (rail N of every server lands on rail-N leaf group).
+- Rail leaf to backend spine: 32x400G per leaf, 2 per spine, ECMP/LAG-free L3 (BGP unnumbered, eBGP).
+- Frontend ToR to frontend spine: 4x400G per ToR; spine to core: 2x400G x2 uplink.
+- Storage ToR to storage spine: 4x400G per ToR; storage spine to storage leaf: 400G x 8 per leaf.
+- Storage leaf to PFS node: 2x200G.
+- OOB: 1G to each mgmt port, 25G uplinks to OOB aggregation, aggregation to CloudVision cluster.
+- No link between backend fabric and frontend/storage (physical isolation).
+
+## 5. Flows
+- Collective (all-reduce, rail-local): GPU(server A, rail N) -> NIC N -> rail-N leaf -> (same leaf if peer is under it, else) backend spine -> rail-N leaf -> NIC N -> GPU(server B). Cross-rail traffic traverses NVLink inside the server first, so it stays rail-local on the network.
+- Checkpoint to storage: GPU memory -> host -> storage NIC -> storage ToR (7050X4) -> storage spine (7800R4) -> storage leaf (7280R3) -> PFS node.
+- Job scheduling: scheduler -> frontend spine -> frontend ToR -> server mgmt/frontend NIC.
+- Telemetry: all switches -> OOB -> CloudVision.
+
+## 6. BoM, risks, Day-2, routing
+BoM:
+- 7060X5 x66 (64 leaf + 2 frontend spine)
+- 7060X6 x16
+- 7050X4 x16
+- 7800R4 x2
+- 7280R3 x4
+- 720XP x14
+- 400G/800G optics and DAC/AOC per link counts above; CloudVision on-prem cluster x3.
+
+Top 3 risks:
+1. PFC storm or deadlock on backend: mitigate with PFC watchdog, single lossless priority, strict ECN-before-PFC thresholds, no PFC across spines beyond one queue.
+2. Elephant-flow hash polarization causing hot uplinks: mitigate with RoCE-aware dynamic load balancing / flowlet and cluster load balancing, plus entropy via UDP source-port spray at NIC.
+3. Flapping optics/links degrading collectives (one slow GPU stalls all): mitigate with link-flap damping, CloudVision alerts, spare optics, fast fail-out of the rail.
+
+Congestion control: ECN marking (WRED on lossless queue) with DCQCN on NICs; PFC as a backstop on priority 3 (RoCE) and CNP on priority 6; headroom sized for 400G cable lengths.
+
+Failure domains: one rail leaf failure impacts 32 GPUs on a single rail (job reschedules or degrades one rail); one spine failure costs 1/16 bandwidth; storage and frontend failures do not touch collectives.
+
+Day-2: CloudVision streaming telemetry (gNMI, 1s counters, queue depth, ECN/PFC counters, FCS/CRC and optical DOM), flap detection through interface-event streams, config compliance and change control via studios, ZTP via OOB.
+
+Routing: eBGP leaf-spine (unique ASN per leaf pair or per rail, shared spine ASN), BGP ECMP with 64 paths, BFD for fast convergence; frontend/storage use EVPN/VXLAN or plain L3 per VRF.

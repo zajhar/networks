@@ -1,0 +1,62 @@
+title "AI training cluster: 2,048 GPUs on Arista" sub="256 servers x 8 GPU x 400G, 8-rail non-blocking backend, RoCEv2 PFC/ECN/DCQCN, separate frontend, storage and OOB"
+tiers comp:"Compute" edge:"Frontend core" spine:"Spine" leaf:"Leaf" svc:"Services"
+site gpu "GPU compute pod" at=0,0 span=3 kind=zone tone=purple
+  comp: svc gs "GPU servers (8x400G)" gpu x256 | svc sch "Slurm scheduler" service | svc usr "Researchers" user
+end
+site be "Backend scale-out fabric (8 rails)" at=0,1 kind=plane tone=blue
+  spine: dev bsp "Backend spine" 7060X6 x16 badge=ECN,PFC
+  leaf:  dev rl "Rail leaf" 7060X5 x64 badge=rail-optimized
+  mesh spine -- leaf "400G non-blocking"
+end
+site fe "Frontend network" at=1,1 tone=teal
+  spine: pair fsp "Frontend spine" 7060X5
+  leaf:  dev fl "Frontend leaf" 7050X4 x8
+  svc:   svc login "Login and jobs" service
+  mesh spine -- leaf "eBGP 2x100G"
+  fl -- login "25G"
+end
+site st "Storage network" at=2,1 tone=amber
+  spine: pair ssp "Storage spine" 7800R4
+  leaf:  dev sl "Storage leaf" 7280R3 x8
+  svc:   svc pfs "Parallel FS nodes" storage x32 badge=NVMe
+  mesh spine -- leaf "eBGP 400G"
+  sl == pfs "2x400G"
+end
+site ops "Management, CloudVision and telemetry" at=0,2 span=3 kind=band tone=slate
+  svc: svc cvp "CloudVision" controller | svc tel "gNMI telemetry" database | svc avd "AVD + GitOps" service | dev oob "OOB mgmt" 720XP x16
+end
+gpu.gs -- be.rl "8 rails x 400G"
+gpu.gs -- fe.fl "2x200G"
+gpu.gs -- st.sl "2x400G"
+gpu.sch -- fe.login "Job control"
+gpu.usr -- fe.login "SSH / API"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+ops.tel .. be "INT / flow"
+ops.oob .. gpu "1G OOB"
+flow coll "GPU-to-GPU collective (RoCEv2)" tone=purple: gpu.gs > be.rl > be.bsp
+flow ckpt "Checkpoint to storage" tone=amber: gpu.gs > st.sl > st.pfs
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend spine | 7060X6 | 16 | 128x400G radix, low latency
+  row: Rail leaf | 7060X5 | 64 | 32 down / 32 up, 1:1
+  row: Frontend spine | 7060X5 | 2 | shallow buffer, 400G
+  row: Frontend leaf | 7050X4 | 8 | 25G/100G hosts
+  row: Storage spine | 7800R4 | 2 | deep buffer, checkpoint incast
+  row: Storage leaf | 7280R3 | 8 | deep buffer, VOQ
+  row: OOB | 720XP | 16 | 1G management
+panel risks "Top 3 risks"
+  - "PFC storms or deadlock stall a whole rail" @be.rl
+  - "Checkpoint incast overruns storage buffers" @st.sl
+  - "Flapping rail link stalls collective for all GPUs" @be.bsp
+panel day2 "Day-2 operations"
+  - "CloudVision streams gNMI: queue depth, ECN marks, PFC pause counters"
+  - "Alerts on CRC errors and link flaps; auto-drain bad uplinks"
+  - "AVD + Git CI renders configs; hitless upgrades per rail"
+panel notes "Design notes"
+  - "Backend: 7060X6 spine, shallow buffer, lowest latency; non-blocking 1:1"
+  - "Rail leaf 7060X5: GPU n of every server lands on rail n leaf"
+  - "RoCEv2: ECN marking first, DCQCN rate control, PFC only as backstop"
+  - "Elephant flows: dynamic load balancing and flowlet, RSHP or packet spray"
+  - "Failure domain: one rail = 256 GPUs; spine loss costs 1/16 bandwidth"
+  - "Storage on 7800R4 and 7280R3 for deep buffers; frontend isolated"

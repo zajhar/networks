@@ -1,0 +1,142 @@
+plan:
+  - Split-plane design. Internet zone on top (ISPs, IXPs, transit); Open Connect PoPs below it, mirrored with like; AWS control plane as a separate plane in the same row, reached only via Direct Connect.
+  - Peering edge is R-series (7800R3 / 7280R3) for full Internet tables (FlexRoute), AlgoMatch ACLs and VOQ deep buffers that absorb egress microbursts and 400G to 100G speed mismatches.
+  - PoP spine is 7060X5 (X-series, low latency, high radix); OCA leaf is 7280R3 because OCAs burst out at 100G into slower ISP-facing ports, so deep buffer matters there. OCAs attach with LACP LAGs.
+  - Underlay is eBGP L3LS with ECMP; EVPN-VXLAN only in the optional studio fabric (7060X5 spine, 7050X4 leaf, 7130 for ultra low latency media). Segment Routing between PoP edges and core.
+  - Peering hygiene: RPKI origin validation and BGP graceful shutdown; hitless EOS upgrades via MLAG ISSU and maintenance mode drain, with every tier paired.
+  - Day-2 in a management band: CloudVision, AVD + GitOps, gNMI/OpenConfig telemetry collector, OOB.
+  - "Flow: AWS control-plane request over Direct Connect drives an OCA video stream out to an ISP subscriber."
+title: "Netflix on Arista: Open Connect PoPs, peering and AWS control plane"
+sub: "Arista EOS + CloudVision, eBGP L3LS underlay, SR backbone, optional EVPN-VXLAN studio fabric, Direct Connect isolation"
+tiers:
+  - {id: ext, label: External}
+  - {id: edge, label: Peering edge / DX}
+  - {id: spine, label: Core / Spine}
+  - {id: leaf, label: OCA / Studio leaf}
+  - {id: svc, label: Services}
+sites:
+  - id: net
+    label: Internet, IXPs and ISPs
+    at: [0, 0]
+    span: 3
+    kind: zone
+    tone: slate
+    rows:
+      - tier: ext
+        items:
+          - {kind: svc, id: isp, label: ISP networks, icon: internet, count: 1000, sub: subscriber egress}
+          - {kind: svc, id: ixp, label: IXPs, icon: cloud, count: 40}
+          - {kind: svc, id: tr, label: Transit providers, icon: internet}
+  - id: pop1
+    label: Open Connect PoP 1
+    at: [0, 1]
+    tone: blue
+    rows:
+      - tier: edge
+        items:
+          - {kind: pair, id: pe, label: Peering edge, model: 7800R3, badges: [FlexRoute, AlgoMatch, VOQ]}
+          - {kind: pair, id: dxr, label: DX border, model: 7280R3A, badges: [MACsec]}
+      - tier: spine
+        items:
+          - {kind: pair, id: sp, label: PoP spine, model: 7060X5}
+      - tier: leaf
+        items:
+          - {kind: pair, id: ol, label: OCA leaf, model: 7280R3}
+      - tier: svc
+        items:
+          - {kind: svc, id: oca, label: Open Connect appliances, icon: cdn, count: 200, badges: [LACP]}
+    links:
+      - {a: pe, b: sp, kind: lag, label: 4x400G}
+      - {a: dxr, b: sp, kind: lag, label: 2x100G}
+      - {a: sp, b: ol, kind: physical, label: eBGP 400G}
+      - {a: ol, b: oca, kind: lag, label: LACP 2x100G}
+  - {id: pop2, label: Open Connect PoP 2, at: [1, 1], like: pop1}
+  - id: aws
+    label: AWS control plane
+    at: [2, 1]
+    kind: plane
+    tone: amber
+    rows:
+      - tier: edge
+        items:
+          - {kind: svc, id: dx, label: Direct Connect, icon: router}
+      - tier: svc
+        items:
+          - {kind: svc, id: cp, label: Playback and steering APIs, icon: service}
+          - {kind: svc, id: ctl, label: Fill and content control, icon: controller}
+    links:
+      - {a: dx, b: cp, kind: overlay, label: private VIF}
+      - {a: dx, b: ctl, kind: overlay, label: private VIF}
+  - id: stu
+    label: Studio media fabric (optional)
+    at: [0, 2]
+    tone: purple
+    rows:
+      - tier: spine
+        items:
+          - {kind: pair, id: ssp, label: Studio spine, model: 7060X5}
+      - tier: leaf
+        items:
+          - {kind: pair, id: sl, label: Edit and render leaf, model: 7050X4}
+          - {kind: dev, id: ll, label: Low-latency leaf, model: 7130}
+      - tier: svc
+        items:
+          - {kind: svc, id: ws, label: Editing workstations, icon: user, count: 300}
+          - {kind: svc, id: st, label: Media storage, icon: storage}
+    links:
+      - {mesh: true, a: spine, b: leaf, kind: physical, label: EVPN 100G}
+      - {a: sl, b: ws, kind: lag, label: 2x25G}
+      - {a: ll, b: st, kind: physical, label: 25G}
+  - id: ops
+    label: Management and telemetry
+    at: [0, 3]
+    span: 3
+    kind: band
+    tone: amber
+    rows:
+      - tier: svc
+        items:
+          - {kind: svc, id: cvp, label: CloudVision, icon: controller}
+          - {kind: svc, id: avd, label: AVD + GitOps, icon: service}
+          - {kind: svc, id: tel, label: gNMI collector, icon: database}
+          - {kind: dev, id: oob, label: OOB mgmt, model: 720XP, count: 8}
+links:
+  - {a: net.isp, b: pop1.pe, kind: peering, label: 100G PNI}
+  - {a: net.ixp, b: pop1.pe, kind: peering, label: IXP eBGP RPKI}
+  - {a: net.tr, b: pop2.pe, kind: peering, label: Transit 400G}
+  - {a: net.isp, b: pop2.pe, kind: peering, label: 100G PNI}
+  - {a: aws.dx, b: pop1.dxr, kind: wan, label: DX 2x100G}
+  - {a: aws.dx, b: pop2.dxr, kind: wan, label: DX 2x100G}
+  - {a: pop1.pe, b: pop2.pe, kind: wan, label: SR backbone}
+  - {a: stu.ssp, b: pop1.sp, kind: overlay, label: EVPN DCI}
+  - {a: ops.cvp, b: pop1, kind: mgmt, label: gNMI}
+  - {a: ops.cvp, b: pop2, kind: mgmt, label: gNMI}
+  - {a: ops.cvp, b: stu, kind: mgmt, label: gNMI}
+flows:
+  - {id: video, label: AWS request to OCA stream, tone: red, hops: [aws.cp, aws.dx, pop1.dxr, pop1.sp, pop1.ol, pop1.oca, pop1.pe, net.isp]}
+panels:
+  - kind: bom
+    title: Bill of materials
+    columns: [Role, Model, Qty, Why]
+    rows:
+      - [Peering edge / core, 7800R3, 8, "FlexRoute full tables, AlgoMatch ACLs, VOQ deep buffer"]
+      - [DX border / WAN, 7280R3A, 4, "MACsec, Direct Connect isolation"]
+      - [PoP spine, 7060X5, 8, "400G high radix, low latency"]
+      - [OCA leaf, 7280R3, 8, "absorbs egress microbursts and speed mismatch"]
+      - [Studio spine, 7060X5, 2, "EVPN-VXLAN low latency"]
+      - [Studio leaf, 7050X4, 4, "25G workstations, feature-rich"]
+      - [Media leaf, 7130, 2, "ultra low latency"]
+      - [OOB, 720XP, 8, management]
+  - kind: risks
+    title: Top 3 risks
+    items:
+      - {text: "Egress microbursts or speed mismatch drop video at the ISP handoff; mitigated by VOQ deep-buffer R-series and gNMI burst alerts", ref: pop1.ol}
+      - {text: "Peering route leaks or hijacks; mitigated by RPKI origin validation and graceful shutdown before maintenance", ref: pop1.pe}
+      - {text: "AWS control-plane outage or DX failure stops steering; mitigated by dual DX, cached OCA state and plane isolation", ref: aws.dx}
+  - kind: day2
+    title: Day-2 operations
+    items:
+      - CloudVision change control, maintenance mode and hitless EOS upgrades
+      - "AVD + Git CI renders and validates configs before rollout"
+      - "gNMI/OpenConfig streaming telemetry detects microbursts and degraded paths"
+      - "MLAG ISSU on pairs, ECMP plus BFD for fast failover"

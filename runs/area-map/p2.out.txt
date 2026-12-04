@@ -1,0 +1,89 @@
+# Story: global video platform with two mirrored regional DCs (centre) flanked by two edge PoPs (left and right).
+# Reading direction: top to bottom. Users and creators enter at the top, then PoP or DC border, then fabric, then service tiers.
+# Inside each DC the tiers read border > spine > pipeline row (ingest > queues > GPU) > data row (origin, storage, metadata).
+# Hero = the two DC sites (2 columns each, 2 rows). R-series (VOQ) at border, origin, storage and PoP edge; X-series at spine and app/GPU leaves.
+# Traffic classes: latency-sensitive app = 100G straight links; bulk video = 400G; replication = teal dashed; streaming egress = peering/wan.
+# Isolation: management and Day-2 in its own centre band with empty cells either side. Panels in a bottom strip: BoM, risks, two flows, notes.
+title "Global video platform: two-region Arista reference architecture with edge PoPs"
+frame 16:9
+map
+  ext   ext   ext   ext   ext   ext
+  popa  dc1   dc1   dc2   dc2   popb
+  popa  dc1   dc1   dc2   dc2   popb
+  .     ops   ops   ops   ops   .
+  bom   risks fu    fp    notes notes
+end
+area ext  "Internet: creators and viewers" tone=slate layout=row justify=between
+area popa "Edge PoP A" tone=teal variant=site layout=col
+area popb "Edge PoP B" tone=teal variant=site layout=col
+area dc1  "Region 1 DC" tone=blue variant=site layout=tiers
+area dc2  "Region 2 DC" tone=blue variant=site layout=tiers
+area ops  "Day-2: CloudVision, automation, telemetry" tone=amber layout=row justify=center
+area bom   panel=bom
+area risks panel=risks
+area fu    panel=flow:f1
+area fp    panel=flow:f2
+area notes panel=notes
+node vw in=ext "Viewers" icon=user sub="5M concurrent"
+node cr in=ext "Creators" icon=user sub="10M uploads/day"
+node pea in=popa "PoP A edge router" sku=7280R3 count=2 sub="peering, full table"
+node cdna in=popa "CDN cache farm" icon=cdn count=120 sub="NVMe, 100G NICs"
+node peb in=popb "PoP B edge router" sku=7280R3 count=2 sub="peering, full table"
+node cdnb in=popb "CDN cache farm" icon=cdn count=120 sub="NVMe, 100G NICs"
+node bd1 in=dc1 "Border and DCI" sku=7280R3A count=2 tier=0 sub="400G DCI, transit"
+node sp1 in=dc1 "Spine" sku=7060X6 count=4 tier=1 sub="800G low latency"
+node ing1 in=dc1 "Upload ingress" sku=7050X4 count=6 tier=2 sub="25G, front end"
+node que1 in=dc1 "Processing queues" sku=7050X4 count=4 icon=queue tier=2 sub="25G, burst absorb"
+node gpu1 in=dc1 "Transcode GPU" sku=7060X5 count=8 icon=gpu tier=2 sub="256 GPU workers"
+node org1 in=dc1 "Origin delivery" sku=7280R3 count=4 icon=cdn tier=3 sub="deep-buffer egress"
+node stor1 in=dc1 "Object storage" sku=7280R3 count=8 icon=storage tier=3 sub="400G, incast safe"
+node meta1 in=dc1 "Metadata services" sku=7050X4 count=4 icon=database tier=3 sub="latency sensitive"
+node bd2 in=dc2 "Border and DCI" sku=7280R3A count=2 tier=0 sub="400G DCI, transit"
+node sp2 in=dc2 "Spine" sku=7060X6 count=4 tier=1 sub="800G low latency"
+node ing2 in=dc2 "Upload ingress" sku=7050X4 count=6 tier=2 sub="25G, front end"
+node que2 in=dc2 "Processing queues" sku=7050X4 count=4 icon=queue tier=2 sub="25G, burst absorb"
+node gpu2 in=dc2 "Transcode GPU" sku=7060X5 count=8 icon=gpu tier=2 sub="256 GPU workers"
+node org2 in=dc2 "Origin delivery" sku=7280R3 count=4 icon=cdn tier=3 sub="deep-buffer egress"
+node stor2 in=dc2 "Object storage" sku=7280R3 count=8 icon=storage tier=3 sub="400G, incast safe"
+node meta2 in=dc2 "Metadata services" sku=7050X4 count=4 icon=database tier=3 sub="latency sensitive"
+node cvp in=ops "CloudVision" icon=controller sub="CVP, streaming state"
+node avd in=ops "AVD automation" icon=service sub="CI/CD, EVPN intent"
+node tel in=ops "Telemetry" icon=database sub="LANZ, INT, flow"
+link vw -> pea kind=peering speed=400G "viewers"
+link vw -> peb kind=peering speed=400G "viewers"
+link cr -> bd1 kind=wan speed=100G "ingest"
+link cr -> bd2 kind=wan speed=100G "ingest"
+link pea -- cdna kind=physical speed=100G "cache 100G"
+link peb -- cdnb kind=physical speed=100G "cache 100G"
+link pea -- bd1 kind=wan speed=400G "origin fill"
+link peb -- bd2 kind=wan speed=400G "origin fill"
+link bd1 -- sp1 kind=lag speed=400G "4x400G LAG"
+link bd2 -- sp2 kind=lag speed=400G "4x400G LAG"
+mesh sp1 -- ing1,que1,gpu1,org1,stor1,meta1 kind=physical speed=400G "400G ECMP"
+mesh sp2 -- ing2,que2,gpu2,org2,stor2,meta2 kind=physical speed=400G "400G ECMP"
+link ing1 -- que1 kind=physical speed=100G "app 100G"
+link que1 -- gpu1 kind=physical speed=100G "app 100G"
+link gpu1 -- stor1 kind=physical speed=400G "bulk 400G"
+link stor1 -- meta1 kind=physical speed=100G "publish"
+link ing2 -- que2 kind=physical speed=100G "app 100G"
+link que2 -- gpu2 kind=physical speed=100G "app 100G"
+link gpu2 -- stor2 kind=physical speed=400G "bulk 400G"
+link stor2 -- meta2 kind=physical speed=100G "publish"
+link bd1 -- bd2 kind=wan speed=400G "DCI 4x400G"
+link stor1 -- stor2 kind=replication speed=400G "geo replication"
+link sp1 -- sp2 kind=overlay "EVPN/VXLAN"
+link cvp -> dc1 kind=mgmt
+link cvp -> dc2 kind=mgmt
+link cvp -> popa kind=mgmt
+link cvp -> popb kind=mgmt
+link avd -> cvp kind=mgmt
+link tel -> cvp kind=mgmt
+flow f1 "Upload to publish" : cr > bd1 > sp1 > ing1 > que1 > gpu1 > stor1 > meta1
+flow f2 "Viewer playback via edge" : vw > pea > cdna > pea > bd1 > sp1 > org1
+risk r1 on=bd1,bd2 sev=high "Border and DCI pairs share optical paths; use diverse fibre routes and anycast steering to the surviving region"
+risk r2 on=org1,org2 sev=med "Cache-fill storms can congest origin egress; coalesce requests, alert on LANZ and rely on VOQ buffers"
+risk r3 on=stor1,stor2 sev=med "Replication bursts can starve app traffic; separate bulk VRF, QoS classes and rate limits"
+bom 7050X4 qty=16 role="PoP cache-server leaves (not drawn)"
+note "10M uploads/day at 3x peak, ~100 MB each is ~280 Gb/s ingest; 5M viewers x 5 Mb/s is 25 Tb/s, ~90% from PoPs"
+note "R-series (VOQ) at border, origin, storage and PoP edge for incast; X-series at spine and app/GPU leaf for latency"
+note "eBGP underlay, EVPN/VXLAN VRFs (app, bulk, mgmt); each region is a fault domain, GSLB shifts viewers on failure"

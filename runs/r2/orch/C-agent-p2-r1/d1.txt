@@ -1,0 +1,61 @@
+%% PLAN: Internet zone on top (uploaders, viewers, ISPs); two edge PoPs below; two mirrored regional DCs (like=); ops band at bottom.
+%% PoP edge R-series (full tables, peering, egress buffering); spines and GPU/app leaves X-series (low latency, radix); storage and origin leaves R-series (incast, bulk replication).
+%% Sizing: 10M uploads/day ~ 115/s; 5M viewers x ~5 Mb/s ~ 25 Tb/s egress served mostly at PoPs/CDN, origin fill ~5% per region.
+%% Segmentation: VRF APP (latency-sensitive) vs VRF BULK (transcode, replication) vs VRF STREAM (origin/egress); eBGP L3LS + EVPN-VXLAN; ECN/PFC-free, deep buffers on R.
+%% Failure containment: per-pod leaf pairs, DCI EVPN between regions, async object replication for regional recovery; telemetry via CloudVision/gNMI + INT/latency analyzer.
+%% Flows: upload-to-publish (uploader > PoP > DC1 ingress > queue > GPU > storage > metadata) and viewer playback (viewer > PoP edge cache > origin).
+title "Global video platform: 2 regions + 2 edge PoPs" sub="10M uploads/day, 5M concurrent viewers; eBGP L3LS, EVPN-VXLAN, VRF APP / BULK / STREAM"
+tiers ext:"Internet" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Internet: creators & viewers" at=0,0 span=2 kind=zone tone=slate
+  ext: svc up "Creators (uploads)" user x10M | svc isp "Transit / IXP" internet | svc vw "Viewers" user x5M
+end
+site pop1 "Edge PoP 1" at=0,1 kind=zone tone=teal
+  pop: pair pe "PoP edge" 7280R3 badge=FlexRoute,peering
+  svc: svc ec "Edge cache / streaming" cdn x200
+  pe == ec "4x100G"
+end
+site pop2 "Edge PoP 2" at=1,1 like=pop1
+site dc1 "Region 1 DC" at=0,2 tone=blue
+  edge:  pair be "Border / DCI" 7280R3A badge=MACsec,VOQ
+  spine: pair sp "Spine" 7060X5
+  leaf:  pair al "App leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair sl "Storage leaf" 7280R3 | pair ol "Origin leaf" 7280R3
+  svc:   [ing "Upload ingress + queues" tone=amber: svc api "Upload API" service x20, svc q "Processing queues" queue] | [meta "Metadata (VRF APP)" tone=green: svc md "Metadata DB" database x6] | [gpu "Transcode (VRF BULK)" tone=purple: svc tc "GPU workers" gpu x500] | [stor "Object storage" tone=blue: svc obj "Object store" storage] | [orig "Origin (VRF STREAM)" tone=pink: svc og "Origin cache" cdn x40]
+  be == sp "2x400G"
+  mesh spine -- leaf "eBGP 2x400G"
+  al == ing "2x100G"
+  al == meta "2x25G"
+  gl == gpu "2x100G"
+  sl == stor "4x100G"
+  ol == orig "2x100G"
+end
+site dc2 "Region 2 DC" at=1,2 like=dc1
+site ops "CloudVision, automation & telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / LANZ telemetry" database | dev oob "OOB mgmt" 720XP x8
+end
+net.isp -p- pop1.pe "2x100G transit"
+net.isp -p- pop2.pe "2x100G transit"
+pop1.pe -w- dc1.be "WAN 4x100G"
+pop2.pe -w- dc2.be "WAN 4x100G"
+dc1.be -w- dc2.be "DCI EVPN 4x400G"
+dc1.obj >> dc2.obj "Async replication"
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+flow pub "Upload-to-publish" tone=amber: net.up > net.isp > pop1.pe > dc1.be > dc1.sp > dc1.al > dc1.api > dc1.q > dc1.tc > dc1.obj > dc1.md
+flow play "Viewer playback" tone=purple: net.vw > net.isp > pop2.pe > pop2.ec > dc2.be > dc2.sp > dc2.ol > dc2.og
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: PoP edge | 7280R3 | 4 | FlexRoute, deep buffer egress
+  row: Border / DCI | 7280R3A | 4 | MACsec DCI, 400G
+  row: Spine | 7060X5 | 4 | 400G radix, low latency
+  row: App / GPU leaf | 7050X4 / 7060X5 | 8 | latency-sensitive, GPU fabric
+  row: Storage / origin leaf | 7280R3 | 8 | incast, bulk replication
+  row: OOB | 720XP | 8 | management
+panel risks "Top 3 risks"
+  - "Viral-event egress spike saturates PoP transit" @pop1.pe
+  - "Async replication lag raises regional RPO" @dc1.obj
+  - "GPU transcode bursts incast on queues/storage" @dc1.tc
+panel day2 "Day-2 operations"
+  - "CloudVision change control; AVD + Git CI renders configs"
+  - "gNMI + LANZ congestion visibility; per-VRF failure containment"
+panel notes "Sizing and design notes"
+  - "R-series: PoP edge, DCI, storage, origin (deep buffer, big tables); X-series: spine, app, GPU leaves"
+  - "Regional recovery: DNS/anycast steering to surviving region, DCI EVPN"

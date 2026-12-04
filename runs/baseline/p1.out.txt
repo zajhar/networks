@@ -1,0 +1,158 @@
+{
+  "title": "Netflix-style Split-Plane Network on Arista EOS + CloudVision",
+  "groups": [
+    { "id": "g-aws", "label": "AWS Control Plane (isolated via Direct Connect)", "row": 0, "col": 0, "rowSpan": 1, "colSpan": 3, "tone": "amber" },
+    { "id": "g-ops", "label": "Day-2: CloudVision + AVD GitOps + Streaming Telemetry", "row": 0, "col": 4, "rowSpan": 1, "colSpan": 4, "tone": "purple" },
+    { "id": "g-ext", "label": "External Peers", "row": 2, "col": 1, "rowSpan": 1, "colSpan": 3, "tone": "slate" },
+    { "id": "g-edge", "label": "Peering Edge (R-series, deep buffer, FlexRoute)", "row": 3, "col": 0, "rowSpan": 1, "colSpan": 4, "tone": "blue" },
+    { "id": "g-core", "label": "Core / Spine (R-series VOQ, eBGP L3LS)", "row": 4, "col": 1, "rowSpan": 1, "colSpan": 2, "tone": "teal" },
+    { "id": "g-oca", "label": "Open Connect PoP: OCA Leaf + Appliances (LACP LAGs)", "row": 5, "col": 0, "rowSpan": 2, "colSpan": 4, "tone": "green" },
+    { "id": "g-studio", "label": "Studio Media Fabric (optional, low latency east-west)", "row": 4, "col": 5, "rowSpan": 3, "colSpan": 3, "tone": "pink" }
+  ],
+  "nodes": [
+    { "id": "aws-cp", "label": "AWS Control Plane", "sublabel": "Playback, auth, catalog, billing", "icon": "cloud", "row": 0, "col": 0, "group": "g-aws", "tone": "amber" },
+    { "id": "aws-steer", "label": "Steering Service", "sublabel": "OCA selection and manifests", "icon": "service", "row": 0, "col": 1, "group": "g-aws", "tone": "amber" },
+
+    { "id": "git", "label": "Git + CI", "sublabel": "Source of truth, PR review", "icon": "service", "row": 0, "col": 4, "group": "g-ops", "tone": "purple" },
+    { "id": "avd", "label": "AVD", "sublabel": "Ansible: design, build, deploy", "icon": "service", "row": 0, "col": 5, "group": "g-ops", "tone": "purple" },
+    { "id": "cvp", "label": "CloudVision", "sublabel": "Change control, upgrades, compliance", "icon": "controller", "row": 0, "col": 6, "group": "g-ops", "tone": "purple" },
+    { "id": "tel", "label": "gNMI / OpenConfig Telemetry", "sublabel": "TerminAttr, LANZ microbursts", "icon": "service", "row": 0, "col": 7, "group": "g-ops", "tone": "purple" },
+
+    { "id": "ixp", "label": "IXPs", "sublabel": "Route servers + bilateral", "icon": "internet", "row": 2, "col": 1, "group": "g-ext", "tone": "slate" },
+    { "id": "transit", "label": "Transit Providers", "sublabel": "Full tables, backup egress", "icon": "internet", "row": 2, "col": 2, "group": "g-ext", "tone": "slate" },
+    { "id": "isp", "label": "ISP Eyeball Networks", "sublabel": "PNI / embedded OCA paths", "icon": "internet", "row": 2, "col": 3, "group": "g-ext", "tone": "slate" },
+
+    { "id": "dx", "label": "Direct Connect Edge", "model": "7280R3A", "sublabel": "Isolated VRF, MACsec option", "icon": "router", "row": 3, "col": 0, "group": "g-edge", "tone": "amber" },
+    { "id": "pe1", "label": "Peering Edge IXP", "model": "7280R3", "sublabel": "RPKI ROV, graceful shutdown", "icon": "router", "row": 3, "col": 1, "group": "g-edge", "tone": "blue" },
+    { "id": "pe2", "label": "Peering Edge Transit", "model": "7280R3", "sublabel": "FlexRoute full tables", "icon": "router", "row": 3, "col": 2, "group": "g-edge", "tone": "blue" },
+    { "id": "pe3", "label": "Peering Edge ISP PNI", "model": "7280R3", "sublabel": "100G/400G speed mismatch", "icon": "router", "row": 3, "col": 3, "group": "g-edge", "tone": "blue" },
+
+    { "id": "core1", "label": "Core/Spine 1", "model": "7800R3", "sublabel": "VOQ, AlgoMatch ACLs, SSU", "icon": "spine", "row": 4, "col": 1, "group": "g-core", "tone": "teal" },
+    { "id": "core2", "label": "Core/Spine 2", "model": "7800R3", "sublabel": "VOQ, AlgoMatch ACLs, SSU", "icon": "spine", "row": 4, "col": 2, "group": "g-core", "tone": "teal" },
+
+    { "id": "leaf1", "label": "OCA Leaf 1", "model": "7060X5", "sublabel": "Shallow buffer, 400G", "icon": "leaf", "row": 5, "col": 1, "group": "g-oca", "tone": "green" },
+    { "id": "leaf2", "label": "OCA Leaf 2", "model": "7060X5", "sublabel": "Shallow buffer, 400G", "icon": "leaf", "row": 5, "col": 2, "group": "g-oca", "tone": "green" },
+    { "id": "leaf3", "label": "OCA Leaf (mixed speed)", "model": "7280R3", "sublabel": "Deep buffer, 100G/400G mix", "icon": "leaf", "row": 5, "col": 3, "group": "g-oca", "tone": "green" },
+
+    { "id": "oca1", "label": "OCA 1", "sublabel": "Flash/disk video cache", "icon": "server", "row": 6, "col": 1, "group": "g-oca", "tone": "green" },
+    { "id": "oca2", "label": "OCA 2", "sublabel": "Flash/disk video cache", "icon": "server", "row": 6, "col": 2, "group": "g-oca", "tone": "green" },
+    { "id": "oca3", "label": "OCA 3", "sublabel": "Legacy 100G NICs", "icon": "server", "row": 6, "col": 3, "group": "g-oca", "tone": "green" },
+
+    { "id": "oob", "label": "OOB Management", "model": "720XP", "sublabel": "Out-of-band access", "icon": "switch", "row": 3, "col": 6, "tone": "slate" },
+
+    { "id": "stu-spine", "label": "Studio Spine", "model": "7060X5", "sublabel": "Low latency, high radix", "icon": "spine", "row": 4, "col": 6, "group": "g-studio", "tone": "pink" },
+    { "id": "stu-l1", "label": "Studio Leaf 1", "model": "7050X4", "sublabel": "Feature-rich ToR", "icon": "leaf", "row": 5, "col": 5, "group": "g-studio", "tone": "pink" },
+    { "id": "stu-l2", "label": "Studio Leaf 2", "model": "7050X4", "sublabel": "Feature-rich ToR", "icon": "leaf", "row": 5, "col": 7, "group": "g-studio", "tone": "pink" },
+    { "id": "edit", "label": "Edit / Render GPUs", "icon": "gpu", "row": 6, "col": 5, "group": "g-studio", "tone": "pink" },
+    { "id": "media", "label": "Live Media Gear", "model": "7130", "sublabel": "L1 ultra low latency", "icon": "switch", "row": 6, "col": 6, "group": "g-studio", "tone": "pink" },
+    { "id": "store", "label": "Media Storage", "icon": "storage", "row": 6, "col": 7, "group": "g-studio", "tone": "pink" }
+  ],
+  "edges": [
+    { "from": "aws-cp", "to": "aws-steer", "label": "Service calls", "kind": "flow" },
+    { "from": "aws-cp", "to": "dx", "label": "Direct Connect private VIF (control plane only)", "kind": "wan" },
+    { "from": "dx", "to": "core1", "label": "Isolated mgmt/steering VRF", "kind": "overlay" },
+
+    { "from": "ixp", "to": "pe1", "label": "eBGP + RPKI", "kind": "peering" },
+    { "from": "transit", "to": "pe2", "label": "eBGP full table", "kind": "peering" },
+    { "from": "isp", "to": "pe3", "label": "PNI eBGP", "kind": "peering" },
+
+    { "from": "pe1", "to": "core1", "kind": "physical" },
+    { "from": "pe1", "to": "core2", "kind": "physical" },
+    { "from": "pe2", "to": "core1", "kind": "physical" },
+    { "from": "pe2", "to": "core2", "kind": "physical" },
+    { "from": "pe3", "to": "core1", "kind": "physical" },
+    { "from": "pe3", "to": "core2", "kind": "physical" },
+
+    { "from": "core1", "to": "leaf1", "label": "eBGP L3LS", "kind": "physical" },
+    { "from": "core1", "to": "leaf2", "kind": "physical" },
+    { "from": "core1", "to": "leaf3", "kind": "physical" },
+    { "from": "core2", "to": "leaf1", "kind": "physical" },
+    { "from": "core2", "to": "leaf2", "kind": "physical" },
+    { "from": "core2", "to": "leaf3", "kind": "physical" },
+
+    { "from": "leaf1", "to": "oca1", "label": "LACP LAG", "kind": "lag" },
+    { "from": "leaf2", "to": "oca2", "label": "LACP LAG", "kind": "lag" },
+    { "from": "leaf3", "to": "oca3", "label": "LACP LAG", "kind": "lag" },
+
+    { "from": "core2", "to": "stu-spine", "label": "EVPN-VXLAN / SR handoff", "kind": "overlay" },
+    { "from": "stu-spine", "to": "stu-l1", "kind": "physical" },
+    { "from": "stu-spine", "to": "stu-l2", "kind": "physical" },
+    { "from": "stu-l1", "to": "edit", "kind": "physical" },
+    { "from": "stu-l1", "to": "media", "kind": "physical" },
+    { "from": "stu-l2", "to": "store", "kind": "physical" },
+
+    { "from": "git", "to": "avd", "label": "PR / CI", "kind": "flow" },
+    { "from": "avd", "to": "cvp", "label": "Studio + core configs", "kind": "mgmt" },
+    { "from": "cvp", "to": "tel", "label": "Streaming state", "kind": "flow" },
+    { "from": "cvp", "to": "oob", "label": "OOB mgmt", "kind": "mgmt" },
+    { "from": "cvp", "to": "core1", "label": "TerminAttr / gNMI", "kind": "mgmt" }
+  ],
+  "notes": [
+    {
+      "title": "Hardware BoM (per large PoP, indicative)",
+      "table": {
+        "columns": ["Tier", "Platform", "Qty", "Why"],
+        "rows": [
+          ["Peering edge", "7280R3", "6", "Deep buffer VOQ, FlexRoute full tables"],
+          ["DX edge", "7280R3A", "2", "WAN/DCI, MACsec option"],
+          ["Core/spine", "7800R3", "2", "Modular VOQ, AlgoMatch ACLs, hitless SSU"],
+          ["OCA leaf (uniform)", "7060X5", "8", "High radix, low cost per 400G port"],
+          ["OCA leaf (mixed)", "7280R3", "2", "Speed mismatch absorption"],
+          ["Studio spine", "7060X5", "2", "Low latency east-west"],
+          ["Studio leaf", "7050X4", "4", "25G/100G ToR + 400G uplinks"],
+          ["Media L1", "7130", "2", "Ultra low latency media paths"],
+          ["OOB", "720XP", "2", "Out-of-band management"]
+        ]
+      },
+      "row": 7,
+      "col": 0
+    },
+    {
+      "title": "End-to-end traffic flow",
+      "lines": [
+        "1. Client app calls AWS control plane (auth, playback) over the internet.",
+        "2. Steering service in AWS picks the best OCA and returns manifest URLs.",
+        "3. AWS-to-PoP control traffic rides Direct Connect on 7280R3A in an isolated VRF.",
+        "4. Client opens HTTPS to the chosen OCA (IP reachable via ISP).",
+        "5. OCA streams video out through its LACP LAG to the 7060X5 leaf.",
+        "6. Leaf ECMPs over eBGP to the 7800R3 core, then to a 7280R3 peering edge.",
+        "7. Edge forwards to the ISP via PNI or IXP using the FlexRoute-selected best path.",
+        "8. Deep-buffer VOQ absorbs 400G-to-100G microbursts before hitting the ISP."
+      ],
+      "row": 7,
+      "col": 3
+    },
+    {
+      "title": "Top 3 architectural risks and mitigations",
+      "lines": [
+        "1. Egress microbursts and speed mismatch cause drops: 7280R3/7800R3 VOQ deep buffers, LANZ + gNMI alerts.",
+        "2. Peering leaks, hijacks or maintenance blackholes: RPKI ROV, max-prefix, BGP graceful shutdown, ECMP across edges.",
+        "3. Control-plane coupling to AWS or upgrade outages: isolated DX VRF, dual DX edges, hitless SSU/ISSU, AVD + CloudVision change control with rollback."
+      ],
+      "row": 7,
+      "col": 6
+    },
+    {
+      "title": "Routing and resiliency",
+      "lines": [
+        "eBGP L3LS underlay (unique ASN per tier).",
+        "EVPN-VXLAN only for studio tenants; SR-MPLS/SRv6 for core TE where needed.",
+        "RPKI ROV + graceful shutdown on all peers.",
+        "BFD, ECMP, dual-homed everything.",
+        "Hitless EOS upgrades (SSU on modular, maintenance mode on fixed)."
+      ],
+      "row": 0,
+      "col": 8
+    },
+    {
+      "title": "Silicon choices",
+      "lines": [
+        "R-series (Jericho2 VOQ, deep buffer): peering edge and core for full tables, AlgoMatch ACLs and microburst absorption.",
+        "X-series (Tomahawk4 / Trident4): OCA leaf and studio where traffic is uniform, shallow buffers and low latency suffice.",
+        "7130 only for L1 latency-critical media paths."
+      ],
+      "row": 3,
+      "col": 8
+    }
+  ]
+}

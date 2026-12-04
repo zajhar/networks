@@ -1,0 +1,30 @@
+{
+  "items": {
+    "A": {"checklist": 22, "missing": ["P1-14", "RD-08", "P1-05 (partial)"], "readability": 3, "technical": 3, "visual": 3, "completeness": 4,
+      "best": "Clean three-zone split (PoP / isolated AWS / optional studio) with amber R-series vs blue X-series encoding and a full legend, BoM, risks, and notes panel set.",
+      "worst": "No real AWS-to-OCA-to-ISP flow: the AWS flow ends at a steering controller and then CloudVision, DX edges dash into the PoP spine and studio, and the OCA leaf is a 7050X4 serving only 'x8' OCAs."},
+    "B": {"checklist": 24, "missing": ["P1-14 (partial: two chained flows rather than one)"], "readability": 5, "technical": 4, "visual": 4, "completeness": 5,
+      "best": "Clearest tier ladder (external > peering > core > spine > leaf > OCAs) with a numbered AWS > DX > control edge > core > spine > leaf > OCA path, 7280R3 OCA leaves, and risks that each name an Arista mitigation.",
+      "worst": "The canvas is clipped: the title is cut at the top and the CloudVision band at the bottom. The BoM has no OOB row, and the end-to-end story is split across two flow cards."},
+    "C": {"checklist": 24, "missing": ["P1-15 (risks listed without mitigations)"], "readability": 4, "technical": 5, "visual": 4, "completeness": 4,
+      "best": "Most architecturally credible: a 7800R3 SR-MPLS backbone/DX block separate from the PoP, 7280R3 OCA leaves with VOQ/LACP badges, a 7130 studio low-latency node, and a well-reasoned BoM.",
+      "worst": "The risk panel only names the risks and gives no mitigations, and the side panels sit at the far right edge with a lot of empty space above the topology."},
+    "D": {"checklist": 21, "missing": ["RD-03", "RD-01 (badge over DX label)", "P1-09 (partial: no R/X tone difference on nodes)", "RD-07 (ops box detached far left)"], "readability": 3, "technical": 4, "visual": 2, "completeness": 5,
+      "best": "A single numbered end-to-end flow (AWS > DX > core > OCA leaf > OCA > core > peering > ISP), plus RPKI/GSHUT/hitless ISSU badges right on the nodes.",
+      "worst": "The orthogonal peering wiring tangles, the subtitle is truncated, the Operations box floats in the bottom-left, and the layout has large dead areas."},
+    "E": {"checklist": 19, "missing": ["P1-02 (OCAs enumerated 1/2/3)", "P1-14 (flow text-only, not on canvas)", "RD-01", "RD-03", "RD-04", "RD-08"], "readability": 2, "technical": 4, "visual": 2, "completeness": 5,
+      "best": "Richest technical text: a silicon-choices panel (Jericho2 vs TH4/T4), a mixed 7060X5/7280R3 OCA leaf rationale, a 9-row BoM, and risks with concrete mitigations.",
+      "worst": "Almost every node label is truncated ('AWS Control...', 'Peering Edg...'), groups overlap and hide their own titles, and the flow is prose only."},
+    "F": {"checklist": 23, "missing": ["RD-03", "RD-08"], "readability": 3, "technical": 4, "visual": 3, "completeness": 5,
+      "best": "Complete coverage: an 8-step numbered AWS > DX > core > OCA > peering > ISP flow, a BoM with a silicon column, 7280R3 OCA leaves, and three risks with mitigations.",
+      "worst": "The peering-to-core mesh and the flow lines pile onto the peering boxes, management lines wander, the legend is stranded in the bottom corner, and the subtitle carries generator metadata."},
+    "G": {"checklist": 19, "missing": ["P1-05 (AWS sits inside External group)", "P1-06 (studio not marked optional)", "RD-01", "RD-03", "RD-04", "RD-08"], "readability": 2, "technical": 4, "visual": 2, "completeness": 4,
+      "best": "Strong engineering detail: link speeds, SR-MPLS fill, a CP VRF, ST 2110 media, hot/fill OCA tiers, and a detailed BoM and risk mitigations.",
+      "worst": "Orthogonal-maze wiring with overlapping edge labels across the top, AWS placed alongside the IXPs so the split plane is not visible, and the studio is not flagged as optional."},
+    "H": {"checklist": 24, "missing": ["P1-15 (risks listed without mitigations)"], "readability": 5, "technical": 4, "visual": 4, "completeness": 4,
+      "best": "A very clean three-column split (PoP / control-plane edge / optional studio) with VRF CONTROL and VRF MEDIA zones. The subtitle states eBGP L3LS, EVPN, RPKI, GSHUT, and LACP at a glance.",
+      "worst": "The risks have no mitigations, and the studio fabric hangs off the control-plane spine, which blurs the control and media separation."}
+  },
+  "ranking": ["B", "H", "C", "F", "D", "A", "E", "G"],
+  "notes": "Top 3: B wins on the cleanest tier ladder plus a numbered AWS->DX->OCA path and risks with mitigations. H is nearly as clean with explicit VRF zoning but its risks lack mitigations. C is the most technically credible (separate 7800R3 SR backbone) but its risks also lack mitigations and its panels are pushed to the edge. B, C and H share a template and differ mainly in content discipline. Bottom 2: E has excellent text content but truncated labels, overlapping groups, enumerated OCAs and a prose-only flow. G has an orthogonal-maze top band with overlapping labels, AWS not visually separated from the Internet, and the studio not marked optional. F and D are the only ones with a single numbered end-to-end flow and would rank higher on coverage alone, but their wiring is messy. All use catalog SKUs (7800R3, 7280R3, 7280R3A, 7060X5, 7050X4, 7130, 720XP) and none put X-series at the Internet edge."
+}

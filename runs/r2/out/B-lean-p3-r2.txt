@@ -1,0 +1,64 @@
+%% 2,048 GPUs = 256 servers x 8 rails x 400G; backend is rail-optimized, 8 rails x 8 leaves, non-blocking 1:1 (32 down / 32 up per leaf).
+%% Backend: 7060X5 leaf (64x400G, shallow buffer fine: lossless PFC/ECN, low latency); 16x 7060X6 spine (64x800G = 128x400G radix covers all 64 leaves x 2 links). Deep buffer not needed for synchronized collectives.
+%% Frontend + storage: bursty many-to-one checkpoint incast, so 7800R4 deep-buffer spine and 7280R3 storage leaf; 7060X5 frontend leaf.
+%% Collective path: GPU NIC > rail leaf > backend spine > rail leaf > GPU NIC (same rail stays on one leaf, one hop). Checkpoint path: server frontend NIC > FE leaf > 7800R4 > storage leaf > parallel FS nodes.
+%% RoCEv2: PFC on priority 3 with watchdog, ECN/DCQCN thresholds, dynamic load balancing (flowlet/RSHP) for elephant flows. Failure domain: one rail = 1/8 of GPU bandwidth, one spine = 1/16.
+%% CloudVision streams telemetry (ECN marks, PFC pauses, drops, FEC/flap counters) for congestion and flap detection; OOB on 720XP.
+title "AI training cluster 2,048 GPUs" sub="256 servers x 8 GPU x 400G; rail-optimized backend, separate frontend, storage and OOB"
+tiers spine:"Spine" leaf:"Leaf / Rail" host:"GPU servers" svc:"Storage"
+site be "Backend fabric (RoCEv2)" at=0,0 kind=plane tone=purple
+  spine: bsp "Backend spine" 7060X6 x16 badge=800G,non-blocking
+  leaf: brl "Rail leaf" 7060X5 x64 badge=8 rails
+  mesh spine -- leaf "2x400G ECMP"
+end
+site fe "Frontend fabric" at=1,0 kind=plane tone=blue
+  spine: fsp "Frontend spine" 7800R4 x2 badge=deep buffer
+  leaf: ftl "Frontend leaf" 7060X5 x4
+  mesh spine -- leaf "2x400G"
+end
+site gpu "GPU compute pod" at=0,1 span=2 kind=zone tone=green
+  host: srv "GPU server (8x400G)" server x256 sub="8 GPU, 8 rail NICs + 2 FE NICs"
+end
+site st "Storage network" at=0,2 kind=plane tone=amber
+  spine: ssp "Storage spine" 7800R4 x2 badge=deep buffer,VOQ
+  leaf: stl "Storage leaf" 7280R3 x8
+  svc: pfs "Parallel FS nodes" storage x32 tone=amber sub="NVMe, 2x400G each"
+  mesh spine -- leaf "2x400G"
+  stl -- pfs "400G"
+end
+site sch "Scheduler and services" at=1,2 kind=zone tone=slate
+  svc: slurm "Slurm / K8s" service tone=slate
+  svc: cvp "CloudVision" controller tone=teal
+end
+site oob "Out-of-band management" at=0,3 span=2 kind=band tone=neutral
+  leaf: oobsw "OOB switch" 720XP x16
+end
+gpu.srv -- be.brl "8x400G rails"
+gpu.srv -- fe.ftl "2x200G FE"
+fe.fsp -- st.ssp "4x400G"
+fe.ftl -- sch.slurm "job control"
+oob.oobsw .. be.bsp "mgmt"
+oob.oobsw .. gpu.srv "BMC"
+sch.cvp .. oob "gNMI telemetry"
+flow collective "GPU-to-GPU collective" tone=purple: gpu.srv > be.brl > be.bsp > be.brl > gpu.srv
+flow checkpoint "Checkpoint to storage" tone=amber: gpu.srv > fe.ftl > fe.fsp > st.ssp > st.stl > st.pfs
+panel bom "Bill of materials" table: Role | Model | Qty | Note
+  row: Backend leaf | 7060X5 | 64 | 8 per rail, 32 down / 32 up
+  row: Backend spine | 7060X6 | 16 | 64x800G, 2 links per leaf
+  row: Frontend spine | 7800R4 | 2 | deep buffer
+  row: Frontend leaf | 7060X5 | 4 | server FE NICs
+  row: Storage leaf | 7280R3 | 8 | FlexRoute, deep buffer
+  row: Storage spine | 7800R4 | 2 | incast absorption
+  row: OOB | 720XP | 16 | 1G mgmt, BMC
+panel risks "Top 3 risks"
+  - "PFC storms or deadlock on lossless backend; mitigate with watchdog and ECN tuned before PFC" @be.bsp
+  - "Elephant-flow hash collisions cause hot spines; use dynamic load balancing and flowlet spraying" @be.brl
+  - "Checkpoint incast overruns storage leaf buffers; rely on 7800R4/7280R3 deep buffers and staggered writes" @st.stl
+panel day2 "Day-2 operations"
+  - "CloudVision streaming telemetry: ECN marks, PFC pause counters, queue depth, drops"
+  - "Flap and FEC-error detection on 400G optics with automated link isolation"
+  - "Config validation and rail-consistency checks via CloudVision change control"
+panel notes "Design notes"
+  - "Rail-optimized: rail N of every server lands on the same leaf group, one-hop collectives"
+  - "Failure domain: one leaf = 32 GPUs, one rail = 1/8 bandwidth, one spine = 1/16 capacity"
+  - "7060X6 chosen for radix and low latency; 7800R4 only where deep buffers matter"

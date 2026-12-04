@@ -1,0 +1,19 @@
+{"op":"replace_line","match":"site net \"Creators, transit & viewers\"","text":"site net \"Creators, transit & viewers\" at=0,0 span=3 kind=zone tone=slate"}
+{"op":"add_site","text":"site p3 \"Edge PoP 3 (EU)\" at=2,1 like=p1","before":"dc1"}
+{"op":"replace_line","match":"dev gl \"GPU leaf\" 7060X5 x8","text":"leaf:  dev ul \"Ingress leaf\" 7050X4 x8 | dev gl \"GPU leaf\" 7060X6 x8 | dev sl \"Storage leaf\" 7280R3 x6 | dev al \"App leaf\" 7050X4 x8 | dev ol \"Origin leaf\" 7280R3 x6"}
+{"op":"add_site","text":"site dc3 \"Region 3 DC (EU)\" at=2,2 like=dc1","before":"ops"}
+{"op":"replace_line","match":"site ops \"Management & telemetry\"","text":"site ops \"Management & telemetry\" at=0,3 span=3 kind=band tone=amber"}
+{"op":"add_line","after":"net.isp -p- p2.pr \"Transit\"","text":"net.isp -p- p3.pr \"Transit\""}
+{"op":"add_line","after":"p2.pr -w- dc2.be \"WAN 4x100G\"","text":"p3.pr -w- dc3.be \"WAN 4x100G\""}
+{"op":"add_line","after":"dc1.be -w- dc2.be \"DCI EVPN 8x400G\"","text":"dc1.be -w- dc3.be \"DCI EVPN 8x400G\"\ndc2.be -w- dc3.be \"DCI EVPN 8x400G\""}
+{"op":"add_line","after":"dc1.obj >> dc2.obj \"Async replication\"","text":"dc2.obj >> dc3.obj \"Async replication\""}
+{"op":"add_line","after":"ops.cvp .. p2 \"gNMI\"","text":"ops.cvp .. dc3 \"gNMI\"\nops.cvp .. p3 \"gNMI\""}
+{"op":"add_line","after":"flow play \"Viewer playback\" tone=purple: net.vw > p2.cch > p2.pr > dc2.be > dc2.sp > dc2.ol > dc2.org","text":"flow repl \"Cross-region replication\" tone=amber: dc1.tc > dc1.obj > dc2.obj > dc3.obj"}
+{"op":"replace_line","match":"row: Border / DCI | 7280R3 | 8 |","text":"row: Border / DCI | 7280R3 | 12 | deep buffer, FlexRoute, MACsec DCI"}
+{"op":"replace_line","match":"row: Spine | 7060X5 | 8 |","text":"row: Spine | 7060X5 | 12 | 400G high radix, low latency"}
+{"op":"replace_line","match":"row: Ingress + app leaf | 7050X4 | 32 |","text":"row: Ingress + app leaf | 7050X4 | 48 | EVPN leaf, 25/100G hosts"}
+{"op":"replace_line","match":"row: GPU leaf | 7060X5 | 16 |","text":"row: GPU leaf | 7060X6 | 24 | 800G GPU NICs, low latency"}
+{"op":"replace_line","match":"row: Storage + origin leaf | 7280R3 | 24 |","text":"row: Storage + origin leaf | 7280R3 | 36 | incast and egress bursts"}
+{"op":"replace_line","match":"row: PoP edge | 7280R3 | 4 |","text":"row: PoP edge | 7280R3 | 6 | peering, full tables"}
+{"op":"replace_line","match":"X-series: spine, ingress, GPU leaves (latency, radix)","text":"  - \"R-series: border, storage, origin leaves (deep buffer, VOQ). X-series: spine, ingress, GPU leaves (7060X6 for GPU; latency, radix)\""}
+{"op":"add_line","after":"panel notes \"Design notes\"","text":"  - \"Region 3 (EU) mirrors Regions 1-2 with its own edge PoP; full DCI EVPN triangle; async object replication chained Region 1 > 2 > 3\""}

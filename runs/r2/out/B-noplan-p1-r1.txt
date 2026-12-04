@@ -1,0 +1,70 @@
+title "Netflix on Arista: split-plane video delivery" sub="Open Connect egress, IXP/transit peering, AWS control plane via Direct Connect, optional studio fabric"
+tiers ext:"External" pop:"Peering edge" edge:"Core / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Internet, IXPs & ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc isp "Eyeball ISPs" internet x400 | svc ixp "IXP fabrics" cloud | svc transit "Transit carriers" internet
+end
+site aws "AWS control plane" at=2,0 kind=plane tone=amber
+  ext: svc api "Control-plane APIs" cloud | svc dx "Direct Connect" router
+end
+site pop1 "Open Connect PoP A" at=0,1 tone=blue
+  pop:   pair pe "Peering edge" 7280R3 badge=FlexRoute,RPKI
+  spine: pair sp "PoP spine" 7060X5
+  leaf:  pair ol "OCA leaf" 7280R3 badge=LACP,VOQ
+  svc:   [oca "Open Connect appliances" tone=green: svc oca1 "OCA cache" storage x200, svc oca2 "OCA flash" storage x100]
+  pe == sp "2x400G"
+  mesh spine -- leaf "eBGP 400G"
+  ol == oca "LACP 4x100G"
+end
+site pop2 "Open Connect PoP B" at=1,1 like=pop1
+site core "Backbone core & DCI" at=2,1 tone=purple
+  edge:  pair bb "Backbone core" 7800R3 badge=SR-MPLS,VOQ
+  spine: pair dcx "Control-plane edge" 7060X5
+  bb == dcx "4x400G"
+end
+site studio "Studio media fabric (optional)" at=0,2 span=2 kind=zone tone=pink
+  spine: pair ssp "Studio spine" 7060X6
+  leaf:  pair sl "Media leaf" 7050X4 | dev ll "Low-latency ingest" 7130
+  svc:   svc edit "Editing and render" gpu x40 | svc store "Media storage" storage x10
+  mesh spine -- leaf "EVPN 2x100G"
+  sl -- edit "25G"
+  sl == store "4x100G"
+end
+site ops "Management & telemetry" at=0,3 kind=band span=3 tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI collector" database | dev oob "OOB mgmt" 720XP x6
+end
+net.isp -p- pop1.pe "Peering 100G"
+net.ixp -p- pop1.pe "IXP LAG"
+net.transit -p- pop2.pe "Transit 2x100G"
+net.ixp -p- pop2.pe "IXP LAG"
+pop1.oca -- net.isp "Video egress"
+pop1.pe -w- core.bb "SR backbone"
+pop2.pe -w- core.bb "SR backbone"
+core.dcx -- aws.dx "Direct Connect"
+aws.dx -- aws.api "Control API"
+core.bb -w- studio "Studio DCI"
+ops.cvp .. pop1 "gNMI"
+ops.cvp .. pop2 "gNMI"
+ops.cvp .. core "gNMI"
+flow req "AWS request to OCA stream" tone=red: aws.api > aws.dx > core.dcx > core.bb > pop1.pe > pop1.sp > pop1.ol > pop1.oca1
+flow egr "Video egress to ISP" tone=green: pop1.oca1 > pop1.ol > pop1.sp > pop1.pe > net.isp
+panel bom "Bill of materials" table: Tier | Model | Qty | Why
+  row: Peering edge | 7280R3 | 8 | FlexRoute full tables, deep buffer
+  row: Backbone core | 7800R3 | 4 | VOQ, AlgoMatch ACLs
+  row: PoP spine | 7060X5 | 8 | 400G high radix, low latency
+  row: OCA leaf | 7280R3 | 8 | absorbs egress microbursts, speed mismatch
+  row: Studio spine | 7060X6 | 4 | 800G media fabric
+  row: Media leaf | 7050X4 | 8 | EVPN-VXLAN, 25G hosts
+  row: Ingest | 7130 | 2 | ultra low latency
+  row: OOB | 720XP | 6 | management
+panel risks "Top 3 risks"
+  - "Egress microbursts overrun shallow buffers at OCA leaf" @pop1.ol
+  - "Peering route leaks or hijacks from IXP and transit" @pop1.pe
+  - "Direct Connect path is a single control-plane dependency" @core.dcx
+panel day2 "Day-2 operations"
+  - "CloudVision change control and hitless EOS upgrades (ISSU, graceful shutdown)"
+  - "AVD with Git CI renders and validates configs"
+  - "gNMI/OpenConfig streaming telemetry flags microbursts and degraded paths"
+panel notes "Design notes"
+  - "R-series (VOQ, FlexRoute, AlgoMatch) for peering, core and OCA leaf; X-series for spines and studio"
+  - "eBGP L3LS underlay, SR-MPLS backbone, EVPN-VXLAN only in studio fabric"
+  - "RPKI origin validation and graceful shutdown on all peering sessions"

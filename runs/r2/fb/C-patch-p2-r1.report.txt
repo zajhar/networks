@@ -1,0 +1,11 @@
+DRAFT 1/4 | SCORE2 90/100 | hard errors 0 | real crossings 5 | long labels 0
+content: devices 40, pairs 0, flows 2 (14 hops), panels bom,risks,day2,notes,legend, BoM rows 7, risks 3
+coverage 18/18
+hard errors: none
+real crossings:
+  CROSSING: peering "HTTPS playback" "Viewers (5M)" in "Creators, transit & viewers" -> "CDN cache nodes" in "Edge PoP 2"  X  peering "Transit" "Transit & IXP" in "Creators, transit & viewers" -> "PoP edge router" in "Edge PoP 2"
+  CROSSING: wan "DCI EVPN 8x400G" "Border / DCI" in "Region 1 DC" -> "Border / DCI" in "Region 2 DC"  X  mgmt "gNMI" "CloudVision" in "Management & telemetry" -> "CDN cache nodes" in "Edge PoP 2"
+  CROSSING: replication "Async replication" "Object store" in "Object storage" -> "Object store" in "Object storage"  X  mgmt "gNMI" "CloudVision" in "Management & telemetry" -> "Border / DCI" in "Region 1 DC"
+  CROSSING: replication "Async replication" "Object store" in "Object storage" -> "Object store" in "Object storage"  X  mgmt "gNMI" "CloudVision" in "Management & telemetry" -> "Border / DCI" in "Region 2 DC"
+  CROSSING: replication "Async replication" "Object store" in "Object storage" -> "Object store" in "Object storage"  X  mgmt "gNMI" "CloudVision" in "Management & telemetry" -> "CDN cache nodes" in "Edge PoP 2"
+CONTENT GUARD: this is draft1 (baseline for the guard).

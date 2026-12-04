@@ -1,0 +1,100 @@
+{
+  "plan": [
+    "Split-plane: Internet/IXP/transit zone on top, Open Connect PoP (data plane) in column 0, AWS control plane isolated as its own plane in column 1, optional studio fabric in column 2.",
+    "Peering edge and PoP core on 7800R3 (deep buffer, VOQ, FlexRoute full tables, AlgoMatch ACLs for egress microbursts and 100G/400G speed mismatch toward ISPs).",
+    "OCA leaf on 7280R3: deep buffer absorbs 100G-to-25/10G speed mismatch and incast; LACP LAGs to OCAs; PoP spine on 7060X5 (low latency, high radix, eBGP L3LS).",
+    "Studio fabric is X-series: 7060X5 spine + 7050X4 leaf with EVPN-VXLAN, low latency east-west; optional and linked to AWS via Direct Connect only for asset sync.",
+    "AWS control plane reaches the PoP only through Direct Connect terminated on 7280R3A with MACsec, kept out of the video egress path.",
+    "Ops band at the bottom: CloudVision, AVD GitOps, gNMI/OpenConfig telemetry, OOB 720XP; hitless EOS upgrades via MLAG/ECMP pairs.",
+    "Flows: control request from AWS to an OCA, and the resulting video stream egressing via the peering edge to an ISP subscriber."
+  ],
+  "title": "Netflix-style Open Connect: split-plane Arista architecture",
+  "sub": "Arista EOS, eBGP L3LS underlay, EVPN-VXLAN (studio) / SR (backbone), RPKI + graceful shutdown, CloudVision + AVD",
+  "tiers": [
+    {"id": "ext", "label": "External"}, {"id": "edge", "label": "Peering edge / DX"}, {"id": "spine", "label": "Core / Spine"},
+    {"id": "leaf", "label": "Leaf"}, {"id": "svc", "label": "Services"}
+  ],
+  "sites": [
+    {"id": "net", "label": "Internet, IXPs, transit & ISPs", "at": [0, 0], "span": 3, "kind": "zone", "tone": "slate", "rows": [
+      {"tier": "ext", "items": [
+        {"kind": "svc", "id": "subs", "label": "ISP subscribers", "icon": "user", "count": 200000},
+        {"kind": "svc", "id": "isp", "label": "ISP networks", "icon": "internet"},
+        {"kind": "svc", "id": "ixp", "label": "IXPs", "icon": "cloud"},
+        {"kind": "svc", "id": "tr", "label": "Transit providers", "icon": "internet"}]}],
+     "links": [{"a": "isp", "b": "subs", "kind": "physical", "label": "Access"}]},
+    {"id": "pop", "label": "Open Connect PoP (data plane)", "at": [0, 1], "tone": "blue", "rows": [
+      {"tier": "edge", "items": [{"kind": "pair", "id": "pe", "label": "Peering edge", "model": "7800R3", "badges": ["FlexRoute", "AlgoMatch", "VOQ"]}]},
+      {"tier": "spine", "items": [{"kind": "pair", "id": "sp", "label": "PoP spine", "model": "7060X5"}]},
+      {"tier": "leaf", "items": [{"kind": "pair", "id": "ol", "label": "OCA leaf", "model": "7280R3", "badges": ["Deep buffer", "LACP"]}]},
+      {"tier": "svc", "items": [
+        {"kind": "group", "id": "oca", "label": "Open Connect appliances", "tone": "red", "items": [
+          {"kind": "svc", "id": "flash", "label": "Flash OCA", "icon": "server", "count": 40, "badges": ["100G LAG"]},
+          {"kind": "svc", "id": "store", "label": "Storage OCA", "icon": "storage", "count": 60, "badges": ["LACP"]}]}]}],
+     "links": [
+      {"a": "pe", "b": "sp", "kind": "lag", "label": "4x400G"},
+      {"mesh": true, "a": "spine", "b": "leaf", "kind": "physical", "label": "eBGP 2x400G"},
+      {"a": "ol", "b": "oca", "kind": "lag", "label": "LACP 4x100G"}]},
+    {"id": "aws", "label": "AWS control plane (isolated)", "at": [1, 1], "kind": "plane", "tone": "amber", "rows": [
+      {"tier": "edge", "items": [{"kind": "pair", "id": "dx", "label": "Direct Connect edge", "model": "7280R3A", "badges": ["MACsec"]}]},
+      {"tier": "svc", "items": [
+        {"kind": "svc", "id": "cp", "label": "Control plane APIs", "icon": "cloud"},
+        {"kind": "svc", "id": "steer", "label": "Playback / steering", "icon": "service"}]}],
+     "links": [
+      {"a": "dx", "b": "cp", "kind": "physical", "label": "DX 10G"},
+      {"a": "dx", "b": "steer", "kind": "physical", "label": "DX 10G"}]},
+    {"id": "st", "label": "Studio media fabric (optional)", "at": [2, 1], "tone": "purple", "rows": [
+      {"tier": "spine", "items": [{"kind": "pair", "id": "ss", "label": "Studio spine", "model": "7060X5"}]},
+      {"tier": "leaf", "items": [
+        {"kind": "pair", "id": "sl", "label": "Studio leaf", "model": "7050X4"},
+        {"kind": "dev", "id": "ll", "label": "Low-latency leaf", "model": "7130"}]},
+      {"tier": "svc", "items": [
+        {"kind": "svc", "id": "edit", "label": "Editing / color", "icon": "user", "count": 200},
+        {"kind": "svc", "id": "rend", "label": "Render farm", "icon": "gpu", "count": 300},
+        {"kind": "svc", "id": "nas", "label": "Media storage", "icon": "storage"}]}],
+     "links": [
+      {"mesh": true, "a": "spine", "b": "leaf", "kind": "physical", "label": "EVPN-VXLAN"},
+      {"a": "sl", "b": "edit", "kind": "lag", "label": "2x25G"},
+      {"a": "sl", "b": "rend", "kind": "lag", "label": "2x100G"},
+      {"a": "ll", "b": "nas", "kind": "physical", "label": "25G"}]},
+    {"id": "ops", "label": "Management & telemetry", "at": [0, 2], "span": 3, "kind": "band", "tone": "amber", "rows": [
+      {"tier": "svc", "items": [
+        {"kind": "svc", "id": "cvp", "label": "CloudVision", "icon": "controller"},
+        {"kind": "svc", "id": "avd", "label": "AVD + GitOps", "icon": "service"},
+        {"kind": "svc", "id": "tel", "label": "gNMI / OpenConfig", "icon": "database"},
+        {"kind": "dev", "id": "oob", "label": "OOB mgmt", "model": "720XP", "count": 8}]}]}
+  ],
+  "links": [
+    {"a": "pop.pe", "b": "net.isp", "kind": "peering", "label": "PNI 2x100G"},
+    {"a": "pop.pe", "b": "net.ixp", "kind": "peering", "label": "IXP 4x100G"},
+    {"a": "pop.pe", "b": "net.tr", "kind": "peering", "label": "Transit 2x400G"},
+    {"a": "aws.dx", "b": "pop.sp", "kind": "wan", "label": "DX control"},
+    {"a": "st.ss", "b": "aws.dx", "kind": "wan", "label": "DX asset sync"},
+    {"a": "ops.cvp", "b": "pop", "kind": "mgmt", "label": "gNMI"},
+    {"a": "ops.cvp", "b": "st", "kind": "mgmt", "label": "gNMI"}
+  ],
+  "flows": [
+    {"id": "stream", "label": "AWS request to OCA stream to ISP", "tone": "red",
+     "hops": ["aws.cp", "aws.dx", "pop.sp", "pop.ol", "pop.oca", "pop.pe", "net.isp", "net.subs"]}
+  ],
+  "panels": [
+    {"kind": "bom", "title": "Bill of materials", "columns": ["Role", "Model", "Qty", "Why"], "rows": [
+      ["Peering edge / core", "7800R3", "4", "VOQ deep buffer, FlexRoute full tables, AlgoMatch ACLs"],
+      ["OCA leaf", "7280R3", "12", "deep buffer for 100G to 25G mismatch, incast"],
+      ["PoP / studio spine", "7060X5", "6", "400G high radix, low latency"],
+      ["Direct Connect edge", "7280R3A", "2", "MACsec, WAN-grade routing"],
+      ["Studio leaf", "7050X4", "8", "EVPN-VXLAN, 25G hosts"],
+      ["Low-latency leaf", "7130", "2", "ultra low latency media"],
+      ["OOB", "720XP", "8", "out-of-band management"]]},
+    {"kind": "risks", "title": "Top 3 architectural risks", "items": [
+      {"text": "Egress microbursts drop video at 100G-to-ISP speed mismatch: VOQ deep buffers on 7800R3/7280R3 absorb them", "ref": "pop.pe"},
+      {"text": "Bad BGP route or leak from peers: RPKI origin validation, max-prefix and graceful shutdown limit blast radius", "ref": "net.ixp"},
+      {"text": "AWS control-plane outage or coupling stalls steering: strict Direct Connect separation, OCAs serve cached content independently", "ref": "aws.dx"}]},
+    {"kind": "day2", "title": "Day-2 operations", "items": [
+      {"text": "CloudVision change control, hitless EOS upgrades via MLAG/ECMP drain and graceful shutdown"},
+      {"text": "AVD + Git CI renders and validates configs per PoP"},
+      {"text": "gNMI/OpenConfig streaming telemetry and latency analyzer catch microbursts and degraded paths"}]},
+    {"kind": "notes", "title": "Routing and resiliency", "items": [
+      {"text": "eBGP L3LS underlay in PoP and studio; EVPN-VXLAN for studio; Segment Routing optional on backbone"},
+      {"text": "LACP LAGs to OCAs; dual-homed pairs remove single points of failure"}]}
+  ]
+}

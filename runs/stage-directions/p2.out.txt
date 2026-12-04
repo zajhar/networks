@@ -1,0 +1,123 @@
+# Two mirrored regional data centres run upload, transcode, storage and origin; two edge PoPs serve playback from cache, with CloudVision at the bottom.
+# Hero = Region A DC (pinned left of centre, pyramid: border/origin, spines, leaves, service groups); Region B mirrors it on the right (axis=x puts storage and DCI side by side).
+# Creators, viewers and ISPs sit top-centre; each PoP sits in a top corner above its DC so peering and cache fill read downward.
+# Operations (CloudVision, AVD, telemetry) sits bottom-centre, isolated from the data plane by a management-only bundle.
+# Flows: upload reads top-down to object storage and metadata; playback reads viewer to PoP cache, with a miss falling through to origin and storage.
+title "Video platform: two regions, two edge PoPs, Arista R/X fabric"
+stage wide dir=TB
+group inet "Creators, viewers & ISPs" tone=slate variant=zone
+group pop1 "Edge PoP A" tone=teal variant=site
+group pop2 "Edge PoP B" tone=teal variant=site
+group dc1 "Region A DC" tone=blue variant=site
+group dc2 "Region B DC" tone=blue variant=site
+group ed1 "Border & origin" tone=amber variant=tier in=dc1
+group s1 "Spines" tone=blue variant=tier in=dc1
+group l1 "Leaves" tone=green variant=tier in=dc1
+group p1 "Service groups" tone=purple variant=tier in=dc1
+group ed2 "Border & origin" tone=amber variant=tier in=dc2
+group s2 "Spines" tone=blue variant=tier in=dc2
+group l2 "Leaves" tone=green variant=tier in=dc2
+group p2 "Service groups" tone=purple variant=tier in=dc2
+group ops "Operations" tone=purple variant=zone
+node isp[1..2] in=inet "ISP {i}" icon=internet
+node vw in=inet "Creators & viewers" icon=user sub="10M uploads/day, 5M live"
+node pr1 in=pop1 "PoP edge" sku=7280R3 sub="Peering, FlexRoute"
+node cdn1 in=pop1 "Edge cache" icon=cdn count=40 sub="Hot video"
+node pr2 in=pop2 "PoP edge" sku=7280R3 sub="Peering, FlexRoute"
+node cdn2 in=pop2 "Edge cache" icon=cdn count=40 sub="Hot video"
+node org1 in=ed1 "Origin delivery" icon=cdn sub="Origin cache tier"
+node bl1 in=ed1 "Border leaf" sku=7280R3 sub="Ingress, DCI, eBGP"
+node sp1[1..2] in=s1 "Spine {i}" sku=7060X5
+node lfa1 in=l1 "App leaf" sku=7050X4 sub="Upload, queue, meta"
+node lfg1 in=l1 "GPU leaf" sku=7060X5 sub="400G, low latency"
+node lfs1 in=l1 "Storage leaf" sku=7280R3 sub="Deep buffer, VOQ"
+node up1 in=p1 "Upload ingress" icon=service count=24
+node q1 in=p1 "Processing queues" icon=queue
+node gpu1 in=p1 "Transcode GPU workers" icon=gpu count=512
+node meta1 in=p1 "Metadata services" icon=database
+node obj1 in=p1 "Object storage" icon=storage count=200
+node org2 in=ed2 "Origin delivery" icon=cdn sub="Origin cache tier"
+node bl2 in=ed2 "Border leaf" sku=7280R3 sub="Ingress, DCI, eBGP"
+node sp2[1..2] in=s2 "Spine {i}" sku=7060X5
+node lfa2 in=l2 "App leaf" sku=7050X4 sub="Upload, queue, meta"
+node lfg2 in=l2 "GPU leaf" sku=7060X5 sub="400G, low latency"
+node lfs2 in=l2 "Storage leaf" sku=7280R3 sub="Deep buffer, VOQ"
+node up2 in=p2 "Upload ingress" icon=service count=24
+node q2 in=p2 "Processing queues" icon=queue
+node gpu2 in=p2 "Transcode GPU workers" icon=gpu count=512
+node meta2 in=p2 "Metadata services" icon=database
+node obj2 in=p2 "Object storage" icon=storage count=200
+node cvp in=ops "CloudVision" icon=controller sub="Fabric + PoP inventory"
+node avd in=ops "AVD CI/CD" icon=service sub="Validated designs"
+node tel in=ops "gNMI telemetry" icon=database sub="LANZ, streaming"
+row inet: isp1 vw isp2 gap=xl
+col pop1: pr1 cdn1 gap=l
+col pop2: pr2 cdn2 gap=l
+pyramid dc1: ed1 s1 l1 p1
+row ed1: org1 bl1 gap=l
+row s1: sp11 sp12 gap=l
+row l1: lfa1 lfg1 lfs1
+row p1: up1 q1 gpu1 meta1 obj1
+mirror dc2 of dc1 axis=x
+ring ops around=cvp: avd tel
+pin inet x=50 y=7
+pin pop1 x=9 y=26
+pin pop2 x=91 y=26
+pin dc1 x=30 y=58
+pin ops x=50 y=93
+apart dc1 dc2 min=xl
+align bl1 bl2 on=y
+align pr1 pr2 on=y
+link vw -- isp1 kind=physical
+link vw -- isp2 kind=physical
+link isp1 -- pr1 kind=peering "eBGP"
+link isp2 -- pr2 kind=peering "eBGP"
+link isp1 -- bl1 kind=peering "eBGP uploads"
+link isp2 -- bl2 kind=peering "eBGP uploads"
+link pr1 -- cdn1 kind=physical "Streaming egress"
+link pr2 -- cdn2 kind=physical "Streaming egress"
+link cdn1 -- bl1 kind=wan "Cache fill"
+link cdn2 -- bl2 kind=wan "Cache fill"
+link bl1 -- org1 kind=lag "Origin 4x400G"
+link bl2 -- org2 kind=lag "Origin 4x400G"
+mesh ed1 -- s1 kind=physical "400G"
+mesh ed2 -- s2 kind=physical "400G"
+mesh s1 -- l1 kind=physical "400G ECMP"
+mesh s2 -- l2 kind=physical "400G ECMP"
+link lfa1 -- up1 kind=physical "Latency-sensitive"
+link lfa2 -- up2 kind=physical "Latency-sensitive"
+link lfa1 -- q1 kind=physical
+link lfa2 -- q2 kind=physical
+link lfa1 -- meta1 kind=physical
+link lfa2 -- meta2 kind=physical
+link lfg1 -- gpu1 kind=lag "Bulk 400G LAG"
+link lfg2 -- gpu2 kind=lag "Bulk 400G LAG"
+link lfs1 -- obj1 kind=lag "Storage 400G"
+link lfs2 -- obj2 kind=lag "Storage 400G"
+link up1 -- q1 kind=physical "enqueue"
+link up2 -- q2 kind=physical "enqueue"
+link q1 -- gpu1 kind=physical "jobs"
+link q2 -- gpu2 kind=physical "jobs"
+link gpu1 -- obj1 kind=lag "Bulk video"
+link gpu2 -- obj2 kind=lag "Bulk video"
+link obj1 -- meta1 kind=physical "publish"
+link obj2 -- meta2 kind=physical "publish"
+link bl1 -- bl2 kind=wan "DCI 4x400G"
+link obj1 -- obj2 kind=replication "Async replication"
+mesh ops -> dc1 kind=mgmt
+mesh ops -> dc2 kind=mgmt
+flow f1 "Upload to publish" : isp1 > bl1 > sp11 > lfa1 > up1 > q1 > gpu1 > obj1 > meta1
+flow f2 "Viewer to edge playback" : vw > isp1 > pr1 > cdn1 > bl1 > org1 > sp11 > lfs1 > obj1
+risk r1 on=bl1,bl2 sev=high "DCI, uploads and origin fill share border leaves; add a second border pair"
+risk r2 on=lfs1,lfs2 sev=med "Replication plus origin-fill bursts can exhaust storage leaf buffers"
+risk r3 on=gpu1,gpu2 sev=med "Transcode bursts hot-spot ECMP on spines; add LANZ and flowlet balancing"
+note "Sizing: 5M viewers x ~4 Mbps = ~20 Tbps egress, mostly PoP cache; 10M uploads/day = ~115/s average" on=vw
+note "R-series (7280R3, deep buffer VOQ) at border, PoP, DCI, storage; X-series (7060X5, 7050X4) for GPU and app leaves" on=bl1
+note "Routing: eBGP underlay, EVPN-VXLAN overlay; VRFs app, bulk, repl, mgmt; DSCP queues keep app off bulk" on=sp11
+note "Visibility: LANZ microburst alerts and gNMI streaming into telemetry; per-VRF queue alarms in CloudVision" on=tel
+note "Recovery: regions are separate fabrics; GSLB and anycast shift viewers to the peer region, replicas promote" on=obj2
+panel legend dock=right order=1
+panel flow:f1 dock=right order=2
+panel flow:f2 dock=right order=3
+panel risks dock=right order=4
+panel bom dock=bottom order=5

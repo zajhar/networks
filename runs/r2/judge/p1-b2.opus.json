@@ -1,0 +1,9 @@
+{
+"P12A": {"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"Control-plane-edge spines/leaves (7060X5/7050X4) and the 'Private VIF' label overlapping the flow badge in the AWS box make the DX path slightly hard to read; otherwise a solid but generic three-pane layout."},
+"P12B": {"layout":5,"completeness":8,"correctness":7,"style":6,"overall":6,"problem":"Long external peering and DX lines criss-cross over both PoPs, and the large empty right side leaves tiny, hard-to-read text."},
+"P12C": {"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"Near-template layout; the 'VIF' label is clipped behind the flow badge and the control-plane spine/leaf block adds little to the Netflix-specific story."},
+"P12D": {"layout":4,"completeness":5,"correctness":6,"style":4,"overall":4,"problem":"The CloudVision/AVD/telemetry tier is an empty box cut off at the bottom, with large dead whitespace and the flow arrow 5 looping awkwardly."},
+"P12E": {"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"Studio fabric is attached directly to the backbone core with an unlabeled 2x400G link, and the right sidebar is clipped at the canvas edge."},
+"P12F": {"layout":7,"completeness":9,"correctness":8,"style":8,"overall":8,"problem":"The dashed studio-uplink line wanders across the top of the AWS pane and the AWS control-plane box is mostly empty space."},
+"P12G": {"layout":5,"completeness":7,"correctness":5,"style":6,"overall":5,"problem":"The DX edge lands on the peering edge rather than an isolated path, OCA leaves use shallow-buffer 7050X4 against the brief, and the OCA LACP label is truncated."}
+}

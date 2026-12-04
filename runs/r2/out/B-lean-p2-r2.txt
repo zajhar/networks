@@ -1,0 +1,75 @@
+%% Sizing: 5M viewers x ~5 Mbps = ~25 Tbps egress, ~85% served at edge PoPs/CDN, ~4 Tbps origin pull; 10M uploads/day ~ 115/s, ~1 Tbps ingest incl. transcode fan-out.
+%% Two regional DCs (active/active, mirrored) + two edge PoPs; Internet zone on top, CloudVision/OOB band at the bottom.
+%% R-series (7800R3 spine, 7280R3 edge/storage/origin leaf): deep buffer VOQ for bulk many-to-one video, replication bursts and full Internet tables at DC edge.
+%% X-series (7060X5 GPU/app leaf, 7050X4 ingress/metadata leaf, 7060X5 PoP): low latency, high radix, shallow buffer is fine for east-west app and cache-served egress.
+%% Routing: eBGP unnumbered leaf-spine, EVPN-VXLAN with per-class VRFs (app, bulk, storage, mgmt); DCI via 7280R3A with MACsec; anycast viewer steering to PoPs.
+%% Containment: per-VRF segmentation, separate GPU/storage failure domains per pod, ECN/PFC-free bulk class with VOQ; regional recovery by DNS/anycast drain to the other DC.
+%% Flows: upload (uploader > PoP > DC1 ingress > queue > GPU > storage > metadata publish) and playback (viewer > PoP cache > origin on miss).
+title "Video Platform Reference Architecture" sub="10M uploads/day, 5M concurrent viewers, 2 regional DCs + 2 edge PoPs; R for bulk/edge, X for app/GPU"
+tiers ext:"Internet" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Internet and users" at=0,0 span=2 kind=zone tone=slate
+  ext: svc up "Uploaders" user | svc view "Viewers x5M" user | svc isp "ISPs / Transit" internet
+end
+site pop1 "Edge PoP A" at=0,1 tone=teal
+  pop: pair pe "PoP edge" 7060X5 sub="Anycast, cache egress"
+  pop: [cdn1 "Edge cache" tone=teal cols=2: svc c1 "CDN cache" cdn, svc u1 "Upload relay" service]
+  link pe -- cdn1 "2x400G"
+end
+site pop2 "Edge PoP B" at=1,1 like=pop1
+site dc1 "Region DC1" at=0,2 tone=blue
+  edge: pair ed "DC edge" 7280R3 sub="Full tables, DCI"
+  spine: pair sp "Spine" 7800R3
+  leaf: dev lfi "Ingress leaf" 7050X4 x20 | dev lfa "App / metadata leaf" 7050X4 x8 | dev lfg "GPU leaf" 7060X5 x40 | dev lfs "Storage leaf" 7280R3 x12 | dev lfo "Origin leaf" 7280R3 x6
+  svc: [ing "Upload ingress" tone=green cols=2: svc gw "Upload gateway" server, svc q "Job queues" queue]
+  svc: [tc "Transcode" tone=purple cols=2: svc gpu "GPU workers" gpu, svc cpu "CPU workers" server]
+  svc: [meta "Metadata" tone=amber cols=2: svc api "App / API" service, svc db "Metadata DB" database]
+  svc: [obj "Object storage" tone=pink cols=2: svc st "Object store" storage, svc rep "Replica" storage]
+  svc: [org "Origin delivery" tone=teal cols=2: svc og "Origin cache" cdn, svc pk "Packager" service]
+  mesh spine -- leaf "400G eBGP"
+  ed == sp "2x400G"
+  lfi -- ing "100G"
+  lfg -- tc "400G"
+  lfa -- meta "100G"
+  lfs -- obj "400G"
+  lfo -- org "400G"
+end
+site dc2 "Region DC2" at=1,2 like=dc1
+site mgmt "CloudVision, automation, telemetry" at=0,3 span=2 kind=band tone=slate
+  svc: svc cv "CloudVision" controller | svc auto "Automation / CI" service | svc tel "Telemetry / INT" controller | svc oob "OOB 720XP" switch
+end
+net.up -p- pop1.pe "Upload eBGP"
+net.view -p- pop2.pe "Anycast"
+net.isp -p- pop1.pe "Transit"
+pop1.pe -w- dc1.ed "2x400G backbone"
+pop2.pe -w- dc2.ed "2x400G backbone"
+pop1.pe -w- dc2.ed "Backup path"
+pop2.pe -w- dc1.ed "Backup path"
+dc1.ed -w- dc2.ed "DCI EVPN"
+dc1.obj >> dc2.obj "Replication"
+dc1.org -- pop1.cdn1 "Cache fill"
+dc2.org -- pop2.cdn1 "Cache fill"
+mgmt.cv .. dc1 "Streaming telemetry"
+mgmt.cv .. dc2 "Streaming telemetry"
+flow upload "Upload to publish" tone=green: net.up > pop1.u1 > dc1.ed > dc1.ing > dc1.tc > dc1.obj > dc1.meta
+flow play "Viewer playback" tone=blue: net.view > pop2.c1 > pop2.pe > dc2.ed > dc2.org > dc2.obj
+panel bom "Network BoM" table: Role | Model | Qty | Note
+  row: Spine | 7800R3 | 4 | 2 per DC, deep buffer
+  row: DC edge / DCI | 7280R3 | 4 | Full tables
+  row: GPU / app leaf | 7060X5 | 80 | Low latency
+  row: Ingress / metadata leaf | 7050X4 | 56 | 25/100G
+  row: Storage / origin leaf | 7280R3 | 36 | VOQ buffer
+  row: PoP edge | 7060X5 | 8 | Anycast egress
+  row: DCI / WAN | 7280R3A | 4 | MACsec
+  row: OOB | 720XP | 8 | Management
+panel risks "Top 3 risks"
+  - "Egress cache-miss storm overloads origin links" @dc1.org
+  - "Replication bursts starve upload ingress on shared spine" @dc1.sp
+  - "Single DCI path pair limits regional recovery" @dc1.ed
+panel day2 "Day-2 operations"
+  - "CloudVision change control, config rollback, CI-validated EVPN templates"
+  - "Streaming telemetry with queue depth, VOQ drops and microburst alarms"
+  - "Quarterly DC drain drill: shift anycast to the surviving region"
+panel notes "Design notes"
+  - "Sizing: 25 Tbps peak egress, ~85% at PoPs, ~4 Tbps origin pull"
+  - "Classes: app (low latency), bulk video, storage replication, streaming egress in separate VRFs"
+  - "Failure containment: per-pod GPU and storage domains, BGP max-prefix and ECMP drain"

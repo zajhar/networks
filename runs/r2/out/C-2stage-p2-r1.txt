@@ -1,0 +1,79 @@
+%% PLAN: Internet zone on top (creators, transit/IXP, viewers); two PoPs in row 1 each above the DC it fills from; DC-A/DC-B mirrored (like=) in row 2; ops band last.
+%% R-series where deep buffers/full tables/incast live: DC edge 7280R3, core 7800R3, DCI 7280R3A, storage leaf 7280R3, PoP edge 7280R3.
+%% X-series for paced, latency-sensitive tiers: spine 7060X5, GPU leaf 7060X5, app/ingress/origin/cache leaves 7050X4.
+%% Planes: latency-sensitive API/metadata in priority VRF; bulk transfer + replication on deep-buffer DCI; streaming egress on peering links via PoPs.
+%% Flow 1 upload-to-publish: creator -> DC-A edge -> core -> spine -> storage leaf -> object store -> async replica in DC-B (transcode GPU pods fed from the same spine).
+%% Flow 2 playback with cache miss: viewer -> PoP-1 edge -> WAN fill -> DC-A edge/core/spine/origin leaf -> origin servers.
+%% Sizing: 5M viewers x 5 Mbps = ~25 Tbps egress, ~70% at PoPs, ~7.5 Tbps from origin; 10M uploads x 100 MB = ~1 PB/day ingest.
+title "Global video platform: 2 regional DCs + 2 edge PoPs" sub="10M uploads/day, 5M concurrent viewers; eBGP underlay, EVPN-VXLAN, VRF app / bulk / storage / mgmt"
+tiers ext:"Internet" edge:"Edge / peering" core:"Core / DCI" spine:"Spine" leaf:"Leaf pods" svc:"Service groups"
+site net "Internet, transit & IXP" at=0,0 span=2 kind=zone tone=slate
+  ext: svc cr "Creators (uploads)" user x10M | svc isp "Transit & IXP" internet | svc vw "Viewers (5M)" user x5M
+  cr -- isp "upload"
+  vw -- isp "playback"
+end
+site pop1 "Edge PoP-1" at=0,1 tone=teal
+  edge: pair pe "PoP edge" 7280R3
+  leaf: dev cl "Cache leaf" 7050X4 x2
+  svc:  svc ec "Edge cache servers" cdn x300
+  pe == cl "2x100G"
+  cl == ec "25G"
+end
+site pop2 "Edge PoP-2" at=1,1 like=pop1
+site dc1 "DC-A Region" at=0,2 tone=blue
+  edge:  pair be "Internet edge" 7280R3
+  core:  pair co "Core" 7800R3 | dev dci "DCI router" 7280R3A x2 badge=MACsec,VOQ
+  spine: dev sp "Spine" 7060X5 x4
+  leaf:  dev il "Ingress leaf" 7050X4 x2 | dev ml "App/metadata leaf" 7050X4 x4 | dev gl "GPU leaf" 7060X5 x4 | dev sl "Storage leaf" 7280R3 x4 | dev ol "Origin leaf" 7050X4 x2
+  svc:   [up "Upload ingress" tone=green: svc gw "Upload gateways" service x40] | [app "Metadata & queues" tone=red: svc q "Job queues" queue, svc md "Metadata DB" database] | [gpu "Transcode" tone=purple: svc tc "GPU workers" gpu x200] | [obj "Object storage" tone=amber: svc os "Storage nodes" storage] | [org "Origin delivery" tone=teal: svc org "Origin servers" cdn x60]
+  be == co "2x400G"
+  co -- dci "400G"
+  co == sp "2x400G"
+  mesh spine -- leaf "400G eBGP"
+  il == up "2x100G"
+  ml == app "25G"
+  gl == gpu "200G"
+  sl == obj "100G"
+  ol == org "100G"
+end
+site dc2 "DC-B Region" at=1,2 like=dc1
+site ops "Management, automation & telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision HA" controller | svc avd "AVD + Git CI/CD" service | svc tel "gNMI / LANZ / sFlow" database | dev oob "OOB mgmt" 720XP x6
+end
+net.isp -p- pop1.pe "2x100G peering"
+net.isp -p- pop2.pe "2x100G peering"
+net.isp -p- dc1.be "400G transit"
+net.isp -p- dc2.be "400G transit"
+pop1.pe -w- dc1.be "cache fill"
+pop2.pe -w- dc2.be "cache fill"
+dc1.dci -w- dc2.dci "DCI 4x400G"
+dc1.os >> dc2.os "Async replication"
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+ops.tel .. pop1 "LANZ"
+ops.tel .. pop2 "LANZ"
+flow upload "Upload-to-publish" tone=green: net.cr > net.isp > dc1.be > dc1.co > dc1.sp > dc1.sl > dc1.os > dc2.os
+flow play "Playback (cache miss)" tone=purple: net.vw > net.isp > pop1.pe > dc1.be > dc1.co > dc1.sp > dc1.ol > dc1.org
+panel bom "Network BoM (approx.)" table: Role | Model | Qty | Why
+  row: DC + PoP edge | 7280R3 | 16 | full tables, deep buffer
+  row: Core | 7800R3 | 4 | VOQ, many-to-one bursts
+  row: DCI | 7280R3A | 4 | MACsec, 4x400G DCI
+  row: Spine | 7060X5 | 8 | low latency, 400G radix
+  row: App/ingress/origin/cache leaf | 7050X4 | 20 | 25/100G servers
+  row: GPU leaf | 7060X5 | 8 | 1:1 400G, paced
+  row: Storage leaf | 7280R3 | 8 | incast on reads/rebuild
+  row: OOB | 720XP | 6 | management
+panel risks "Top 3 risks"
+  - "Storage incast and replication bursts congest DCI, hurting API traffic" @dc1.dci
+  - "Viral or live cache-miss storm overloads origin links" @dc1.ol
+  - "Regional failure or bad automation push spreads across DCs" @ops.cvp
+panel day2 "Day-2 operations"
+  - "CloudVision change control, staged rollout, rollback, drift detection"
+  - "AVD + CI/CD pre-change validation; gNMI streaming telemetry"
+  - "LANZ queue-depth and sFlow alerts on buffer drops, BGP flaps, link utilisation"
+panel notes "Design notes"
+  - "Sizing: ~25 Tbps peak egress, 70% at PoPs, ~7.5 Tbps origin; ~1 PB/day ingest"
+  - "R-series: edge, core, DCI, storage; X-series: spine, GPU, app, cache leaves"
+  - "eBGP underlay, ECMP + BFD; EVPN-VXLAN VRFs: app, bulk, storage, mgmt"
+  - "Priority QoS for API/manifests; bulk class for video and replication"
+  - "Failure domain per DC; GSLB steering, active-active metadata, async objects"

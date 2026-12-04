@@ -1,0 +1,76 @@
+%% PLAN: Internet zone on top with two ISPs; primary DC below-left, small DR site below-right so the WAN link stays short.
+%% PLAN: DC edge is an HA firewall pair (internet edge) plus a pair of 7280R3 routers for ISP peering and WAN; keep it simple with one edge tier.
+%% PLAN: Two spines (X-series 7060X5) and four leaves as two MLAG pairs (7050X4) with server farm services under the leaves.
+%% PLAN: DR site has one MLAG leaf pair and a small replica service; reached over a WAN link from the DC edge router.
+%% PLAN: Flow 1: user traffic from Internet to app servers; flow 2: DR replication path from DC to DR.
+flowchart TB
+%% title "Small company: 1 DC + DR site" sub="Arista L3LS, eBGP underlay, MLAG leaf pairs, dual ISP, WAN to DR"
+%% tiers ext:"Internet" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+subgraph net["Internet"] %% at=0,0 span=2 kind=zone tone=slate
+  subgraph net__ext["Internet"]
+    net_isp1["ISP 1"]:::svc %% internet
+    net_isp2["ISP 2"]:::svc %% internet
+  end
+end
+subgraph dc1["Main data centre"] %% at=0,1 tone=blue
+  subgraph dc1__edge["DC edge / DCI"]
+    dc1_fw["Edge firewalls"]:::svc %% firewall tone=red
+    dc1_er["Edge router"]:::pair %% 7280R3
+  end
+  subgraph dc1__spine["Spine"]
+    dc1_sp1["Spine 1"]:::dev %% 7060X5
+    dc1_sp2["Spine 2"]:::dev %% 7060X5
+  end
+  subgraph dc1__leaf["Leaf"]
+    dc1_lf1["Leaf pair A"]:::pair %% 7050X4
+    dc1_lf2["Leaf pair B"]:::pair %% 7050X4
+  end
+  subgraph dc1__svc["Services"]
+    dc1_srv["Servers"]:::svc %% server x40
+  end
+  dc1_fw == "2x10G" === dc1_er
+  dc1_er -- "2x100G" --- dc1__spine
+  dc1__spine -- "eBGP 2x100G" --- dc1__leaf
+  dc1_lf1 == "2x25G" === dc1_srv
+  dc1_lf2 == "2x25G" === dc1_srv
+end
+subgraph dr["DR site"] %% at=1,1 tone=teal
+  subgraph dr__edge["DC edge / DCI"]
+    dr_er["DR edge router"]:::dev %% 7280R3A
+  end
+  subgraph dr__leaf["Leaf"]
+    dr_lf["DR leaf pair"]:::pair %% 7050X4
+  end
+  subgraph dr__svc["Services"]
+    dr_srv["DR servers"]:::svc %% server x10
+  end
+  dr_er -- "eBGP" --- dr_lf
+  dr_lf == "2x25G" === dr_srv
+end
+subgraph ops["Management"] %% at=0,2 span=2 kind=band tone=amber
+  subgraph ops__svc["Services"]
+    ops_cvp["CloudVision"]:::svc %% controller
+    ops_oob["OOB mgmt"]:::dev %% 720XP x2
+  end
+end
+net_isp1 -- "1G transit" --- dc1_fw %% peering
+net_isp2 -- "1G transit" --- dc1_fw %% peering
+dc1_er -- "WAN 2x10G" --- dr_er %% wan
+dc1_srv -. "Async replication" .- dr_srv %% replication
+ops_cvp -. "gNMI" .- dc1 %% mgmt
+ops_cvp -. "gNMI" .- dr %% mgmt
+%% flow user "User to application" tone=blue: net_isp1 > dc1_fw > dc1_er > dc1_sp1 > dc1_lf1 > dc1_srv
+%% flow dr "DR replication" tone=purple: dc1_srv > dc1_lf2 > dc1_sp2 > dc1_er > dr_er > dr_lf > dr_srv
+%% panel bom "Bill of materials" table: Role | Model | Qty | Why
+%%   row: Edge router | 7280R3 | 2 | ISP routing, WAN, deep buffer
+%%   row: DR edge router | 7280R3A | 1 | WAN termination
+%%   row: Spine | 7060X5 | 2 | 400G low latency
+%%   row: Leaf | 7050X4 | 6 | MLAG pairs, 25G servers
+%%   row: OOB | 720XP | 2 | management
+%% panel risks "Top 3 risks"
+%%   - "Single WAN link to DR is a single point of failure" @dr_er
+%%   - "Firewall pair is the choke point for all Internet traffic" @dc1_fw
+%%   - "Only two spines: one failure halves fabric capacity" @dc1_sp1
+%% panel day2 "Day-2 operations"
+%%   - "CloudVision change control and hitless upgrades"
+%%   - "Regular DR failover tests over the WAN link"

@@ -1,0 +1,247 @@
+{
+  "title": "YouTube-style Video Platform - Arista Reference Architecture (2 Regions, 2 Edge PoPs)",
+  "groups": [
+    { "id": "g-popa", "label": "Edge PoP A (representative, streaming egress)", "row": 1, "col": 0, "rowSpan": 3, "colSpan": 3, "tone": "teal" },
+    { "id": "g-popb", "label": "Edge PoP B (representative, streaming egress)", "row": 1, "col": 10, "rowSpan": 3, "colSpan": 3, "tone": "teal" },
+    { "id": "g-dca", "label": "Region 1 Data Centre (DC-A)", "row": 4, "col": 0, "rowSpan": 4, "colSpan": 6, "tone": "blue" },
+    { "id": "g-dcb", "label": "Region 2 Data Centre (DC-B)", "row": 4, "col": 7, "rowSpan": 4, "colSpan": 6, "tone": "purple" },
+    { "id": "g-a-ing", "label": "Upload ingress", "row": 6, "col": 0, "rowSpan": 2, "colSpan": 1, "tone": "green" },
+    { "id": "g-a-qm", "label": "Queues + metadata (latency-sensitive)", "row": 6, "col": 1, "rowSpan": 2, "colSpan": 2, "tone": "amber" },
+    { "id": "g-a-gpu", "label": "Transcode GPU", "row": 6, "col": 3, "rowSpan": 2, "colSpan": 1, "tone": "pink" },
+    { "id": "g-a-sto", "label": "Object storage", "row": 6, "col": 4, "rowSpan": 2, "colSpan": 1, "tone": "slate" },
+    { "id": "g-a-org", "label": "Origin delivery", "row": 6, "col": 5, "rowSpan": 2, "colSpan": 1, "tone": "teal" },
+    { "id": "g-b-ing", "label": "Upload ingress", "row": 6, "col": 7, "rowSpan": 2, "colSpan": 1, "tone": "green" },
+    { "id": "g-b-qm", "label": "Queues + metadata (latency-sensitive)", "row": 6, "col": 8, "rowSpan": 2, "colSpan": 2, "tone": "amber" },
+    { "id": "g-b-gpu", "label": "Transcode GPU", "row": 6, "col": 10, "rowSpan": 2, "colSpan": 1, "tone": "pink" },
+    { "id": "g-b-sto", "label": "Object storage", "row": 6, "col": 11, "rowSpan": 2, "colSpan": 1, "tone": "slate" },
+    { "id": "g-b-org", "label": "Origin delivery", "row": 6, "col": 12, "rowSpan": 2, "colSpan": 1, "tone": "teal" },
+    { "id": "g-mgmt", "label": "Management plane (out-of-band, CloudVision, automation, telemetry)", "row": 9, "col": 0, "rowSpan": 2, "colSpan": 13, "tone": "slate" }
+  ],
+  "nodes": [
+    { "id": "up", "label": "Uploaders (creators)", "sublabel": "10M uploads/day", "icon": "user", "row": 0, "col": 4, "tone": "neutral" },
+    { "id": "net", "label": "Internet / transit / IXP", "icon": "internet", "row": 0, "col": 6, "tone": "neutral" },
+    { "id": "view", "label": "Viewers", "sublabel": "5M concurrent", "icon": "user", "row": 0, "col": 8, "tone": "neutral" },
+
+    { "id": "pa-r", "label": "PoP-A Edge Router", "model": "7280R3", "sublabel": "peering-edge, full tables", "icon": "router", "row": 1, "col": 1, "group": "g-popa", "tone": "teal" },
+    { "id": "pa-l", "label": "PoP-A Cache Leaf", "model": "7050X4", "sublabel": "pair", "icon": "leaf", "row": 2, "col": 1, "group": "g-popa", "tone": "teal" },
+    { "id": "pa-c1", "label": "Edge cache hot", "sublabel": "NVMe tier", "icon": "cdn", "row": 3, "col": 0, "group": "g-popa", "tone": "teal" },
+    { "id": "pa-c2", "label": "Edge cache warm", "sublabel": "HDD tier", "icon": "cdn", "row": 3, "col": 2, "group": "g-popa", "tone": "teal" },
+
+    { "id": "pb-r", "label": "PoP-B Edge Router", "model": "7280R3", "sublabel": "peering-edge, full tables", "icon": "router", "row": 1, "col": 11, "group": "g-popb", "tone": "teal" },
+    { "id": "pb-l", "label": "PoP-B Cache Leaf", "model": "7050X4", "sublabel": "pair", "icon": "leaf", "row": 2, "col": 11, "group": "g-popb", "tone": "teal" },
+    { "id": "pb-c1", "label": "Edge cache hot", "sublabel": "NVMe tier", "icon": "cdn", "row": 3, "col": 10, "group": "g-popb", "tone": "teal" },
+    { "id": "pb-c2", "label": "Edge cache warm", "sublabel": "HDD tier", "icon": "cdn", "row": 3, "col": 12, "group": "g-popb", "tone": "teal" },
+
+    { "id": "a-bdr", "label": "DC-A Border", "model": "7280R3", "sublabel": "internet-edge, FlexRoute", "icon": "router", "row": 4, "col": 3, "group": "g-dca", "tone": "blue" },
+    { "id": "a-dci", "label": "DC-A DCI", "model": "7280R3A", "sublabel": "wan, MACsec", "icon": "router", "row": 4, "col": 5, "group": "g-dca", "tone": "blue" },
+    { "id": "a-spine", "label": "DC-A Spine", "model": "7800R3", "sublabel": "deep buffer, VOQ", "icon": "spine", "row": 5, "col": 3, "group": "g-dca", "tone": "blue" },
+    { "id": "a-ing-l", "label": "Ingress Leaf", "model": "7050X4", "icon": "leaf", "row": 6, "col": 0, "group": "g-a-ing", "tone": "green" },
+    { "id": "a-lb", "label": "Upload API / LB", "sublabel": "resumable chunked", "icon": "service", "row": 7, "col": 0, "group": "g-a-ing", "tone": "green" },
+    { "id": "a-qm-l", "label": "App Leaf", "model": "7050X4", "icon": "leaf", "row": 6, "col": 1, "group": "g-a-qm", "tone": "amber" },
+    { "id": "a-q", "label": "Processing queues", "icon": "queue", "row": 7, "col": 1, "group": "g-a-qm", "tone": "amber" },
+    { "id": "a-meta", "label": "Metadata services", "icon": "database", "row": 7, "col": 2, "group": "g-a-qm", "tone": "amber" },
+    { "id": "a-gpu-l", "label": "GPU Leaf", "model": "7060X5", "sublabel": "ai-leaf", "icon": "leaf", "row": 6, "col": 3, "group": "g-a-gpu", "tone": "pink" },
+    { "id": "a-gpu", "label": "Transcode GPU workers", "icon": "gpu", "row": 7, "col": 3, "group": "g-a-gpu", "tone": "pink" },
+    { "id": "a-sto-l", "label": "Storage Leaf", "model": "7280R3", "sublabel": "storage-leaf", "icon": "leaf", "row": 6, "col": 4, "group": "g-a-sto", "tone": "slate" },
+    { "id": "a-sto", "label": "Object storage", "icon": "storage", "row": 7, "col": 4, "group": "g-a-sto", "tone": "slate" },
+    { "id": "a-org-l", "label": "Origin Leaf", "model": "7280R3", "icon": "leaf", "row": 6, "col": 5, "group": "g-a-org", "tone": "teal" },
+    { "id": "a-org", "label": "Origin / shield cache", "icon": "cdn", "row": 7, "col": 5, "group": "g-a-org", "tone": "teal" },
+
+    { "id": "b-bdr", "label": "DC-B Border", "model": "7280R3", "sublabel": "internet-edge, FlexRoute", "icon": "router", "row": 4, "col": 9, "group": "g-dcb", "tone": "purple" },
+    { "id": "b-dci", "label": "DC-B DCI", "model": "7280R3A", "sublabel": "wan, MACsec", "icon": "router", "row": 4, "col": 7, "group": "g-dcb", "tone": "purple" },
+    { "id": "b-spine", "label": "DC-B Spine", "model": "7800R3", "sublabel": "deep buffer, VOQ", "icon": "spine", "row": 5, "col": 9, "group": "g-dcb", "tone": "purple" },
+    { "id": "b-ing-l", "label": "Ingress Leaf", "model": "7050X4", "icon": "leaf", "row": 6, "col": 7, "group": "g-b-ing", "tone": "green" },
+    { "id": "b-lb", "label": "Upload API / LB", "sublabel": "resumable chunked", "icon": "service", "row": 7, "col": 7, "group": "g-b-ing", "tone": "green" },
+    { "id": "b-qm-l", "label": "App Leaf", "model": "7050X4", "icon": "leaf", "row": 6, "col": 8, "group": "g-b-qm", "tone": "amber" },
+    { "id": "b-q", "label": "Processing queues", "icon": "queue", "row": 7, "col": 8, "group": "g-b-qm", "tone": "amber" },
+    { "id": "b-meta", "label": "Metadata services", "icon": "database", "row": 7, "col": 9, "group": "g-b-qm", "tone": "amber" },
+    { "id": "b-gpu-l", "label": "GPU Leaf", "model": "7060X5", "sublabel": "ai-leaf", "icon": "leaf", "row": 6, "col": 10, "group": "g-b-gpu", "tone": "pink" },
+    { "id": "b-gpu", "label": "Transcode GPU workers", "icon": "gpu", "row": 7, "col": 10, "group": "g-b-gpu", "tone": "pink" },
+    { "id": "b-sto-l", "label": "Storage Leaf", "model": "7280R3", "sublabel": "storage-leaf", "icon": "leaf", "row": 6, "col": 11, "group": "g-b-sto", "tone": "slate" },
+    { "id": "b-sto", "label": "Object storage", "icon": "storage", "row": 7, "col": 11, "group": "g-b-sto", "tone": "slate" },
+    { "id": "b-org-l", "label": "Origin Leaf", "model": "7280R3", "icon": "leaf", "row": 6, "col": 12, "group": "g-b-org", "tone": "teal" },
+    { "id": "b-org", "label": "Origin / shield cache", "icon": "cdn", "row": 7, "col": 12, "group": "g-b-org", "tone": "teal" },
+
+    { "id": "tel", "label": "Streaming telemetry", "sublabel": "gNMI, LANZ, INT, sFlow", "icon": "service", "row": 9, "col": 3, "group": "g-mgmt", "tone": "slate" },
+    { "id": "cvp", "label": "CloudVision", "sublabel": "config, compliance, change control", "icon": "controller", "row": 9, "col": 6, "group": "g-mgmt", "tone": "slate" },
+    { "id": "auto", "label": "Automation CI/CD", "sublabel": "AVD + Ansible, GitOps", "icon": "service", "row": 9, "col": 9, "group": "g-mgmt", "tone": "slate" },
+    { "id": "oob-pa", "label": "PoP-A OOB", "model": "720XP", "sublabel": "pair", "icon": "switch", "row": 10, "col": 0, "group": "g-mgmt", "tone": "slate" },
+    { "id": "oob-a", "label": "DC-A OOB", "model": "720XP", "sublabel": "pair", "icon": "switch", "row": 10, "col": 2, "group": "g-mgmt", "tone": "slate" },
+    { "id": "oob-b", "label": "DC-B OOB", "model": "720XP", "sublabel": "pair", "icon": "switch", "row": 10, "col": 10, "group": "g-mgmt", "tone": "slate" },
+    { "id": "oob-pb", "label": "PoP-B OOB", "model": "720XP", "sublabel": "pair", "icon": "switch", "row": 10, "col": 12, "group": "g-mgmt", "tone": "slate" }
+  ],
+  "edges": [
+    { "from": "up", "to": "net", "label": "uploads (HTTPS/QUIC)", "kind": "flow" },
+    { "from": "view", "to": "net", "label": "playback requests", "kind": "flow" },
+    { "from": "net", "to": "pa-r", "label": "peering / transit", "kind": "peering" },
+    { "from": "net", "to": "pb-r", "label": "peering / transit", "kind": "peering" },
+    { "from": "net", "to": "a-bdr", "label": "upload ingress eBGP", "kind": "peering" },
+    { "from": "net", "to": "b-bdr", "label": "upload ingress eBGP", "kind": "peering" },
+
+    { "from": "pa-r", "to": "pa-l", "label": "2x400G", "kind": "lag" },
+    { "from": "pa-l", "to": "pa-c1", "label": "100G", "kind": "physical" },
+    { "from": "pa-l", "to": "pa-c2", "label": "100G", "kind": "physical" },
+    { "from": "pb-r", "to": "pb-l", "label": "2x400G", "kind": "lag" },
+    { "from": "pb-l", "to": "pb-c1", "label": "100G", "kind": "physical" },
+    { "from": "pb-l", "to": "pb-c2", "label": "100G", "kind": "physical" },
+    { "from": "pa-r", "to": "a-bdr", "label": "cache fill backbone", "kind": "wan" },
+    { "from": "pb-r", "to": "b-bdr", "label": "cache fill backbone", "kind": "wan" },
+
+    { "from": "a-bdr", "to": "a-spine", "label": "400G LAG", "kind": "lag" },
+    { "from": "a-dci", "to": "a-spine", "label": "400G LAG", "kind": "lag" },
+    { "from": "a-spine", "to": "a-ing-l", "label": "ingest", "kind": "flow" },
+    { "from": "a-spine", "to": "a-qm-l", "label": "app RPC (VRF-APP)", "kind": "overlay" },
+    { "from": "a-spine", "to": "a-gpu-l", "label": "bulk transcode I/O", "kind": "flow" },
+    { "from": "a-spine", "to": "a-sto-l", "label": "storage / replication", "kind": "replication" },
+    { "from": "a-spine", "to": "a-org-l", "label": "streaming egress", "kind": "flow" },
+    { "from": "a-ing-l", "to": "a-lb", "kind": "physical" },
+    { "from": "a-qm-l", "to": "a-q", "kind": "physical" },
+    { "from": "a-qm-l", "to": "a-meta", "kind": "physical" },
+    { "from": "a-gpu-l", "to": "a-gpu", "kind": "physical" },
+    { "from": "a-sto-l", "to": "a-sto", "kind": "physical" },
+    { "from": "a-org-l", "to": "a-org", "kind": "physical" },
+
+    { "from": "b-bdr", "to": "b-spine", "label": "400G LAG", "kind": "lag" },
+    { "from": "b-dci", "to": "b-spine", "label": "400G LAG", "kind": "lag" },
+    { "from": "b-spine", "to": "b-ing-l", "label": "ingest", "kind": "flow" },
+    { "from": "b-spine", "to": "b-qm-l", "label": "app RPC (VRF-APP)", "kind": "overlay" },
+    { "from": "b-spine", "to": "b-gpu-l", "label": "bulk transcode I/O", "kind": "flow" },
+    { "from": "b-spine", "to": "b-sto-l", "label": "storage / replication", "kind": "replication" },
+    { "from": "b-spine", "to": "b-org-l", "label": "streaming egress", "kind": "flow" },
+    { "from": "b-ing-l", "to": "b-lb", "kind": "physical" },
+    { "from": "b-qm-l", "to": "b-q", "kind": "physical" },
+    { "from": "b-qm-l", "to": "b-meta", "kind": "physical" },
+    { "from": "b-gpu-l", "to": "b-gpu", "kind": "physical" },
+    { "from": "b-sto-l", "to": "b-sto", "kind": "physical" },
+    { "from": "b-org-l", "to": "b-org", "kind": "physical" },
+
+    { "from": "a-dci", "to": "b-dci", "label": "storage replication + DCI (4x400G, MACsec)", "kind": "replication" },
+
+    { "from": "auto", "to": "cvp", "label": "intent / API", "kind": "mgmt" },
+    { "from": "cvp", "to": "tel", "label": "telemetry streams", "kind": "mgmt" },
+    { "from": "cvp", "to": "oob-pa", "kind": "mgmt" },
+    { "from": "cvp", "to": "oob-a", "kind": "mgmt" },
+    { "from": "cvp", "to": "oob-b", "kind": "mgmt" },
+    { "from": "cvp", "to": "oob-pb", "kind": "mgmt" }
+  ],
+  "notes": [
+    {
+      "title": "Upload-to-publish flow",
+      "lines": [
+        "1. Creator resolves nearest region (GeoDNS + anycast) and reaches DC border over Internet eBGP",
+        "2. Border -> spine -> ingress leaf -> Upload API / LB (resumable chunked upload, VRF-BULK)",
+        "3. Raw object written to object storage via storage leaf; metadata record created (VRF-APP)",
+        "4. Job enqueued on processing queue (latency-sensitive RPC)",
+        "5. GPU workers pull job, read raw object, write transcoded ladder back (bulk)",
+        "6. Async replication of renditions to the peer region over DCI (rate-limited class)",
+        "7. Metadata flips to published; origin shield warmed and edge PoPs notified"
+      ],
+      "row": 0,
+      "col": 14
+    },
+    {
+      "title": "Viewer-to-edge playback flow",
+      "lines": [
+        "1. Viewer fetches manifest (metadata API, VRF-APP, latency-sensitive)",
+        "2. GeoDNS + anycast steer viewer to nearest PoP over peering/transit",
+        "3. PoP edge router -> cache leaf -> hot cache serves segments (target 95% hit)",
+        "4. Miss: warm cache, then cache fill over backbone WAN to home-region origin",
+        "5. Origin shield collapses requests, reads object storage on shield miss",
+        "6. Region failure: BGP withdraw, PoP fills from the peer-region origin"
+      ],
+      "row": 4,
+      "col": 14
+    },
+    {
+      "title": "Traffic classes and fabric treatment",
+      "table": {
+        "columns": ["Class", "Example", "VRF", "Treatment"],
+        "rows": [
+          ["Latency-sensitive app", "API, metadata, queue RPC", "APP", "Strict priority, small buffers, ECN"],
+          ["Bulk video transfer", "Upload ingest, transcode I/O", "BULK", "WRED/ECN, deep-buffer spine absorbs incast"],
+          ["Storage replication", "Cross-region copy, EC repair", "STOR", "Rate-limited share of DCI, MACsec"],
+          ["Streaming egress", "Segments to viewers", "EDGE", "ECMP per-flow, capacity headroom N+1"],
+          ["Management", "gNMI, eAPI, SSH", "MGMT", "Separate OOB network"]
+        ]
+      },
+      "row": 8,
+      "col": 14
+    },
+    {
+      "title": "Sizing assumptions (planning, not measured)",
+      "lines": [
+        "10M uploads/day = ~116/s avg, ~350/s peak (3x)",
+        "Avg raw upload 100 MB = ~1 PB/day = ~93 Gbps avg, ~280 Gbps peak, ~140 Gbps per region",
+        "Transcode ladder output ~1.5x source; ~150 GPU nodes/region, 2x100G each",
+        "5M concurrent x 4 Mbps avg = ~20 Tbps global streaming egress",
+        "Representative PoP = ~1/10 of global = ~2 Tbps; 8x400G peering/transit (N+1)",
+        "95% edge hit = ~1 Tbps global cache fill, ~500 Gbps per origin region",
+        "Replication ~210 Gbps peak per direction: 4x400G DCI per DC (N+1)",
+        "Oversubscription: 1:1 storage and origin, 3:1 ingress and app"
+      ],
+      "row": 0,
+      "col": 18
+    },
+    {
+      "title": "R-Series vs X-Series by role",
+      "table": {
+        "columns": ["Role", "Pick", "Series", "Catalog evidence"],
+        "rows": [
+          ["DC spine", "7800R3", "R", "Deep buffer, VOQ, up to 576x400G, spine role"],
+          ["Border / PoP edge", "7280R3", "R", "FlexRoute full Internet tables, peering-edge role"],
+          ["DCI", "7280R3A", "R", "wan/dci role, 36x400G, MACsec option"],
+          ["Storage and origin leaf", "7280R3", "R", "storage-leaf role, deep buffer for incast"],
+          ["GPU leaf", "7060X5", "X", "ai-leaf, 64x400G, low latency, high radix"],
+          ["Ingress / app / cache leaf", "7050X4", "X", "Feature-rich leaf, 48x25/100G + 8x400G"],
+          ["OOB", "720XP", "Campus", "oob-mgmt role, 48x1G PoE"],
+          ["Not chosen", "7800R4, 7060X6", "R / X", "800G is beyond need now; future upgrade path"]
+        ]
+      },
+      "row": 4,
+      "col": 18
+    },
+    {
+      "title": "Routing, segmentation, visibility, containment, recovery",
+      "lines": [
+        "Routing: eBGP leaf-spine, ECMP, BFD; EVPN-VXLAN per-tenant VRFs; eBGP to PoPs and transit; anycast ingress",
+        "Segmentation: VRFs APP, BULK, STOR, EDGE, MGMT; ACLs (AlgoMatch) at border; MACsec on DCI",
+        "Congestion visibility: LANZ microbursts, INT/sFlow, queue depth and VOQ drops streamed via gNMI",
+        "Failure containment: leaf-pair fault domains, max-prefix limits, bulk rate-limits, queue back-pressure on ingress",
+        "Regional recovery: active/active regions, async replication (RPO minutes), BGP withdraw and GeoDNS failover, quarterly game days"
+      ],
+      "row": 8,
+      "col": 18
+    },
+    {
+      "title": "Network BoM (2 DCs + 2 PoPs)",
+      "table": {
+        "columns": ["Role", "Model", "Qty"],
+        "rows": [
+          ["DC spine", "7800R3", "4"],
+          ["DC border", "7280R3", "4"],
+          ["DCI / WAN", "7280R3A", "4"],
+          ["Ingress + app leaf", "7050X4", "8"],
+          ["GPU leaf", "7060X5", "8"],
+          ["Storage leaf", "7280R3", "8"],
+          ["Origin leaf", "7280R3", "8"],
+          ["PoP edge router", "7280R3", "4"],
+          ["PoP cache leaf", "7050X4", "8"],
+          ["OOB", "720XP", "8"],
+          ["Controller", "CloudVision (cluster or CVaaS)", "1"]
+        ]
+      },
+      "row": 0,
+      "col": 22
+    },
+    {
+      "title": "Top three risks",
+      "lines": [
+        "1. Sizing assumptions (bitrate, hit ratio, upload size) are wrong: origin fill spikes. Mitigate with origin shield, headroom and telemetry-driven re-sizing.",
+        "2. Bulk transcode and replication incast starves latency-sensitive traffic on shared spines. Mitigate with VRF/QoS, rate limits and LANZ alerting.",
+        "3. Region loss doubles load on the surviving region and DCI is a shared failure domain. Mitigate with reserved capacity, diverse DCI paths and tested failover."
+      ],
+      "row": 6,
+      "col": 22
+    }
+  ]
+}

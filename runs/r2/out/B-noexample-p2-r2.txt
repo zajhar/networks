@@ -1,0 +1,68 @@
+%% Sites: Internet zone (row 0), two edge PoPs (row 1), two mirrored regional DCs (row 2), management band (row 3).
+%% R-series where tables/buffers matter: PoP edge, DC edge/DCI, ingress leaf (incast of uploads), storage leaf, origin leaf. X-series for spines, GPU and app leaves (latency, radix).
+%% Sizing assumption: 10M uploads/day ~115/s avg, ~500/s peak, ~100 MB avg = ~400 Gbps peak ingest per region; 5M viewers x ~4 Mbps = ~20 Tbps global egress, ~90% served from PoP caches.
+%% Segmentation: VRFs per traffic class (APP latency-sensitive, BULK video, STOR replication, MGMT) over EVPN/VXLAN; eBGP underlay, iBGP EVPN RR on spines.
+%% Flow 1 = upload-to-publish in DC1 (ingress, queue, transcode, object store, metadata); flow 2 = viewer playback via PoP2 with origin fill from DC2.
+%% Congestion visibility: LANZ + streaming telemetry to CloudVision; failure containment via per-pod spines, PFC/ECN off the app VRF, region failover via DCI.
+title "Video Platform Reference Fabric" sub="10M uploads/day, 5M concurrent viewers, 2 regions, 2 edge PoPs"
+tiers ext:"Internet" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Internet" at=0,0 span=2 kind=zone tone=slate
+  ext: svc cr "Creators 10M/day" user | svc vw "Viewers 5M CCU" user
+end
+site pop1 "Edge PoP A" at=0,1 kind=site
+  pop: pair pe "PoP edge" 7280R3 | svc ec "Edge cache" cdn x40 tone=teal
+  pe -- ec "100G"
+end
+site pop2 "Edge PoP B" at=1,1 like=pop1
+site dc1 "Region DC1" at=0,2 kind=site
+  edge: pair be "DC edge / DCI" 7280R3
+  spine: pair sp "Spine" 7060X5
+  leaf: dev ing "Ingress leaf" 7280R3 | dev gl "GPU leaf" 7060X5 | dev sl "Storage leaf" 7280R3 | dev al "App leaf" 7050X4 | dev ol "Origin leaf" 7280R3
+  svc: [up "Upload ingress" tone=blue: svc lb "Upload LB" service, svc q "Job queues" queue] | [tc "Transcode" tone=purple: svc gpu "GPU workers" gpu x400] | [os "Object storage" tone=amber: svc obj "Object store" storage x60] | [md "Metadata" tone=green: svc db "Metadata DB" database] | [og "Origin delivery" tone=teal: svc ogs "Origin cache" cdn x30]
+  be -- sp "2x400G"
+  mesh spine -- leaf "400G eBGP"
+  ing -- up "100G"
+  gl -- tc "400G"
+  sl -- os "2x100G"
+  al -- md "100G"
+  ol -- og "400G"
+  up >> tc "jobs"
+  tc >> os "write"
+  os >> md "publish"
+  og -- os "fill"
+end
+site dc2 "Region DC2" at=1,2 like=dc1
+net.cr -p- pop1.pe "transit"
+net.vw -p- pop2.pe "peering"
+pop1.pe -w- dc1.be "2x400G"
+pop2.pe -w- dc2.be "2x400G"
+dc1.be -w- dc2.be "DCI EVPN"
+dc1.os >> dc2.os "async repl"
+site ops "Management" at=0,3 span=2 kind=band tone=slate
+  svc: svc cvp "CloudVision" controller | svc tel "Telemetry LANZ" service | svc auto "Automation CI/CD" service | dev oob "OOB mgmt" 720XP
+end
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+ops.tel .. pop1 "streaming"
+ops.tel .. pop2 "streaming"
+flow upload "Upload to publish" tone=blue: pop1.pe > dc1.be > dc1.sp > dc1.ing > dc1.up > dc1.tc > dc1.os > dc1.md
+flow play "Viewer playback" tone=teal: net.vw > pop2.pe > dc2.be > dc2.sp > dc2.ol > dc2.og > dc2.os
+panel bom "Network BoM (per region + PoPs)" table: Role | Model | Qty | Rationale
+  row: PoP edge / DC edge | 7280R3 | 8 | deep buffer, FlexRoute full tables
+  row: Spine | 7060X5 | 4 | low latency, high radix
+  row: Ingress / storage / origin leaf | 7280R3 | 12 | VOQ absorbs upload incast
+  row: GPU / app leaf | 7060X5 / 7050X4 | 16 | latency-sensitive, shallow buffer
+  row: OOB | 720XP | 4 | management network
+panel risks "Top 3 risks"
+  - "Upload incast on ingress leaves drops packets if buffers undersized" @dc1.ing
+  - "Single DCI pair is shared failure domain for replication and failover" @dc1.be
+  - "Origin fill storms on PoP cache miss saturate spine uplinks" @dc1.sp
+panel day2 "Day-2 operations"
+  - "CloudVision change control with CI/CD validated configs and rollback"
+  - "LANZ and streaming telemetry alert on queue depth and ECN marks"
+  - "Quarterly region failover drill using DCI and DNS steering"
+panel notes "Design notes"
+  - "R-series: peering, DCI, ingress, storage, origin; X-series: spines, GPU, app leaves"
+  - "VRFs separate APP latency traffic, BULK video, STOR replication and MGMT"
+  - "eBGP underlay, EVPN overlay, per-pod spines contain failures"
+  - "Assumes ~400 Gbps upload ingest per region and ~20 Tbps global egress, 90% cached at PoPs"

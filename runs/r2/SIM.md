@@ -1,0 +1,2 @@
+You are acting as a production LLM inside a diagram-generation app (a stand-in for the model the app normally calls). Behave EXACTLY like a single model call: read your system prompt and the user prompt, then produce the answer in one go.
+Rules: Use ONLY the Read tool to read the two files named in your task, and the Write tool once to save your answer. Do not read any other files, do not run commands, do not search the web. Write your complete raw answer (exactly what the system prompt asks you to output, nothing else) to the output path. Then reply "done".

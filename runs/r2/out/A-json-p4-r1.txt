@@ -1,0 +1,59 @@
+{
+  "plan": [
+    "Internet zone on top with two ISPs; main DC below in column 0, small DR site beside it in column 1.",
+    "Firewall pair sits at the DC internet edge tier, dual-homed to both ISPs and to the spine pair.",
+    "Two spines (X-series, pair) with a full mesh to two MLAG leaf pairs (X-series, feature-rich 7050X4).",
+    "DR site has a single leaf pair (7050X3) reached over a WAN link from the DC spines.",
+    "Flow: user traffic Internet -> firewall -> spine -> leaf -> servers."
+  ],
+  "title": "Small company: 1 DC + DR site",
+  "sub": "Arista L3 leaf-spine, 2 ISPs, firewall pair at the edge, WAN to DR",
+  "tiers": [
+    {"id": "ext", "label": "External"}, {"id": "edge", "label": "Internet edge"}, {"id": "spine", "label": "Spine"},
+    {"id": "leaf", "label": "Leaf"}, {"id": "svc", "label": "Servers"}
+  ],
+  "sites": [
+    {"id": "net", "label": "Internet", "at": [0, 0], "span": 2, "kind": "zone", "tone": "slate", "rows": [
+      {"tier": "ext", "items": [
+        {"kind": "svc", "id": "isp1", "label": "ISP A", "icon": "internet"},
+        {"kind": "svc", "id": "isp2", "label": "ISP B", "icon": "internet"}]}]},
+    {"id": "dc1", "label": "Main data centre", "at": [0, 1], "tone": "blue", "rows": [
+      {"tier": "edge", "items": [{"kind": "pair", "id": "fw", "label": "Firewall pair", "icon": "firewall", "sub": "HA active/standby"}]},
+      {"tier": "spine", "items": [{"kind": "pair", "id": "sp", "label": "Spine", "model": "7060X5"}]},
+      {"tier": "leaf", "items": [
+        {"kind": "pair", "id": "la", "label": "Leaf pair A", "model": "7050X4"},
+        {"kind": "pair", "id": "lb", "label": "Leaf pair B", "model": "7050X4"}]},
+      {"tier": "svc", "items": [
+        {"kind": "svc", "id": "sva", "label": "Servers A", "icon": "server", "count": 20},
+        {"kind": "svc", "id": "svb", "label": "Servers B", "icon": "server", "count": 20}]}],
+     "links": [
+      {"a": "fw", "b": "sp", "kind": "lag", "label": "2x10G"},
+      {"mesh": true, "a": "spine", "b": "leaf", "kind": "physical", "label": "eBGP 100G"},
+      {"a": "la", "b": "sva", "kind": "lag", "label": "2x25G"},
+      {"a": "lb", "b": "svb", "kind": "lag", "label": "2x25G"}]},
+    {"id": "dr", "label": "DR site", "at": [1, 1], "tone": "teal", "rows": [
+      {"tier": "leaf", "items": [{"kind": "pair", "id": "lr", "label": "DR leaf pair", "model": "7050X3"}]},
+      {"tier": "svc", "items": [{"kind": "svc", "id": "svr", "label": "DR servers", "icon": "server", "count": 6}]}],
+     "links": [{"a": "lr", "b": "svr", "kind": "lag", "label": "2x10G"}]}
+  ],
+  "links": [
+    {"a": "net.isp1", "b": "dc1.fw", "kind": "peering", "label": "1G transit"},
+    {"a": "net.isp2", "b": "dc1.fw", "kind": "peering", "label": "1G transit"},
+    {"a": "dc1.sp", "b": "dr.lr", "kind": "wan", "label": "WAN 1G"}
+  ],
+  "flows": [
+    {"id": "web", "label": "User to server", "tone": "blue",
+     "hops": ["net.isp1", "dc1.fw", "dc1.sp", "dc1.la", "dc1.sva"]}
+  ],
+  "panels": [
+    {"kind": "bom", "title": "Bill of materials", "columns": ["Role", "Model", "Qty", "Why"], "rows": [
+      ["Spine", "7060X5", "2", "400G low latency, high radix"],
+      ["DC leaf", "7050X4", "4", "25G hosts, MLAG pairs"],
+      ["DR leaf", "7050X3", "2", "small 25G access"],
+      ["Firewall", "Third-party", "2", "HA pair at edge"]]},
+    {"kind": "risks", "title": "Top risks", "items": [
+      {"text": "Firewall pair is a single choke point for Internet traffic", "ref": "dc1.fw"},
+      {"text": "Single WAN link to DR", "ref": "dr.lr"},
+      {"text": "Only two spines: one failure halves fabric capacity", "ref": "dc1.sp"}]}
+  ]
+}

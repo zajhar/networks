@@ -1,0 +1,92 @@
+# DESIGN BRIEF: 2,048-GPU AI Training Cluster (Arista)
+
+## 1. Requirements checklist
+- R1: 2,048 GPUs = 256 servers x 8 GPUs, 400G per GPU
+- R2: Dedicated non-blocking backend (scale-out) fabric, rail-optimized leaves
+- R3: Separate frontend network (storage access, job scheduling)
+- R4: High-throughput storage network for parallel filesystem nodes
+- R5: Out-of-band management network
+- R6: Choose 7800R4 vs 7060X6 vs 7060X5 per role, justify buffer and radix
+- R7: RoCEv2 congestion control (PFC/ECN/DCQCN)
+- R8: Load balancing for elephant flows
+- R9: Failure domains
+- R10: CloudVision and telemetry detecting congested or flapping links
+- R11: GPU-to-GPU collective path shown separately
+- R12: Checkpoint-to-storage path shown separately
+- R13: BoM and top three risks
+- R14: Representative diagram (counts, not every server)
+
+## 2. Sites & tiers
+Single site, one AI pod, four isolated planes.
+- Backend plane (top to bottom): Backend spine -> Rail leaves -> GPU NICs (256 servers x 8 NICs)
+- Frontend plane: Frontend/storage spine (shared with storage plane) -> Frontend leaves -> server frontend NICs, scheduler (Slurm/K8s) nodes
+- Storage plane: Frontend/storage spine -> Storage leaves -> parallel filesystem nodes (x32)
+- OOB plane: OOB aggregation -> OOB access switches -> BMC/switch mgmt ports; CloudVision cluster attached here and to frontend
+
+## 3. Devices per tier
+- Backend spine: 7060X6 x16 (64x800G, split 2x400G = 128x400G each). Shallow buffer is acceptable because the fabric is non-blocking, uses uniform 400G links and relies on ECN/PFC. Tomahawk5 gives the radix to keep the fabric at two tiers.
+- Rail leaves: 7060X5 x64 (64x400G, 32 down, 32 up, 1:1). 8 rails x 8 leaves; each rail leaf group serves the same-index GPU of all 256 servers. 7060X5 is chosen for low latency and 400G server-facing ports.
+- Frontend leaves: 7060X5 x8 (256 servers x 2x200G, with uplinks). Frontend load is moderate; X-series is cost-efficient.
+- Frontend/storage spine: 7800R4 x2 (modular). Deep buffer VOQ absorbs checkpoint incast and many-to-one storage bursts. The same pair serves both frontend and storage planes.
+- Storage leaves: 7060X5 x4 (64x400G; 32 FS nodes x 2x400G plus uplinks). The incast point toward FS nodes is covered by the 7800R4 deep buffer upstream.
+- OOB: 720XP x10 access (48x1G PoE + 4x25G) plus 720XP x2 aggregation.
+- Totals: 64 + 16 + 8 + 2 + 4 + 12 = 106 switches, shown as grouped xN boxes.
+
+## 4. Key links
+- GPU NIC to rail leaf: 400G physical, one NIC per rail leaf, 2,048 links
+- Rail leaf to backend spine: 400G x32 per leaf (2 per spine), L3 ECMP, 2,048 links
+- Server frontend NIC to frontend leaf: 2x200G, MLAG-free (L3 to host or EVPN multihoming), 512 links
+- Frontend leaf to 7800R4 spine: 4x400G per leaf to each spine, L3 ECMP
+- Storage leaf to 7800R4 spine: 8x400G per leaf to each spine
+- Storage leaf to FS nodes: 2x400G LAG/multihomed per node
+- OOB: 1G mgmt to 720XP access, 25G uplink to OOB aggregation, separate VRF/physical network
+- Backend is eBGP unnumbered leaf-spine; frontend/storage use EVPN-VXLAN or plain L3 with VRFs.
+
+## 5. Flows
+- Collective path (R11): GPU i (server A) -> NIC rail i -> Rail leaf (rail i) -> Backend spine (ECMP, one of 16) -> Rail leaf (rail i) -> NIC rail i -> GPU i (server B). Intra-server hops use NVLink/NVSwitch and do not touch the fabric. Cross-rail traffic goes via the server NVLink first so most traffic stays on a single leaf-spine hop pair.
+- Checkpoint path (R12): GPU memory -> host -> server frontend NIC (2x200G) -> Frontend leaf -> 7800R4 spine -> Storage leaf -> FS node (x32) NVMe.
+- Job scheduling: Scheduler node -> Frontend leaf -> server frontend NIC.
+- Telemetry: switch gNMI streaming -> CloudVision (via OOB/frontend).
+
+## 6. Notes
+BoM rows:
+- 7060X6 x16 (backend spine)
+- 7060X5 x76 (64 rail + 8 frontend + 4 storage)
+- 7800R4 x2 chassis with line cards
+- 720XP x12
+- 400G optics/AOC/DAC: ~4,200 for backend (leaf-server and leaf-spine), ~400 frontend/storage
+- CloudVision cluster (3 nodes) and licences
+
+RoCEv2 congestion control (R7):
+- ECN marking (WRED) on the RoCE queue, DCQCN at the NIC
+- PFC only as a backstop on the lossless priority, with PFC watchdog
+- Dedicated lossless queue, DSCP trust, CNP in a strict-priority queue
+
+Load balancing (R8):
+- Elephant flows: dynamic load balancing (flowlet) and RoCE-aware hashing (QP-based) on leaf and spine
+- Packet spraying where the NIC supports reordering
+- Rail alignment reduces cross-leaf traffic
+
+Failure domains (R9):
+- Rail leaf failure loses 1/8 of a rail's GPUs bandwidth, not a whole server
+- Spine failure reduces fabric capacity by 1/16
+- Plane separation keeps storage or frontend problems out of the backend
+
+Detection (R10):
+- CloudVision streams queue depth, ECN/PFC counters, pause storms, CRC/FEC errors, and link flap events
+- Latency analyzer (LANZ) microburst events, alerts on flap thresholds
+
+Top risks:
+1. PFC storms or deadlock: PFC watchdog, ECN thresholds tuned below PFC, loop-free L3 design
+2. Elephant flow hash collisions causing hotspots: dynamic load balancing, spraying, telemetry-driven tuning
+3. Checkpoint incast overloading storage: deep-buffer 7800R4, QoS isolation, staggered checkpoints
+
+Day-2 operations:
+- CloudVision change control with config rollback
+- Automated pre-flight link and optics validation
+- Firmware and EOS staged by plane
+
+Routing/resiliency:
+- eBGP ECMP with BFD
+- Maximum paths 16
+- Redundant OOB aggregation

@@ -1,0 +1,63 @@
+%% 256 servers x 8 GPUs = 2048 x 400G; one zone with a representative x256 server node, 8 NICs per server go to the backend and 2 to the frontend.
+%% Backend: rail-optimized, 8 rails x 8 leaves = 64 x 7060X5 (32 down / 32 up, 1:1 non-blocking), 16 x 7060X6 spines (64x800G = 128x400G) so 64x32 uplinks land exactly.
+%% Why X-series on backend: AI collectives are synchronised and evenly spread, so low latency and high radix win; shallow buffer is covered by PFC/ECN headroom and DCQCN, plus per-packet/flowlet spraying.
+%% Frontend and storage use R-series (7280R3 leaves, 7800R4 spine): checkpoint writes are many-to-one incast and need deep VOQ buffers; the 7800R4 gives 800G radix for growth.
+%% Separate failure domains: backend, frontend/storage and OOB share no switch; a rail leaf failure removes one rail for 32 GPUs only.
+%% Flows: collective path GPU > rail leaf > spine > rail leaf > GPU on backend; checkpoint path GPU > FE leaf > FE spine > storage leaf > parallel FS.
+%% Management: CloudVision plus gNMI streaming telemetry in a bottom band, OOB 720XP.
+title "2,048-GPU AI Training Cluster" sub="Rail-optimized 400G backend, separate frontend, storage and OOB networks"
+tiers srv:"GPU servers" leaf:"Leaf" spine:"Spine" svc:"Storage / Services" ops:"Management"
+site comp "GPU compute (256 servers)" at=0,0 span=2 kind=zone tone=slate
+  srv: svc gpus "8-GPU servers" gpu x256 sub="8x400G BE + 2x200G FE"
+end
+site be "Backend fabric (RoCEv2)" at=0,1 kind=plane tone=blue
+  leaf: dev rl "Rail leaf" 7060X5 x64 sub="8 rails x 8 leaves"
+  spine: dev sp "Backend spine" 7060X6 x16 badge=PFC,ECN,DCQCN
+  mesh leaf -- spine "32x400G up"
+end
+site fe "Frontend + storage core" at=1,1 kind=site tone=teal
+  leaf: pair fl "Frontend leaf" 7280R3 x8
+  spine: pair fs "FE/storage spine" 7800R4
+  svc: svc sched "Slurm / K8s scheduler" service tone=teal
+  mesh leaf -- spine "2x400G"
+  fl -- sched "job control"
+end
+site st "Parallel filesystem" at=1,2 kind=site tone=green
+  leaf: pair sl "Storage leaf" 7280R3 x4
+  svc: svc pfs "Parallel FS nodes" storage x32 sub="NVMe, 2x200G each"
+  sl == pfs "2x200G"
+end
+site ops "Management and telemetry" at=0,3 span=2 kind=band tone=purple
+  ops: svc cvp "CloudVision" controller | svc tel "gNMI telemetry" service | dev oob "OOB switch" 720XP x8
+  cvp ~~ tel "streaming"
+  oob .. cvp "mgmt"
+end
+comp.gpus -- be.rl "8x400G rails"
+comp.gpus -- fe.fl "2x200G FE"
+fe.fs == st.sl "8x400G"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+flow collective "GPU-to-GPU collective": comp.gpus > be.rl > be.sp > be.rl > comp.gpus tone=blue
+flow ckpt "Checkpoint to storage": comp.gpus > fe.fl > fe.fs > st.sl > st.pfs tone=green
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend rail leaf | 7060X5 | 64 | 32x400G down, 32x400G up, low latency
+  row: Backend spine | 7060X6 | 16 | 64x800G radix, 1:1 non-blocking
+  row: Frontend leaf | 7280R3 | 16 | Deep buffer for storage incast
+  row: FE/storage spine | 7800R4 | 2 | VOQ deep buffer, 800G radix
+  row: Storage leaf | 7280R3 | 8 | Deep buffer for checkpoint bursts
+  row: OOB switch | 720XP | 8 | 1G management per rack
+panel risks "Top 3 risks"
+  - "PFC storm or deadlock on the lossless backend stalls all GPUs in a job" @be.sp
+  - "Checkpoint incast overruns storage leaf buffers and slows the training step" @st.sl
+  - "Rail leaf or link flap degrades one rail and stragglers slow every collective" @be.rl
+panel day2 "Day-2 operations"
+  - "CloudVision streams gNMI counters: ECN marks, PFC pause, queue depth, FEC errors per port"
+  - "Alert on rising ECN/PFC rates to find congested links, on CRC and flap counts to find bad optics"
+  - "Latency and link-health baselines per rail, auto-drain flapping links via CloudVision change control"
+  - "Config compliance and staged upgrades one rail at a time"
+panel notes "Design notes"
+  - "RoCEv2: DSCP-based PFC on lossless class only, ECN marking below PFC thresholds, DCQCN at NICs"
+  - "Elephant flows: dynamic load balancing or flowlet and RSHP spraying, ECMP across 16 spines"
+  - "Failure domains: rail leaf = 32 GPUs, spine = 1/16 of bandwidth, networks fully separated"
+  - "Rail-optimized: GPU n of every server lands on rail n, so same-rail traffic is one hop"

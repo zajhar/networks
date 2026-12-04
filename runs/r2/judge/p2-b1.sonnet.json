@@ -1,0 +1,10 @@
+{
+"P21A": {"layout":5,"completeness":8,"correctness":6,"style":5,"overall":5,"problem":"Very dense with tiny text and a wide collapsed-bus leaf row; long WAN routes and crowded flow lines make it hard to read, though it has the most complete content (both flows, sizing, risks)."},
+"P21B": {"layout":4,"completeness":7,"correctness":6,"style":5,"overall":4,"problem":"Viewer and upload flow lines cross the whole canvas through the internet/transit node, overlapping and obscuring labels, with tangled spine-to-leaf meshes."},
+"P21C": {"layout":7,"completeness":6,"correctness":6,"style":6,"overall":6,"problem":"Cleanest hierarchy but the viewer playback flow is drawn from an edge PoP straight to the DC without a distinct CDN-hit path, and the upload flow is only partly shown; the single-leaf-per-role design lacks redundancy."},
+"P21D": {"layout":6,"completeness":6,"correctness":6,"style":6,"overall":6,"problem":"Edge PoPs are asymmetric (upload-only vs playback-only), and viewers hit the origin storage via the DC rather than CDN caches; dashed and solid WAN lines overlap."},
+"P21E": {"layout":5,"completeness":7,"correctness":6,"style":5,"overall":5,"problem":"Text is very small and the sizing notes are crammed into the bottom panel; dense spine-leaf mesh and flow lines overlap at the PoP-to-DC links."},
+"P21F": {"layout":6,"completeness":5,"correctness":5,"style":6,"overall":5,"problem":"The spine tier has a single node and the border pair is only partly wired, so redundancy is not shown; the design notes are thin."},
+"P21G": {"layout":6,"completeness":6,"correctness":6,"style":6,"overall":6,"problem":"It is nearly identical to P21D, with the same asymmetric PoPs and an incomplete CDN-hit playback path; the dotted management lines add clutter."},
+"P21H": {"layout":5,"completeness":7,"correctness":7,"style":5,"overall":5,"problem":"Text is tiny and the collapsed leaf bus makes it hard to see the topology; the viewer flow stops at the CDN cache and the upload flow wraps through long, thin routes."}
+}

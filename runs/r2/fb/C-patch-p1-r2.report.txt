@@ -1,0 +1,11 @@
+DRAFT 1/4 | SCORE2 98/100 | hard errors 0 | real crossings 0 | long labels 1
+content: devices 30, pairs 8, flows 2 (10 hops), panels bom,risks,day2,notes,legend, BoM rows 7, risks 3
+coverage 17/18 | MISSING: e2e-flow
+compiler warnings:
+  L52 FLOW_GAP pop.ocl>pop.oca no link, routed free
+  L53 FLOW_GAP pop.oca>pop.ocl no link, routed free
+hard errors: none
+real crossings: none
+long labels (>22 chars, may truncate):
+  node cp.steer: Steering / playback API
+CONTENT GUARD: this is draft1 (baseline for the guard).

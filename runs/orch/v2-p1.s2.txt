@@ -1,0 +1,127 @@
+sites:
+  - id: internet
+    label: "Internet: IXPs, Transit, ISP PNIs"
+    kind: internet
+    tiers:
+      - name: External peers
+        devices:
+          - {id: ixp, label: "IXP fabrics"}
+          - {id: transit, label: "Transit providers"}
+          - {id: isp, label: "ISP PNI (subscriber networks)"}
+          - {id: subscriber, label: "Subscriber"}
+  - id: pop
+    label: "Open Connect PoP / IXP site (data plane, north-south)"
+    kind: site
+    tiers:
+      - name: "T1 Peering edge"
+        devices:
+          - {id: peer-edge, label: "Peering edge", model: "Arista 7800R3", count: 2, pair: true}
+          - {id: ixp-agg, label: "IXP/transit aggregation", model: "Arista 7280R3", count: 4}
+      - name: "T2 Core/spine"
+        devices:
+          - {id: core, label: "Core/spine", model: "Arista 7800R3", count: 2, pair: true}
+      - name: "T2b PoP fabric spine"
+        devices:
+          - {id: pop-spine, label: "PoP fabric spine", model: "Arista 7060X5", count: 2, pair: true}
+      - name: "T3 OCA leaf"
+        devices:
+          - {id: oca-leaf, label: "OCA leaf", model: "Arista 7050X4", count: 8}
+      - name: "T4 OCA servers"
+        devices:
+          - {id: oca, label: "OCA servers (Open Connect Appliances)"}
+  - id: aws
+    label: "AWS control plane (isolated, no data-plane transit)"
+    kind: plane
+    tiers:
+      - name: "T1 Direct Connect edge"
+        devices:
+          - {id: dx-edge, label: "Direct Connect edge (isolated VRF/ASN)", model: "Arista 7280R3A", count: 2, pair: true}
+      - name: "T2 AWS VPC control services"
+        devices:
+          - {id: aws-vpc, label: "AWS VPC control services"}
+          - {id: steering, label: "Steering controller (OCA fill/steer)"}
+  - id: studio
+    label: "Studio site (optional, east-west)"
+    kind: site
+    tiers:
+      - name: "T1 Studio spine"
+        devices:
+          - {id: studio-spine, label: "Studio spine", model: "Arista 7060X5", count: 2, pair: true}
+      - name: "T2 Studio leaf"
+        devices:
+          - {id: studio-leaf, label: "Studio leaf", model: "Arista 7050X4", count: 2, pair: true}
+          - {id: studio-l1, label: "Ultra-low-latency L1 switching (optional)", model: "Arista 7130", count: 2}
+      - name: "T3 Media endpoints"
+        devices:
+          - {id: media, label: "Media endpoints (ultra low latency)"}
+  - id: mgmt
+    label: "Management plane"
+    kind: plane
+    tiers:
+      - name: "OOB and controller"
+        devices:
+          - {id: oob, label: "OOB management", model: "Arista 720XP", count: 2, pair: true}
+          - {id: cvp, label: "CloudVision (gNMI streaming, change control)"}
+links:
+  - {a: peer-edge, b: ixp-agg, kind: physical, speed: "100G/400G", label: "peering aggregation"}
+  - {a: ixp-agg, b: ixp, kind: peering, speed: "100G/400G", label: "IXP peering, LACP where multi-link"}
+  - {a: ixp-agg, b: transit, kind: peering, speed: "100G/400G", label: "transit eBGP, LACP where multi-link"}
+  - {a: peer-edge, b: isp, kind: peering, speed: "100G/400G", label: "ISP PNI, LACP where multi-link"}
+  - {a: peer-edge, b: ixp, kind: peering, speed: "100G/400G"}
+  - {a: peer-edge, b: transit, kind: peering, speed: "100G/400G"}
+  - {a: isp, b: subscriber, kind: wan, label: "last mile"}
+  - {a: peer-edge, b: core, kind: physical, speed: "400G", label: "L3 eBGP", mesh: true}
+  - {a: core, b: pop-spine, kind: physical, speed: "400G", label: "L3LS eBGP", mesh: true}
+  - {a: pop-spine, b: oca-leaf, kind: physical, speed: "400G", label: "L3LS eBGP uplinks", mesh: true}
+  - {a: oca-leaf, b: oca, kind: lag, speed: "2x25G/100G per OCA", label: "LACP LAG, MLAG/EVPN multihoming"}
+  - {a: dx-edge, b: aws-vpc, kind: wan, speed: "10G/100G", label: "Direct Connect, separate VRF, MACsec where supported"}
+  - {a: aws-vpc, b: steering, kind: overlay, label: "control-plane request path"}
+  - {a: dx-edge, b: steering, kind: mgmt, label: "isolated mgmt/control VRF"}
+  - {a: steering, b: cvp, kind: mgmt, label: "controller to CloudVision"}
+  - {a: studio-spine, b: studio-leaf, kind: overlay, speed: "400G", label: "EVPN-VXLAN over L3LS", mesh: true}
+  - {a: studio-leaf, b: media, kind: physical, label: "ultra low latency"}
+  - {a: studio-l1, b: media, kind: physical, label: "optional PTP/L1 timing paths"}
+  - {a: studio-spine, b: studio-l1, kind: physical, label: "optional PTP/L1 paths"}
+  - {a: studio-spine, b: dx-edge, kind: replication, speed: "100G/400G", label: "replication/DCI over 7280R3A"}
+  - {a: dx-edge, b: pop-spine, kind: replication, speed: "100G/400G", label: "PoP to studio DCI"}
+  - {a: oob, b: cvp, kind: mgmt, speed: "1G", label: "gNMI streaming"}
+  - {a: oob, b: peer-edge, kind: mgmt, speed: "1G"}
+  - {a: oob, b: ixp-agg, kind: mgmt, speed: "1G"}
+  - {a: oob, b: core, kind: mgmt, speed: "1G"}
+  - {a: oob, b: pop-spine, kind: mgmt, speed: "1G"}
+  - {a: oob, b: oca-leaf, kind: mgmt, speed: "1G"}
+  - {a: oob, b: dx-edge, kind: mgmt, speed: "1G"}
+  - {a: oob, b: studio-spine, kind: mgmt, speed: "1G"}
+  - {a: oob, b: studio-leaf, kind: mgmt, speed: "1G"}
+  - {a: oob, b: studio-l1, kind: mgmt, speed: "1G"}
+flows:
+  - name: "1. AWS control-plane request to OCA fill/steer decision"
+    hops: [aws-vpc, dx-edge, steering, cvp]
+  - name: "2. OCA stream to ISP subscriber"
+    hops: [oca, oca-leaf, pop-spine, core, peer-edge, isp, subscriber]
+  - name: "3. Studio (optional): media endpoint to PoP/cloud origin via DCI"
+    hops: [media, studio-leaf, studio-spine, dx-edge, pop-spine]
+panels:
+  bom:
+    - ["Peering edge / Core spine", "Arista 7800R3", "4", "Deep-buffer VOQ, FlexRoute full Internet tables, AlgoMatch ACLs; absorbs 400G/100G speed mismatch and egress microbursts and OCA fan-in"]
+    - ["IXP/transit aggregation", "Arista 7280R3", "4", "Fixed deep-buffer R-series with FlexRoute; cost-efficient IXP/transit ports"]
+    - ["Direct Connect / DCI edge", "Arista 7280R3A", "2", "WAN/DCI role, MACsec option, kept physically and logically separate"]
+    - ["PoP fabric spine / Studio spine", "Arista 7060X5", "4", "High radix, low latency, shallow buffer fine for east-west"]
+    - ["OCA leaf / Studio leaf", "Arista 7050X4", "10", "25G/100G server ports with 400G uplinks, feature-rich, LACP/EVPN"]
+    - ["Studio ultra-low-latency (optional)", "Arista 7130", "2", "L1 switching for media timing paths"]
+    - ["OOB management", "Arista 720XP", "2", "1G out-of-band access to all devices"]
+  risks:
+    - "Risk 1: Egress microbursts and speed mismatch causing drops. Mitigation: deep-buffer VOQ R-series at core/peering edge, telemetry alarms on buffer watermarks."
+    - "Risk 2: Full-table and ACL scale at peering edge. Mitigation: FlexRoute and AlgoMatch on R-series, RPKI origin validation, max-prefix limits."
+    - "Risk 3: Control-plane/data-plane coupling or SPOF during upgrades. Mitigation: separate DX plane, dual devices everywhere, ECMP, hitless EOS upgrades (SSU/ISSU, graceful shutdown drain)."
+  day2:
+    - "CloudVision for inventory, change control, and compliance"
+    - "AVD for GitOps: YAML to configs, CI validation with ANTA"
+    - "gNMI/OpenConfig streaming for microburst, LANZ, and path-degradation alerting"
+  notes:
+    - "Routing: eBGP L3LS underlay with unique ASN per tier/pair"
+    - "EVPN-VXLAN for studio and OCA multihoming; Segment Routing optional in core for traffic engineering"
+    - "BFD for fast failure detection; graceful shutdown before maintenance; RPKI origin validation on peering"
+    - "AWS Direct Connect plane isolated: separate VRF/ASN, no data-plane transit"
+    - "Studio site and 7130 L1 tier are optional; about 28 devices total"
+coverage: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16]

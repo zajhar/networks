@@ -1,0 +1,24 @@
+```
+# conflicting statements on purpose
+title "Conflict test"
+stage 4:3
+group a "A" tone=blue
+group b "B" tone=green
+group c "C"
+node a1 in=a "a1" sku=7280r3
+node a2 in=a "a2" sku=bogus9000
+node b1 in=b "b1"
+node c1 in=c "c1"
+node lone "Loner" icon=cloud
+row a: a1 a2 zz
+pin a x=50 y=50
+pin b x=52 y=50
+pin a1 x=10 y=10
+place a2 below a1
+place c below b
+align c1 a1 on=x
+this is garbage
+link a1 -- b1 "x"
+link a1 -- nope
+flow f "F" : a1 > b1 > c1
+```

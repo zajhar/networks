@@ -1,0 +1,10 @@
+{
+"P11A": {"layout":5,"completeness":7,"correctness":6,"style":6,"overall":6,"problem":"Large empty Backbone core and AWS boxes plus a looping Direct Connect path waste space and make the control-plane flow hard to follow."},
+"P11B": {"layout":4,"completeness":7,"correctness":6,"style":5,"overall":5,"problem":"The diagram fills only a small part of a mostly empty canvas, so the text is tiny, and the PoP is a tangle of crossing links."},
+"P11C": {"layout":6,"completeness":7,"correctness":6,"style":7,"overall":6,"problem":"A single DX/control router (a single point of failure) sits in a largely empty box, and a long red flow line loops across the whole canvas."},
+"P11D": {"layout":7,"completeness":7,"correctness":7,"style":7,"overall":7,"problem":"The top-3 risks are listed without mitigations, and the studio tier floats with empty upper space."},
+"P11E": {"layout":5,"completeness":8,"correctness":6,"style":6,"overall":6,"problem":"Long DX and backbone paths snake across the external zone, and the X-series 7060X5 DX/control edge undercuts the R-series reasoning."},
+"P11F": {"layout":6,"completeness":5,"correctness":4,"style":7,"overall":5,"problem":"Direct Connect lands straight on the PoP core, which breaks control/data-plane separation, and the BoM leaves out DX, OOB and quantity detail."},
+"P11G": {"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"Risk mitigations live only in the design notes rather than next to each risk, and the control spine-to-PoP-core backbone link is a bit ambiguous."},
+"P11H": {"layout":4,"completeness":6,"correctness":5,"style":5,"overall":5,"problem":"A single DX edge feeds AWS control traffic straight into a peering edge (a single point of failure and a plane-mixing problem), inside a narrow, sparse layout with a mostly empty AWS box."}
+}

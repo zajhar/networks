@@ -1,0 +1,71 @@
+title "Netflix on Arista: Open Connect split-plane" sub="eBGP L3LS underlay, EVPN-VXLAN studio fabric, SR-MPLS backbone, AWS control plane via Direct Connect"
+tiers ext:"External" pop:"Peering edge" edge:"Core / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Internet, IXPs & ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc ixp "IXP fabrics" internet x6 | svc tr "Transit providers" internet x4 | svc isp "ISP subscribers" user x1000
+end
+site aws "AWS control plane" at=2,0 kind=plane tone=amber
+  ext: svc api "Playback / steering APIs" cloud
+end
+site pop "Open Connect PoP" at=0,1 tone=blue
+  pop:   pair pe "Peering edge" 7280R3 badge=FlexRoute,RPKI
+  edge:  pair core "PoP core" 7800R3 badge=VOQ,SR-MPLS
+  spine: pair sp "Spine" 7060X5
+  leaf:  pair ol "OCA leaf" 7280R3 | dev ol2 "OCA leaf (ToR)" 7050X4 x20
+  svc:   [oca "Open Connect Appliances" tone=red: svc a1 "OCA flash cache" storage x200, svc a2 "OCA storage" storage x200]
+  pe == core "4x400G"
+  core == sp "4x400G"
+  mesh spine -- leaf "eBGP 2x400G"
+  ol == oca "LACP 4x100G"
+end
+site dc2 "Regional Open Connect PoP" at=1,1 like=pop
+site dx "AWS Direct Connect edge" at=2,1 tone=amber
+  edge: pair dxr "DX border" 7280R3A badge=MACsec
+  svc:  svc cp "Control-plane VRF" service
+  dxr -- cp "Private VIF"
+end
+site studio "Studio media fabric (optional)" at=0,2 kind=zone tone=purple
+  spine: pair ssp "Studio spine" 7060X6
+  leaf:  pair sl "Studio leaf" 7050X4 | dev sllat "Low-latency leaf" 7130
+  svc:   svc edit "Edit / render farm" gpu x40 | svc nas "Media storage" storage x8
+  mesh spine -- leaf "EVPN-VXLAN 400G"
+  sl == edit "2x100G"
+  sllat -- nas "25G"
+end
+site ops "CloudVision, AVD & telemetry" at=0,3 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps CI" service | svc tel "gNMI / OpenConfig" database | dev oob "OOB mgmt" 720XP x10
+end
+net.ixp -p- pop.pe "IXP BGP 100G"
+net.tr -p- pop.pe "Transit eBGP"
+net.ixp -p- dc2.pe "IXP BGP 100G"
+net.tr -p- dc2.pe "Transit eBGP"
+pop.pe -w- dc2.pe "SR-MPLS backbone"
+aws.api -w- dx.dxr "Direct Connect"
+dx.dxr -w- pop.core "Control VRF"
+dx.dxr -w- dc2.core "Control VRF"
+pop.oca -- net.isp "Video egress"
+pop.sp ~~ studio.ssp "EVPN DCI"
+ops.cvp .. pop "gNMI"
+ops.cvp .. dc2 "gNMI"
+ops.cvp .. studio "gNMI"
+flow req "Control-plane to stream" tone=purple: aws.api > dx.dxr > pop.core > pop.sp > pop.ol > pop.a1 > pop.pe > net.isp
+panel bom "Hardware BoM" table: Role | Model | Qty | Why
+  row: Peering edge | 7280R3 | 8 | FlexRoute full tables, VOQ
+  row: PoP core | 7800R3 | 4 | deep buffer, AlgoMatch ACLs
+  row: Spine | 7060X5 | 8 | 400G radix, low latency
+  row: OCA leaf | 7280R3 | 8 | speed mismatch, microbursts
+  row: OCA ToR | 7050X4 | 20 | 25G/100G OCA LACP
+  row: DX border | 7280R3A | 2 | MACsec, VRF separation
+  row: Studio fabric | 7060X6 / 7130 | 6 | EVPN, ultra low latency
+  row: OOB | 720XP | 10 | management
+panel risks "Top 3 risks"
+  - "Egress microbursts and 400G to 10G speed mismatch drop video" @pop.ol
+  - "Peering route leaks or hijacks across IXP and transit" @pop.pe
+  - "Control-plane dependency on AWS Direct Connect" @dx.dxr
+panel day2 "Day-2 operations"
+  - "CloudVision change control, hitless EOS upgrades via ISSU/MLAG"
+  - "AVD + Git CI renders and validates configs"
+  - "gNMI/OpenConfig streaming for microbursts and degraded paths"
+panel notes "Design notes"
+  - "R-series where deep buffer, VOQ, FlexRoute full tables are needed; X-series for spine and studio"
+  - "RPKI origin validation and BGP graceful shutdown for clean peering maintenance"
+  - "Data plane stays separate from AWS control plane; OCAs on LACP LAGs"

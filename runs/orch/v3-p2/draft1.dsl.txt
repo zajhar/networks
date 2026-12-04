@@ -1,0 +1,65 @@
+%% Sizing: 10M uploads/day ~116/s, ~50 MB avg => ~50 Gbps ingest avg, ~250 Gbps peak; 5M viewers x ~5 Mbps => ~25 Tbps egress, served mostly from edge PoP caches.
+%% Two regions (DC1, DC2) mirror each other; two PoPs front users and uploaders, each homed to its nearest DC.
+%% R-series (7280R3/7800R3) for PoP peering, DC edge/DCI, storage and origin leaves: deep buffer absorbs incast and bursty replication.
+%% X-series (7060X5 spine, 7050X4 app leaf, 7060X5 GPU leaf) for latency-sensitive app, queue and GPU east-west traffic.
+%% Routing: eBGP underlay, EVPN-VXLAN overlay with VRFs (app, bulk, storage); DCI via EVPN over 400G WAN with MACsec.
+%% Failure containment: per-DC failure domains, VRF segmentation, ECN/PFC only in GPU VRF; regional recovery via async storage replication and anycast steering.
+%% Flows: upload-to-publish (user > PoP > DC1 ingest > queue > GPU > object store > metadata) and playback (viewer > PoP edge cache > origin).
+title "Global Video Platform Reference Architecture" sub="10M uploads/day, 5M concurrent viewers, 2 regions, 2 PoPs; Arista R vs X by role"
+tiers ext:"Internet" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Users and Transit" at=0,0 span=2 kind=zone tone=slate
+  ext: svc uploaders "Uploaders x1M" user | svc viewers "Viewers x5M" user | svc transit "Transit / IXP" internet
+end
+site pop1 "Edge PoP 1" at=0,1
+  pop: dev pe1 "PoP peering/CDN" 7280R3 | svc cache1 "CDN cache x200" cdn tone=teal
+  pe1 -- cache1 "100G"
+end
+site pop2 like=pop1 "Edge PoP 2" at=1,1
+site dc1 "Region DC1" at=0,2
+  edge: pair e "DC edge / DCI" 7280R3A
+  spine: pair sp "Spine" 7060X5
+  leaf: dev lapp "App leaf" 7050X4 | dev lgpu "GPU leaf" 7060X5 | dev lsto "Storage leaf" 7280R3 | dev lorg "Origin leaf" 7280R3
+  svc: [ingest "Upload ingress" tone=blue: svc ing "Ingest API x40" service] | [proc "Queues + GPU" tone=purple: svc q "Queues x20" queue, svc gpu "Transcode GPU x400" gpu] | [meta "Metadata" tone=green: svc md "Metadata DB x30" database] | [obj "Object storage" tone=amber: svc os "Object store x100" storage] | [orig "Origin delivery" tone=teal: svc org "Origin cache x60" cdn]
+  mesh spine -- leaf "400G"
+  e == sp "2x400G"
+  lapp -- ing "100G"
+  lapp -- md "100G"
+  lgpu -- gpu "400G"
+  lgpu -- q "100G"
+  lsto -- os "2x400G"
+  lorg -- org "2x400G"
+end
+site dc2 "Region DC2" at=1,2 like=dc1
+pop1.pe1 -w- dc1.e "2x400G WAN"
+pop2.pe1 -w- dc2.e "2x400G WAN"
+dc1.e -w- dc2.e "DCI EVPN"
+dc1.os >> dc2.os "Async repl"
+net.uploaders -p- pop1.pe1 "eBGP"
+net.viewers -p- pop2.pe1 "eBGP"
+net.transit -p- pop1.pe1 "Transit"
+flow upload "Upload to publish": net.uploaders > pop1.pe1 > dc1.e > dc1.ing > dc1.q > dc1.gpu > dc1.os > dc1.md
+flow play "Viewer playback" tone=teal: net.viewers > pop2.pe1 > pop2.cache1 > dc2.e > dc2.org
+site ops "Management" at=0,3 span=2 kind=band tone=slate
+  svc: svc cvp "CloudVision + automation" controller | svc tel "Telemetry / INT / sFlow" service | dev oob "OOB" 720XP
+end
+ops.cvp .. dc1 "gNMI"
+ops.cvp .. dc2 "gNMI"
+ops.tel .. pop1 "streaming"
+ops.tel .. pop2 "streaming"
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: PoP peering | 7280R3 | 2 | FlexRoute, deep buffer
+  row: DC edge / DCI | 7280R3A | 4 | MACsec, 400G WAN
+  row: Spine | 7060X5 | 4 | low latency, radix
+  row: App / GPU leaf | 7050X4 / 7060X5 | 8 | shallow buffer ok
+  row: Storage / origin leaf | 7280R3 | 8 | incast buffering
+  row: OOB | 720XP | 2 | management
+panel risks "Top 3 risks"
+  - "Storage replication bursts congest DCI" @dc1.e
+  - "GPU leaf incast / PFC storms" @dc1.lgpu
+  - "Origin leaf oversubscription at viral events" @dc1.lorg
+panel day2 "Day-2 operations"
+  - "CloudVision change control, ZTP and CI/CD config pipelines"
+  - "Telemetry: buffer/VOQ drops, ECN marks, LANZ microburst alerts"
+panel notes "Design notes"
+  - "Latency-sensitive app in VRF app; bulk video and replication in VRF bulk with QoS"
+  - "Assumes ~25 Tbps egress, mostly served by PoP caches"

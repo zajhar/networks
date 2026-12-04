@@ -1,0 +1,475 @@
+{
+ "r2-C-patch-p3-r1": {
+  "title": "2,048-GPU AI training cluster",
+  "score2": 96,
+  "lintV1": 91,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 2,
+   "meshExcluded": 0,
+   "flowExcluded": 0,
+   "real": 2,
+   "flowOverlayEdges": 8
+  },
+  "crossingsReal": 2,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 4,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 14,
+   "pairs": 0,
+   "flows": 2,
+   "flowHops": 8,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 7,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e10",
+     "b": "e13"
+    },
+    {
+     "a": "e12",
+     "b": "e13"
+    }
+   ],
+   "longLabels": [],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "Backend spine",
+    "CloudVision",
+    "Frontend leaf",
+    "Frontend spine",
+    "GPU server",
+    "Login + Internet gw",
+    "OOB mgmt",
+    "Parallel FS nodes",
+    "Rail leaf",
+    "Slurm / K8s scheduler",
+    "Storage leaf",
+    "Storage spine",
+    "gNMI / INT telemetry"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: GPU-to-GPU collective",
+     "hops": [
+      "GPU server",
+      "Rail leaf",
+      "Backend spine",
+      "Rail leaf",
+      "GPU server"
+     ]
+    },
+    {
+     "title": "Flow: Checkpoint to storage",
+     "hops": [
+      "GPU server",
+      "Storage leaf",
+      "Storage spine",
+      "Storage leaf",
+      "Parallel FS nodes"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-C-patch-p3-r2": {
+  "title": "2,048-GPU AI training cluster",
+  "score2": 100,
+  "lintV1": 90,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 0,
+   "meshExcluded": 0,
+   "flowExcluded": 0,
+   "real": 0,
+   "flowOverlayEdges": 7
+  },
+  "crossingsReal": 0,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 0,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 17,
+   "pairs": 1,
+   "flows": 2,
+   "flowHops": 7,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 6,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [],
+   "longLabels": [],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "Backend spine",
+    "CloudVision",
+    "Frontend NIC 2x100G",
+    "Frontend leaf",
+    "Frontend spine",
+    "Login and jump hosts",
+    "Metadata servers",
+    "OOB switches",
+    "Rail NICs 8x400G",
+    "Rail leaf (8 rails)",
+    "Slurm / scheduler",
+    "Storage leaf",
+    "Storage nodes",
+    "Storage spine 1",
+    "Storage spine 2",
+    "gNMI / INT collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: GPU-to-GPU collective",
+     "hops": [
+      "Rail NICs 8x400G",
+      "Rail leaf (8 rails)",
+      "Backend spine"
+     ]
+    },
+    {
+     "title": "Flow: Checkpoint to storage",
+     "hops": [
+      "Frontend NIC 2x100G",
+      "Frontend leaf",
+      "Frontend spine",
+      "Storage spine 1",
+      "Storage leaf",
+      "Storage nodes"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-C-vision-p3-r1": {
+  "title": "2,048-GPU AI training cluster",
+  "score2": 86,
+  "lintV1": 83,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 5,
+   "meshExcluded": 0,
+   "flowExcluded": 0,
+   "real": 5,
+   "flowOverlayEdges": 6
+  },
+  "crossingsReal": 5,
+  "labelTruncation": 2,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 10,
+   "labelTruncation": 4
+  },
+  "content": {
+   "devices": 16,
+   "pairs": 2,
+   "flows": 2,
+   "flowHops": 7,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 7,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e0",
+     "b": "e9"
+    },
+    {
+     "a": "e1",
+     "b": "e8"
+    },
+    {
+     "a": "e14",
+     "b": "e15"
+    },
+    {
+     "a": "e15",
+     "b": "e16"
+    },
+    {
+     "a": "e16",
+     "b": "e17"
+    }
+   ],
+   "longLabels": [
+    "node gpu.node: GPU server 8x400G + 2x200G",
+    "node be.rl: Rail leaf (8 rails x 8)"
+   ],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "Backend spine",
+    "CloudVision",
+    "Frontend leaf",
+    "Frontend spine 1",
+    "Frontend spine 2",
+    "GPU server 8x400G + 2x200G",
+    "Login + Internet gw",
+    "OOB mgmt",
+    "Parallel FS nodes",
+    "Rail leaf (8 rails x 8)",
+    "Slurm / K8s scheduler",
+    "Storage leaf",
+    "Storage spine 1",
+    "Storage spine 2",
+    "gNMI / INT telemetry"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: GPU-to-GPU collective",
+     "hops": [
+      "GPU server 8x400G + 2x200G",
+      "Rail leaf (8 rails x 8)",
+      "Backend spine",
+      "Rail leaf (8 rails x 8)",
+      "GPU server 8x400G + 2x200G"
+     ]
+    },
+    {
+     "title": "Flow: Checkpoint to storage",
+     "hops": [
+      "GPU server 8x400G + 2x200G",
+      "Storage leaf",
+      "Storage spine 1",
+      "Parallel FS nodes"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-C-vision-p3-r2": {
+  "title": "2,048-GPU AI training cluster",
+  "score2": 96,
+  "lintV1": 84,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 3,
+   "meshExcluded": 0,
+   "flowExcluded": 1,
+   "real": 2,
+   "flowOverlayEdges": 5
+  },
+  "crossingsReal": 2,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 4,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 18,
+   "pairs": 2,
+   "flows": 2,
+   "flowHops": 7,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 6,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e11",
+     "b": "e15"
+    },
+    {
+     "a": "e14",
+     "b": "e15"
+    }
+   ],
+   "longLabels": [],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "Backend spine",
+    "CloudVision",
+    "Frontend NIC 2x100G",
+    "Frontend leaf",
+    "Frontend spine 1",
+    "Frontend spine 2",
+    "Login and jump hosts",
+    "Metadata servers",
+    "OOB switches",
+    "Rail NICs 8x400G",
+    "Rail leaf (8 rails)",
+    "Slurm / scheduler",
+    "Storage leaf",
+    "Storage nodes",
+    "Storage spine 1",
+    "Storage spine 2",
+    "gNMI / INT collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: GPU-to-GPU collective",
+     "hops": [
+      "Rail NICs 8x400G",
+      "Rail leaf (8 rails)",
+      "Backend spine"
+     ]
+    },
+    {
+     "title": "Flow: Checkpoint to storage",
+     "hops": [
+      "Frontend NIC 2x100G",
+      "Frontend leaf",
+      "Frontend spine 1",
+      "Storage spine 1",
+      "Storage leaf",
+      "Storage nodes"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ }
+}
+updated /Users/kamilzajac/Projects/pocs/llm-diagram-lab/runs/r2/metrics2.md

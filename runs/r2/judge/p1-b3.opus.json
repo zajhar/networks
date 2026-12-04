@@ -1,0 +1,9 @@
+{
+"P13A": {"layout":4,"completeness":6,"correctness":5,"style":5,"overall":4,"problem":"The AWS control plane box is mostly empty, crossed by long diagonal Direct Connect lines, and the OCA-to-ISP flow card starts at Direct Connect, which muddles the split-plane story."},
+"P13B": {"layout":5,"completeness":7,"correctness":7,"style":6,"overall":6,"problem":"The PoP has a dense mesh of crossing core links, and some labels overlap (the 'ess' label at ISP networks, the 'Open Connect fleet' title); the risks panel lists risks without mitigations."},
+"P13C": {"layout":3,"completeness":6,"correctness":5,"style":4,"overall":3,"problem":"The studio fabric sits inside the Management & telemetry group, and a long orange DX line wraps around the canvas, so the tier grouping is misleading."},
+"P13D": {"layout":7,"completeness":7,"correctness":7,"style":7,"overall":7,"problem":"Flow step 7 draws an odd bypass arrow from OCA leaf straight to the peering edge, skipping the spine; the risks panel gives no mitigations and the Design notes panel is clipped at the right edge."},
+"P13E": {"layout":4,"completeness":7,"correctness":6,"style":5,"overall":5,"problem":"Two PoPs plus a studio fabric make the canvas cluttered: the 'Video egress' and control-VRF lines snake around groups, and the management band is cut off at the bottom edge."},
+"P13F": {"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"The DX edge switches cross-connect directly to the control-plane API nodes inside the AWS box, which is physically unrealistic, and badge 7 overlaps the 'Access' label."},
+"P13G": {"layout":5,"completeness":7,"correctness":7,"style":5,"overall":5,"problem":"Long red and dashed DX lines run across the top of the canvas and overlap the 'Open Connect PoP 2' title; with the extra PoP the diagram is busy and hard to follow."}
+}

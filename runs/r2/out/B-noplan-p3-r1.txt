@@ -1,0 +1,56 @@
+title "AI training cluster: 2,048 GPUs on Arista" sub="256 servers x 8 GPUs, 400G per GPU, RoCEv2 backend, separate frontend, storage and OOB"
+tiers ext:"Compute" spine:"Spine" leaf:"Leaf" svc:"Services"
+site gpu "GPU compute pod" at=0,0 span=2 kind=zone tone=green
+  ext: svc srv "GPU server (8x GPU, 8x400G)" gpu x256 sub="2,048 GPUs total"
+end
+site be "Backend scale-out fabric (RoCEv2)" at=0,1 tone=purple
+  spine: dev sp "Backend spine" 7060X6 x16 badge=low-latency,ECN
+  leaf:  dev rl "Rail leaf" 7060X5 x64 sub="8 rails x 8 leaves"
+  mesh spine -- leaf "400G non-blocking"
+end
+site fe "Frontend fabric" at=1,1 tone=blue
+  spine: dev fsp "Frontend spine" 7060X5 x4
+  leaf:  dev fl "Frontend leaf" 7050X4 x8
+  svc:   svc sched "Slurm / K8s scheduler" service
+  mesh spine -- leaf "eBGP 2x100G"
+  fl -- sched "25G"
+end
+site st "Storage network" at=2,1 tone=teal
+  spine: dev ssp "Storage spine" 7800R4 badge=deep-buffer,VOQ
+  leaf:  dev sl "Storage leaf" 7280R3 x8
+  svc:   svc pfs "Parallel FS nodes" storage x32
+  mesh spine -- leaf "400G eBGP"
+  sl == pfs "2x100G"
+end
+site ops "Management and telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc tel "gNMI telemetry / flap alerts" database | dev oob "OOB mgmt" 720XP x16
+end
+gpu.srv -- be.rl "8x400G rails"
+gpu.srv -- fe.fl "2x200G frontend"
+fe.fsp -- st.ssp "4x400G"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+ops.oob .. gpu "1G OOB"
+flow coll "GPU collective (AllReduce)" tone=purple: gpu.srv > be.rl > be.sp > be.rl
+flow ckpt "Checkpoint to storage" tone=teal: gpu.srv > fe.fl > fe.fsp > st.ssp > st.sl > st.pfs
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend spine | 7060X6 | 16 | 64x800G radix, low latency
+  row: Rail leaf | 7060X5 | 64 | 32 down / 32 up non-blocking
+  row: Frontend spine | 7060X5 | 4 | 400G high radix
+  row: Frontend leaf | 7050X4 | 8 | 25G/100G hosts
+  row: Storage spine | 7800R4 | 2 | deep buffer, checkpoint incast
+  row: Storage leaf | 7280R3 | 8 | VOQ incast absorption
+  row: OOB | 720XP | 16 | management
+panel risks "Top 3 risks"
+  - "PFC storms or deadlock stall a whole rail" @be.rl
+  - "Elephant-flow hash collisions on spines" @be.sp
+  - "Checkpoint burst incast overruns storage leaves" @st.sl
+panel day2 "Day-2 operations"
+  - "CloudVision streams gNMI: queue depth, ECN marks, PFC pauses, FEC errors"
+  - "Flapping links auto-flagged and drained via change control"
+panel notes "Design notes"
+  - "RoCEv2: DSCP-based PFC on one lossless class, ECN marking, DCQCN on NICs"
+  - "Load balancing: dynamic load balancing / flowlet and packet spray on backend"
+  - "Failure domain: one rail leaf loses 1/8 of GPU NICs per server"
+  - "Shallow-buffer X-series where latency matters, deep-buffer R-series for storage"

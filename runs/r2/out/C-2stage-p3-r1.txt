@@ -1,0 +1,72 @@
+%% PLAN: One AI pod, four physically isolated networks: backend (centre), frontend (left), storage (right), OOB band at the bottom.
+%% Core zone on top feeds only the frontend; GPU servers sit in row 2 under the backend so the 8 rail links to rail leaves are straight.
+%% Backend: 7060X5 rail leaves (non-blocking, shallow buffer + ECN) under 7060X6 spines (64x800G radix keeps two tiers). 7800R4 rejected for backend.
+%% Storage: 7800R4 spine (deep-buffer VOQ absorbs checkpoint incast), 7280R3 PFS leaves; frontend 7060X5 spine + 7050X4 ToR.
+%% Flows: collective (GPU > rail leaf > spine > rail leaf > GPU) and checkpoint (GPU > storage ToR > 7800R4 > 7280R3 > PFS), shown separately.
+%% CloudVision + gNMI telemetry in the OOB band, linked to every network; counts (xN) replace individual servers and switches.
+title "2,048-GPU AI training cluster" sub="256 servers x 8 GPUs @400G, rail-optimized RoCEv2 backend, isolated frontend, storage and OOB"
+tiers ext:"Core" spine:"Spine" leaf:"Leaf / ToR" svc:"Servers & storage"
+site core "DC / campus core" at=1,0 kind=zone tone=slate
+  ext: svc dccore "Existing DC core" cloud
+end
+site fe "Frontend network" at=0,1 tone=teal
+  spine: dev fsp "Frontend spine" 7060X5 x2
+  leaf:  dev ftor "Frontend ToR" 7050X4 x8
+  svc:   svc sched "Slurm / K8s, login" service
+  mesh spine -- leaf "4x400G"
+  ftor -- sched "100G"
+end
+site be "Backend fabric (RoCEv2)" at=1,1 tone=blue
+  spine: dev bsp "Backend spine" 7060X6 x16 badge=800G,radix
+  leaf:  dev rl "Rail leaf (8 rails x 8)" 7060X5 x64 badge=1:1,ECN
+  mesh spine -- leaf "2x400G eBGP"
+end
+site st "Storage network" at=2,1 tone=purple
+  spine: dev ssp "Storage spine" 7800R4 x2 badge=VOQ,deep buffer
+  leaf:  dev stor "Storage ToR" 7050X4 x8 | dev sl "PFS leaf" 7280R3 x4
+  svc:   svc pfs "Parallel FS nodes" database x32 sub="NVMe, 2x200G"
+  mesh spine -- leaf "4x400G"
+  sl == pfs "2x200G"
+end
+site srv "GPU compute pod" at=1,2 tone=green
+  svc: svc gpus "GPU servers" gpu x256 badge=8x400G,8 NICs
+end
+site ops "OOB management & telemetry" at=0,3 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision cluster" controller x3 | svc tel "gNMI telemetry" database | dev oagg "OOB aggregation" 720XP x2 | dev oob "OOB access" 720XP x12
+  oagg -- oob "25G"
+  cvp .. oagg "mgmt"
+  tel .. oagg "gNMI"
+end
+core.dccore -- fe.fsp "2x400G x2"
+be.rl == srv.gpus "8 rails x 400G"
+fe.ftor -- srv.gpus "100G frontend"
+st.stor == srv.gpus "2x100G"
+st.stor -- st.ssp "4x400G"
+ops.oagg .. be "OOB 1G"
+ops.oagg .. fe "OOB 1G"
+ops.oagg .. st "OOB 1G"
+ops.cvp .. be "gNMI"
+flow coll "GPU-to-GPU collective" tone=blue: srv.gpus > be.rl > be.bsp > be.rl > srv.gpus
+flow ckpt "Checkpoint to storage" tone=purple: srv.gpus > st.stor > st.ssp > st.sl > st.pfs
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend rail leaf | 7060X5 | 64 | 64x400G, 1:1, low latency
+  row: Backend spine | 7060X6 | 16 | 64x800G radix, 2-tier fabric
+  row: Frontend spine | 7060X5 | 2 | radix, low latency
+  row: Frontend / storage ToR | 7050X4 | 16 | 100G hosts, EVPN
+  row: Storage spine | 7800R4 | 2 | deep buffer VOQ, incast
+  row: PFS leaf | 7280R3 | 4 | deep buffer, 2x200G PFS
+  row: OOB | 720XP | 14 | 1G mgmt, 25G uplinks
+  row: CloudVision | on-prem | 3 | telemetry, change control
+panel risks "Top 3 risks"
+  - "PFC storm or deadlock on lossless backend" @be.rl
+  - "Elephant-flow hash polarization on uplinks" @be.bsp
+  - "Flapping optics stall every GPU in a collective" @srv.gpus
+panel day2 "Day-2 operations"
+  - "CloudVision gNMI 1s: queue depth, ECN/PFC counters, FCS, optical DOM"
+  - "Interface-event streams flag flaps; link-flap damping, spare optics"
+  - "Studios change control, config compliance, ZTP over OOB"
+panel notes "Design notes"
+  - "Congestion: ECN/WRED + DCQCN on NICs, PFC backstop on prio 3, CNP prio 6"
+  - "Load balancing: RoCE-aware dynamic LB / flowlet, UDP source-port spray"
+  - "Failure domains: rail leaf = 32 GPUs, spine = 1/16 bandwidth, frontend/storage isolated"
+  - "Routing: eBGP unnumbered, 64-way ECMP, BFD; no link between backend and other networks"

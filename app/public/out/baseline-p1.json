@@ -1,0 +1,1002 @@
+{
+ "meta": {
+  "title": "Netflix-style Split-Plane Network on Arista EOS + CloudVision",
+  "concept": "baseline",
+  "prompt": ""
+ },
+ "nodes": [
+  {
+   "id": "g-aws",
+   "type": "group",
+   "position": {
+    "x": -20,
+    "y": -40
+   },
+   "width": 670,
+   "height": 160,
+   "data": {
+    "label": "AWS Control Plane (isolated via Direct Connect)",
+    "tone": "amber",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "g-ops",
+   "type": "group",
+   "position": {
+    "x": 860,
+    "y": -40
+   },
+   "width": 890,
+   "height": 160,
+   "data": {
+    "label": "Day-2: CloudVision + AVD GitOps + Streaming Telemetry",
+    "tone": "purple",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "g-ext",
+   "type": "group",
+   "position": {
+    "x": 200,
+    "y": 220
+   },
+   "width": 670,
+   "height": 160,
+   "data": {
+    "label": "External Peers",
+    "tone": "slate",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "g-edge",
+   "type": "group",
+   "position": {
+    "x": -20,
+    "y": 350
+   },
+   "width": 890,
+   "height": 160,
+   "data": {
+    "label": "Peering Edge (R-series, deep buffer, FlexRoute)",
+    "tone": "blue",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "g-core",
+   "type": "group",
+   "position": {
+    "x": 200,
+    "y": 480
+   },
+   "width": 450,
+   "height": 160,
+   "data": {
+    "label": "Core / Spine (R-series VOQ, eBGP L3LS)",
+    "tone": "teal",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "g-oca",
+   "type": "group",
+   "position": {
+    "x": -20,
+    "y": 610
+   },
+   "width": 890,
+   "height": 290,
+   "data": {
+    "label": "Open Connect PoP: OCA Leaf + Appliances (LACP LAGs)",
+    "tone": "green",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "g-studio",
+   "type": "group",
+   "position": {
+    "x": 1080,
+    "y": 480
+   },
+   "width": 670,
+   "height": 420,
+   "data": {
+    "label": "Studio Media Fabric (optional, low latency east-west)",
+    "tone": "pink",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "oob",
+   "type": "device",
+   "position": {
+    "x": 1340,
+    "y": 400
+   },
+   "data": {
+    "label": "OOB Management",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "sublabel": "Out-of-band access"
+   }
+  },
+  {
+   "id": "note0",
+   "type": "note",
+   "position": {
+    "x": 0,
+    "y": 910
+   },
+   "width": 340,
+   "data": {
+    "title": "Hardware BoM (per large PoP, indicative)",
+    "table": {
+     "columns": [
+      "Tier",
+      "Platform",
+      "Qty",
+      "Why"
+     ],
+     "rows": [
+      [
+       "Peering edge",
+       "7280R3",
+       "6",
+       "Deep buffer VOQ, FlexRoute full tables"
+      ],
+      [
+       "DX edge",
+       "7280R3A",
+       "2",
+       "WAN/DCI, MACsec option"
+      ],
+      [
+       "Core/spine",
+       "7800R3",
+       "2",
+       "Modular VOQ, AlgoMatch ACLs, hitless SSU"
+      ],
+      [
+       "OCA leaf (uniform)",
+       "7060X5",
+       "8",
+       "High radix, low cost per 400G port"
+      ],
+      [
+       "OCA leaf (mixed)",
+       "7280R3",
+       "2",
+       "Speed mismatch absorption"
+      ],
+      [
+       "Studio spine",
+       "7060X5",
+       "2",
+       "Low latency east-west"
+      ],
+      [
+       "Studio leaf",
+       "7050X4",
+       "4",
+       "25G/100G ToR + 400G uplinks"
+      ],
+      [
+       "Media L1",
+       "7130",
+       "2",
+       "Ultra low latency media paths"
+      ],
+      [
+       "OOB",
+       "720XP",
+       "2",
+       "Out-of-band management"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "id": "note1",
+   "type": "note",
+   "position": {
+    "x": 660,
+    "y": 910
+   },
+   "width": 340,
+   "data": {
+    "title": "End-to-end traffic flow",
+    "lines": [
+     "1. Client app calls AWS control plane (auth, playback) over the internet.",
+     "2. Steering service in AWS picks the best OCA and returns manifest URLs.",
+     "3. AWS-to-PoP control traffic rides Direct Connect on 7280R3A in an isolated VRF.",
+     "4. Client opens HTTPS to the chosen OCA (IP reachable via ISP).",
+     "5. OCA streams video out through its LACP LAG to the 7060X5 leaf.",
+     "6. Leaf ECMPs over eBGP to the 7800R3 core, then to a 7280R3 peering edge.",
+     "7. Edge forwards to the ISP via PNI or IXP using the FlexRoute-selected best path.",
+     "8. Deep-buffer VOQ absorbs 400G-to-100G microbursts before hitting the ISP."
+    ]
+   }
+  },
+  {
+   "id": "note2",
+   "type": "note",
+   "position": {
+    "x": 1320,
+    "y": 910
+   },
+   "width": 340,
+   "data": {
+    "title": "Top 3 architectural risks and mitigations",
+    "lines": [
+     "1. Egress microbursts and speed mismatch cause drops: 7280R3/7800R3 VOQ deep buffers, LANZ + gNMI alerts.",
+     "2. Peering leaks, hijacks or maintenance blackholes: RPKI ROV, max-prefix, BGP graceful shutdown, ECMP across edges.",
+     "3. Control-plane coupling to AWS or upgrade outages: isolated DX VRF, dual DX edges, hitless SSU/ISSU, AVD + CloudVision change control with rollback."
+    ]
+   }
+  },
+  {
+   "id": "note3",
+   "type": "note",
+   "position": {
+    "x": 1760,
+    "y": 0
+   },
+   "width": 340,
+   "data": {
+    "title": "Routing and resiliency",
+    "lines": [
+     "eBGP L3LS underlay (unique ASN per tier).",
+     "EVPN-VXLAN only for studio tenants; SR-MPLS/SRv6 for core TE where needed.",
+     "RPKI ROV + graceful shutdown on all peers.",
+     "BFD, ECMP, dual-homed everything.",
+     "Hitless EOS upgrades (SSU on modular, maintenance mode on fixed)."
+    ]
+   }
+  },
+  {
+   "id": "note4",
+   "type": "note",
+   "position": {
+    "x": 1760,
+    "y": 390
+   },
+   "width": 340,
+   "data": {
+    "title": "Silicon choices",
+    "lines": [
+     "R-series (Jericho2 VOQ, deep buffer): peering edge and core for full tables, AlgoMatch ACLs and microburst absorption.",
+     "X-series (Tomahawk4 / Trident4): OCA leaf and studio where traffic is uniform, shallow buffers and low latency suffice.",
+     "7130 only for L1 latency-critical media paths."
+    ]
+   }
+  },
+  {
+   "id": "aws-cp",
+   "type": "device",
+   "parentId": "g-aws",
+   "position": {
+    "x": 40,
+    "y": 50
+   },
+   "data": {
+    "label": "AWS Control Plane",
+    "icon": "cloud",
+    "tone": "amber",
+    "sublabel": "Playback, auth, catalog, billing"
+   }
+  },
+  {
+   "id": "aws-steer",
+   "type": "device",
+   "parentId": "g-aws",
+   "position": {
+    "x": 260,
+    "y": 50
+   },
+   "data": {
+    "label": "Steering Service",
+    "icon": "service",
+    "tone": "amber",
+    "sublabel": "OCA selection and manifests"
+   }
+  },
+  {
+   "id": "git",
+   "type": "device",
+   "parentId": "g-ops",
+   "position": {
+    "x": 40,
+    "y": 50
+   },
+   "data": {
+    "label": "Git + CI",
+    "icon": "service",
+    "tone": "purple",
+    "sublabel": "Source of truth, PR review"
+   }
+  },
+  {
+   "id": "avd",
+   "type": "device",
+   "parentId": "g-ops",
+   "position": {
+    "x": 260,
+    "y": 50
+   },
+   "data": {
+    "label": "AVD",
+    "icon": "service",
+    "tone": "purple",
+    "sublabel": "Ansible: design, build, deploy"
+   }
+  },
+  {
+   "id": "cvp",
+   "type": "device",
+   "parentId": "g-ops",
+   "position": {
+    "x": 480,
+    "y": 50
+   },
+   "data": {
+    "label": "CloudVision",
+    "icon": "controller",
+    "tone": "purple",
+    "sublabel": "Change control, upgrades, compliance"
+   }
+  },
+  {
+   "id": "tel",
+   "type": "device",
+   "parentId": "g-ops",
+   "position": {
+    "x": 700,
+    "y": 50
+   },
+   "data": {
+    "label": "gNMI / OpenConfig Telemetry",
+    "icon": "service",
+    "tone": "purple",
+    "sublabel": "TerminAttr, LANZ microbursts"
+   }
+  },
+  {
+   "id": "ixp",
+   "type": "device",
+   "parentId": "g-ext",
+   "position": {
+    "x": 40,
+    "y": 50
+   },
+   "data": {
+    "label": "IXPs",
+    "icon": "internet",
+    "tone": "slate",
+    "sublabel": "Route servers + bilateral"
+   }
+  },
+  {
+   "id": "transit",
+   "type": "device",
+   "parentId": "g-ext",
+   "position": {
+    "x": 260,
+    "y": 50
+   },
+   "data": {
+    "label": "Transit Providers",
+    "icon": "internet",
+    "tone": "slate",
+    "sublabel": "Full tables, backup egress"
+   }
+  },
+  {
+   "id": "isp",
+   "type": "device",
+   "parentId": "g-ext",
+   "position": {
+    "x": 480,
+    "y": 50
+   },
+   "data": {
+    "label": "ISP Eyeball Networks",
+    "icon": "internet",
+    "tone": "slate",
+    "sublabel": "PNI / embedded OCA paths"
+   }
+  },
+  {
+   "id": "dx",
+   "type": "device",
+   "parentId": "g-edge",
+   "position": {
+    "x": 40,
+    "y": 50
+   },
+   "data": {
+    "label": "Direct Connect Edge",
+    "model": "7280R3A",
+    "icon": "router",
+    "tone": "amber",
+    "sublabel": "Isolated VRF, MACsec option"
+   }
+  },
+  {
+   "id": "pe1",
+   "type": "device",
+   "parentId": "g-edge",
+   "position": {
+    "x": 260,
+    "y": 50
+   },
+   "data": {
+    "label": "Peering Edge IXP",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "blue",
+    "sublabel": "RPKI ROV, graceful shutdown"
+   }
+  },
+  {
+   "id": "pe2",
+   "type": "device",
+   "parentId": "g-edge",
+   "position": {
+    "x": 480,
+    "y": 50
+   },
+   "data": {
+    "label": "Peering Edge Transit",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "blue",
+    "sublabel": "FlexRoute full tables"
+   }
+  },
+  {
+   "id": "pe3",
+   "type": "device",
+   "parentId": "g-edge",
+   "position": {
+    "x": 700,
+    "y": 50
+   },
+   "data": {
+    "label": "Peering Edge ISP PNI",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "blue",
+    "sublabel": "100G/400G speed mismatch"
+   }
+  },
+  {
+   "id": "core1",
+   "type": "device",
+   "parentId": "g-core",
+   "position": {
+    "x": 40,
+    "y": 50
+   },
+   "data": {
+    "label": "Core/Spine 1",
+    "model": "7800R3",
+    "icon": "spine",
+    "tone": "teal",
+    "sublabel": "VOQ, AlgoMatch ACLs, SSU"
+   }
+  },
+  {
+   "id": "core2",
+   "type": "device",
+   "parentId": "g-core",
+   "position": {
+    "x": 260,
+    "y": 50
+   },
+   "data": {
+    "label": "Core/Spine 2",
+    "model": "7800R3",
+    "icon": "spine",
+    "tone": "teal",
+    "sublabel": "VOQ, AlgoMatch ACLs, SSU"
+   }
+  },
+  {
+   "id": "leaf1",
+   "type": "device",
+   "parentId": "g-oca",
+   "position": {
+    "x": 260,
+    "y": 50
+   },
+   "data": {
+    "label": "OCA Leaf 1",
+    "model": "7060X5",
+    "icon": "leaf",
+    "tone": "green",
+    "sublabel": "Shallow buffer, 400G"
+   }
+  },
+  {
+   "id": "leaf2",
+   "type": "device",
+   "parentId": "g-oca",
+   "position": {
+    "x": 480,
+    "y": 50
+   },
+   "data": {
+    "label": "OCA Leaf 2",
+    "model": "7060X5",
+    "icon": "leaf",
+    "tone": "green",
+    "sublabel": "Shallow buffer, 400G"
+   }
+  },
+  {
+   "id": "leaf3",
+   "type": "device",
+   "parentId": "g-oca",
+   "position": {
+    "x": 700,
+    "y": 50
+   },
+   "data": {
+    "label": "OCA Leaf (mixed speed)",
+    "model": "7280R3",
+    "icon": "leaf",
+    "tone": "green",
+    "sublabel": "Deep buffer, 100G/400G mix"
+   }
+  },
+  {
+   "id": "oca1",
+   "type": "device",
+   "parentId": "g-oca",
+   "position": {
+    "x": 260,
+    "y": 180
+   },
+   "data": {
+    "label": "OCA 1",
+    "icon": "server",
+    "tone": "green",
+    "sublabel": "Flash/disk video cache"
+   }
+  },
+  {
+   "id": "oca2",
+   "type": "device",
+   "parentId": "g-oca",
+   "position": {
+    "x": 480,
+    "y": 180
+   },
+   "data": {
+    "label": "OCA 2",
+    "icon": "server",
+    "tone": "green",
+    "sublabel": "Flash/disk video cache"
+   }
+  },
+  {
+   "id": "oca3",
+   "type": "device",
+   "parentId": "g-oca",
+   "position": {
+    "x": 700,
+    "y": 180
+   },
+   "data": {
+    "label": "OCA 3",
+    "icon": "server",
+    "tone": "green",
+    "sublabel": "Legacy 100G NICs"
+   }
+  },
+  {
+   "id": "stu-spine",
+   "type": "device",
+   "parentId": "g-studio",
+   "position": {
+    "x": 260,
+    "y": 50
+   },
+   "data": {
+    "label": "Studio Spine",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "pink",
+    "sublabel": "Low latency, high radix"
+   }
+  },
+  {
+   "id": "stu-l1",
+   "type": "device",
+   "parentId": "g-studio",
+   "position": {
+    "x": 40,
+    "y": 180
+   },
+   "data": {
+    "label": "Studio Leaf 1",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "pink",
+    "sublabel": "Feature-rich ToR"
+   }
+  },
+  {
+   "id": "stu-l2",
+   "type": "device",
+   "parentId": "g-studio",
+   "position": {
+    "x": 480,
+    "y": 180
+   },
+   "data": {
+    "label": "Studio Leaf 2",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "pink",
+    "sublabel": "Feature-rich ToR"
+   }
+  },
+  {
+   "id": "edit",
+   "type": "device",
+   "parentId": "g-studio",
+   "position": {
+    "x": 40,
+    "y": 310
+   },
+   "data": {
+    "label": "Edit / Render GPUs",
+    "icon": "gpu",
+    "tone": "pink"
+   }
+  },
+  {
+   "id": "media",
+   "type": "device",
+   "parentId": "g-studio",
+   "position": {
+    "x": 260,
+    "y": 310
+   },
+   "data": {
+    "label": "Live Media Gear",
+    "model": "7130",
+    "icon": "switch",
+    "tone": "pink",
+    "sublabel": "L1 ultra low latency"
+   }
+  },
+  {
+   "id": "store",
+   "type": "device",
+   "parentId": "g-studio",
+   "position": {
+    "x": 480,
+    "y": 310
+   },
+   "data": {
+    "label": "Media Storage",
+    "icon": "storage",
+    "tone": "pink"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "source": "aws-cp",
+   "target": "aws-steer",
+   "type": "link",
+   "data": {
+    "kind": "flow",
+    "label": "Service calls"
+   }
+  },
+  {
+   "id": "e1",
+   "source": "aws-cp",
+   "target": "dx",
+   "type": "link",
+   "data": {
+    "kind": "wan",
+    "label": "Direct Connect private VIF (control plane only)"
+   }
+  },
+  {
+   "id": "e2",
+   "source": "dx",
+   "target": "core1",
+   "type": "link",
+   "data": {
+    "kind": "overlay",
+    "label": "Isolated mgmt/steering VRF"
+   }
+  },
+  {
+   "id": "e3",
+   "source": "ixp",
+   "target": "pe1",
+   "type": "link",
+   "data": {
+    "kind": "peering",
+    "label": "eBGP + RPKI"
+   }
+  },
+  {
+   "id": "e4",
+   "source": "transit",
+   "target": "pe2",
+   "type": "link",
+   "data": {
+    "kind": "peering",
+    "label": "eBGP full table"
+   }
+  },
+  {
+   "id": "e5",
+   "source": "isp",
+   "target": "pe3",
+   "type": "link",
+   "data": {
+    "kind": "peering",
+    "label": "PNI eBGP"
+   }
+  },
+  {
+   "id": "e6",
+   "source": "pe1",
+   "target": "core1",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e7",
+   "source": "pe1",
+   "target": "core2",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e8",
+   "source": "pe2",
+   "target": "core1",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e9",
+   "source": "pe2",
+   "target": "core2",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e10",
+   "source": "pe3",
+   "target": "core1",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e11",
+   "source": "pe3",
+   "target": "core2",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e12",
+   "source": "core1",
+   "target": "leaf1",
+   "type": "link",
+   "data": {
+    "kind": "physical",
+    "label": "eBGP L3LS"
+   }
+  },
+  {
+   "id": "e13",
+   "source": "core1",
+   "target": "leaf2",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e14",
+   "source": "core1",
+   "target": "leaf3",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e15",
+   "source": "core2",
+   "target": "leaf1",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e16",
+   "source": "core2",
+   "target": "leaf2",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e17",
+   "source": "core2",
+   "target": "leaf3",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e18",
+   "source": "leaf1",
+   "target": "oca1",
+   "type": "link",
+   "data": {
+    "kind": "lag",
+    "label": "LACP LAG"
+   }
+  },
+  {
+   "id": "e19",
+   "source": "leaf2",
+   "target": "oca2",
+   "type": "link",
+   "data": {
+    "kind": "lag",
+    "label": "LACP LAG"
+   }
+  },
+  {
+   "id": "e20",
+   "source": "leaf3",
+   "target": "oca3",
+   "type": "link",
+   "data": {
+    "kind": "lag",
+    "label": "LACP LAG"
+   }
+  },
+  {
+   "id": "e21",
+   "source": "core2",
+   "target": "stu-spine",
+   "type": "link",
+   "data": {
+    "kind": "overlay",
+    "label": "EVPN-VXLAN / SR handoff"
+   }
+  },
+  {
+   "id": "e22",
+   "source": "stu-spine",
+   "target": "stu-l1",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e23",
+   "source": "stu-spine",
+   "target": "stu-l2",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e24",
+   "source": "stu-l1",
+   "target": "edit",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e25",
+   "source": "stu-l1",
+   "target": "media",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e26",
+   "source": "stu-l2",
+   "target": "store",
+   "type": "link",
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e27",
+   "source": "git",
+   "target": "avd",
+   "type": "link",
+   "data": {
+    "kind": "flow",
+    "label": "PR / CI"
+   }
+  },
+  {
+   "id": "e28",
+   "source": "avd",
+   "target": "cvp",
+   "type": "link",
+   "data": {
+    "kind": "mgmt",
+    "label": "Studio + core configs"
+   }
+  },
+  {
+   "id": "e29",
+   "source": "cvp",
+   "target": "tel",
+   "type": "link",
+   "data": {
+    "kind": "flow",
+    "label": "Streaming state"
+   }
+  },
+  {
+   "id": "e30",
+   "source": "cvp",
+   "target": "oob",
+   "type": "link",
+   "data": {
+    "kind": "mgmt",
+    "label": "OOB mgmt"
+   }
+  },
+  {
+   "id": "e31",
+   "source": "cvp",
+   "target": "core1",
+   "type": "link",
+   "data": {
+    "kind": "mgmt",
+    "label": "TerminAttr / gNMI"
+   }
+  }
+ ]
+}

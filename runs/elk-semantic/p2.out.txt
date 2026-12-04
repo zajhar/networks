@@ -1,0 +1,150 @@
+PLAN:
+- Story: creators upload at the top into Region A (primary) or Region B; viewers pull video from edge PoPs, which fill from the regional origin caches.
+- Tiers: 0 internet users, 1 DC border and PoP edge routers, 2 spines, 3 leaves split by traffic class, 4 service groups, 5 CloudVision.
+- Groups: External, Region A DC1, Region B DC2, Edge PoP 1, Edge PoP 2, Management. Each DC has Border, Fabric and three service zones.
+- Service zones per DC: Upload and queues, Transcode GPU (bulk), Storage, metadata and origin. Each zone has its own leaf type and VRF.
+- Traffic classes: latency-sensitive app (queues, metadata) on 7050X4 and 7280R3 leaves; bulk transcode on 7060X5 GPU leaves; storage and origin egress on 7280R3 deep-buffer leaves.
+- Meshes: spine-to-leaf per DC collapsed into one mesh each (6 straight links). Border-to-spine is a 2-link mesh.
+- DCI, PoP fill and geo-replication are wan or replication links between same-tier nodes. The upload pipeline is drawn as four overlay links per DC between adjacent service nodes.
+- Flows: upload-to-publish in Region A, and viewer playback via PoP 1 with a cache-miss fill from DC1 origin.
+- R-series is used for border, PoP edge and storage/origin leaf (deep buffer, full tables). X-series is used for spine and GPU/app leaf (radix, latency, cost).
+- Omitted: OOB cabling, server NIC detail, further PoPs (about 40 assumed in the fleet), and DC2 flow repeats.
+
+DIAGRAM:
+title "Physical: Video platform, 2 regions + 2 edge PoPs"
+subtitle "10M uploads/day, 5M concurrent viewers; sizing assumptions in notes"
+zone ext "External" tone=slate {
+  node users "Creators & viewers" role=user icon=user tier=0 sub="10M up/day, 5M live"
+}
+site dc1 "Region A DC1" tone=blue caption="primary, ~60% of uploads" {
+  zone dc1-edge "Border" {
+    node dc1-er "DC1-BORDER" model=7800R3 role=peering-edge tier=1 count=x2 sub="peering, DCI, PoP fill"
+  }
+  zone dc1-fab "L3 leaf-spine fabric" {
+    node dc1-sp1 "DC1-SPINE-1" model=7060X5 role=spine tier=2
+    node dc1-sp2 "DC1-SPINE-2" model=7060X5 role=spine tier=2
+    node dc1-lfa "DC1-LEAF-APP" model=7050X4 role=leaf tier=3 count=x6
+    node dc1-lfg "DC1-LEAF-GPU" model=7060X5 role=ai-leaf tier=3 count=x10
+    node dc1-lfs "DC1-LEAF-STOR" model=7280R3 role=storage-leaf tier=3 count=x4
+  }
+  zone dc1-up "Upload & queues" tone=green {
+    node dc1-ingest "Upload ingest" role=server tier=4 count=x60 sub="chunked upload"
+    node dc1-queue "Processing queues" role=queue tier=4 sub="latency-sensitive"
+  }
+  zone dc1-xc "Transcode (bulk)" tone=green {
+    node dc1-gpu "Transcode GPU workers" role=gpu tier=4 count=x400 emphasis
+  }
+  zone dc1-st "Storage, meta, origin" tone=green {
+    node dc1-obj "Object storage" role=storage tier=4
+    node dc1-meta "Metadata services" role=database tier=4 sub="latency-sensitive"
+    node dc1-origin "Origin cache" role=cdn tier=4 count=x40
+  }
+}
+site dc2 "Region B DC2" tone=blue caption="secondary, ~40% of uploads" {
+  zone dc2-edge "Border" {
+    node dc2-er "DC2-BORDER" model=7800R3 role=peering-edge tier=1 count=x2 sub="peering, DCI, PoP fill"
+  }
+  zone dc2-fab "L3 leaf-spine fabric" {
+    node dc2-sp1 "DC2-SPINE-1" model=7060X5 role=spine tier=2
+    node dc2-sp2 "DC2-SPINE-2" model=7060X5 role=spine tier=2
+    node dc2-lfa "DC2-LEAF-APP" model=7050X4 role=leaf tier=3 count=x4
+    node dc2-lfg "DC2-LEAF-GPU" model=7060X5 role=ai-leaf tier=3 count=x6
+    node dc2-lfs "DC2-LEAF-STOR" model=7280R3 role=storage-leaf tier=3 count=x3
+  }
+  zone dc2-up "Upload & queues" tone=green {
+    node dc2-ingest "Upload ingest" role=server tier=4 count=x40 sub="chunked upload"
+    node dc2-queue "Processing queues" role=queue tier=4 sub="latency-sensitive"
+  }
+  zone dc2-xc "Transcode (bulk)" tone=green {
+    node dc2-gpu "Transcode GPU workers" role=gpu tier=4 count=x250
+  }
+  zone dc2-st "Storage, meta, origin" tone=green {
+    node dc2-obj "Object storage" role=storage tier=4
+    node dc2-meta "Metadata services" role=database tier=4 sub="latency-sensitive"
+    node dc2-origin "Origin cache" role=cdn tier=4 count=x28
+  }
+}
+site pop1 "Edge PoP 1" tone=teal caption="1 of ~40 PoPs" {
+  node pop1-er "POP1-EDGE" model=7280R3 role=peering-edge tier=1 count=x2
+  node pop1-cache "Edge cache servers" role=cdn tier=4 count=x120 sub="NVMe segment cache"
+}
+site pop2 "Edge PoP 2" tone=teal caption="1 of ~40 PoPs" {
+  node pop2-er "POP2-EDGE" model=7280R3 role=peering-edge tier=1 count=x2
+  node pop2-cache "Edge cache servers" role=cdn tier=4 count=x80 sub="NVMe segment cache"
+}
+zone mgmt "Management" tone=purple {
+  node cvp "CloudVision" role=controller tier=5 sub="CVP, AVD, gNMI"
+}
+users -> dc1-er peering 4x400G "upload eBGP"
+users -> dc2-er peering 2x400G "upload eBGP"
+users -> pop1-er peering 4x400G "viewer egress"
+users -> pop2-er peering 4x400G "viewer egress"
+dc1-er -- dc2-er wan 4x400G "DCI EVPN + repl"
+dc1-er -- pop1-er wan 2x400G "origin fill"
+dc2-er -- pop2-er wan 2x400G "origin fill"
+mesh dc1-er -> dc1-sp* physical 4x400G "eBGP"
+mesh dc2-er -> dc2-sp* physical 4x400G "eBGP"
+mesh dc1-sp* -> dc1-lf* physical 400G "eBGP L3LS"
+mesh dc2-sp* -> dc2-lf* physical 400G "eBGP L3LS"
+dc1-lfa -> dc1-ingest lag 2x100G "upload VRF"
+dc1-lfa -> dc1-queue lag 2x100G "app VRF"
+dc1-lfg -> dc1-gpu lag 4x400G "bulk VRF"
+dc1-lfs -> dc1-obj lag 4x400G "storage VRF"
+dc1-lfs -> dc1-meta lag 2x100G "latency VRF"
+dc1-lfs -> dc1-origin lag 4x400G "egress VRF"
+dc2-lfa -> dc2-ingest lag 2x100G "upload VRF"
+dc2-lfa -> dc2-queue lag 2x100G "app VRF"
+dc2-lfg -> dc2-gpu lag 4x400G "bulk VRF"
+dc2-lfs -> dc2-obj lag 4x400G "storage VRF"
+dc2-lfs -> dc2-meta lag 2x100G "latency VRF"
+dc2-lfs -> dc2-origin lag 4x400G "egress VRF"
+dc1-ingest -> dc1-queue overlay "job enqueue"
+dc1-queue -> dc1-gpu overlay "job pull"
+dc1-gpu -> dc1-obj overlay "write renditions"
+dc1-obj -> dc1-meta overlay "publish"
+dc2-ingest -> dc2-queue overlay "job enqueue"
+dc2-queue -> dc2-gpu overlay "job pull"
+dc2-gpu -> dc2-obj overlay "write renditions"
+dc2-obj -> dc2-meta overlay "publish"
+dc1-obj -- dc2-obj replication 4x400G "async geo-repl"
+pop1-er -> pop1-cache lag 8x100G "streaming egress"
+pop2-er -> pop2-cache lag 8x100G "streaming egress"
+cvp -> dc1-sp1 mgmt "telemetry"
+cvp -> dc2-sp1 mgmt "telemetry"
+cvp -> pop1-er mgmt
+cvp -> pop2-er mgmt
+flow up "Upload to publish" tone=amber : users -> dc1-er "upload ingress" -> dc1-sp1 -> dc1-lfa -> dc1-ingest "chunked upload" -> dc1-queue "enqueue job" -> dc1-gpu "transcode ladders" -> dc1-obj "store renditions" -> dc1-meta "publish metadata"
+flow play "Viewer playback via PoP 1" tone=teal : users -> pop1-er "anycast steering" -> pop1-cache "segment lookup" -> pop1-er "miss: fetch" -> dc1-er "origin fill" -> dc1-sp1 -> dc1-lfs -> dc1-origin "origin read"
+bom {
+  Model | Qty | Role | Notes
+  7800R3 | 4 | DC border (2 per DC) | deep buffer, FlexRoute full tables, 400G for peering, DCI, PoP fill
+  7280R3 | 11 | Storage leaf (7), PoP edge (4) | VOQ deep buffer absorbs incast and 400G-to-100G mismatch
+  7060X5 | 20 | Spine (4), GPU leaf (16) | 64x400G high radix, low latency, shallow buffer
+  7050X4 | 10 | App leaf | 25G/100G access for ingest and queues
+}
+risks {
+  - Viral video or cache purge → PoP miss storm saturates origin fill and storage leaf → origin shield tier, request coalescing, WRED/ECN on egress VRF
+  - Bulk transcode and replication share spines with app traffic → queue and metadata timeouts → separate DSCP queues and VRFs, strict priority for app class, LANZ alerts
+  - Region A loss with async replication → RPO > 0, recent uploads unpublished → BGP anycast withdraw to DC2, queue replay, tested failover runbook
+}
+notes "Sizing assumptions" {
+  - Upload 150 MB avg x 10M/day = 1.5 PB/day, ~140 Gbps avg, ~420 Gbps peak (3x), split 60/40 across regions
+  - Transcode ladder writes ~3x raw: ~1.3 Tbps peak east-west on GPU and storage leaves
+  - Playback 5M x 5 Mbps = 25 Tbps global; ~40 PoPs gives ~625 Gbps avg, 4x400G per PoP
+  - 95% edge hit ratio: ~1.25 Tbps global origin fill, ~625 Gbps per region
+}
+notes "R-Series vs X-Series by role" {
+  - R-series 7800R3 and 7280R3: deep buffer (VOQ) and FlexRoute full tables for border, PoP edge, storage and origin leaves
+  - X-series 7060X5 and 7050X4: shallow buffer, high radix and low latency for spine, GPU leaf and app leaf
+  - Spine on X-series: 64x400G per box covers the fan-out, R-series spine adds cost without a buffer benefit at this scale
+}
+notes "Routing, segmentation, recovery" {
+  - eBGP L3 leaf-spine with ECMP and BFD; EVPN-VXLAN VRFs: upload, app, bulk, storage, egress
+  - Failure containment: per-VRF route filters, max-prefix limits, leaf-pair blast radius
+  - Regional recovery: DCI EVPN plus async object replication; anycast withdraw shifts viewers and uploads to the other region
+}
+notes "Day-2 operations" {
+  - CloudVision for config, image and compliance; AVD GitOps pipeline with CI validation
+  - gNMI streaming telemetry, LANZ microburst and queue-depth alerts on border and storage leaves
+  - Per-VRF flow sampling to track bulk versus app traffic share
+}

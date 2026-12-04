@@ -1,0 +1,118 @@
+PLAN:
+- Story: a split-plane design. Data plane runs north-south from OCAs up through leaf, spine and deep-buffer peering edge to transit, IXP and ISP PNIs. The AWS control plane arrives on its own Direct Connect router and stays in a separate VRF.
+- Tiers: 0 external (transit, IXP, ISP, backbone, AWS), 1 peering/WAN edge, 2 spine, 3 OCA and studio leaf, 4 OCAs and studio services, 5 management.
+- Groups: External, one representative Open Connect PoP (Edge, Fabric, OCA zones), Studio Fabric site (Edge, Fabric, Media services zones), Management.
+- Silicon split: R-series deep buffer (7800R3, 7280R3, 7280R3A) only where speed mismatch, microbursts and full tables occur. X-series (7060X5, 7050X4) for spine and leaf. 7130 for the ultra-low-latency media path.
+- Meshes collapsed: edge-to-spine 4+4 links and spine-to-leaf 2x3 in the PoP, spine-to-leaf 2x2 in the studio. All drawn straight, none enumerated.
+- Routing: eBGP L3LS underlay in both fabrics, SR-MPLS on the backbone and PoP edge, EVPN-VXLAN only in the studio fabric. RPKI ROV and graceful shutdown on all peering sessions.
+- Flows: (1) AWS control-plane request to an OCA over Direct Connect, (2) OCA video stream out to an ISP via the PNI. Together they give the end-to-end story.
+- Omitted: per-OCA cabling, OOB switch detail, additional PoPs, ISP-side devices, and the AWS internals.
+
+DIAGRAM:
+title "Physical: Open Connect PoP, studio fabric and AWS control plane"
+subtitle "Illustrative reference design on Arista EOS, 1 PoP and 1 studio site, control plane isolated"
+zone ext "External" tone=slate {
+  node inet "Transit providers" role=internet tier=0
+  node ixp "IXP fabrics" role=internet tier=0
+  node isp "ISP networks" role=internet tier=0 emphasis
+  node bb "Netflix backbone" role=wan-cloud icon=cloud tier=0
+  node aws "AWS control plane" role=cloud icon=cloud tier=0 tone=amber
+}
+site pop "Open Connect PoP" tone=blue caption="video egress" {
+  zone pop-edge "Peering and WAN edge" {
+    node pop-pe1 "POP-PEER-1" model=7800R3 role=peering-edge tier=1 badges=FlexRoute,AlgoMatch
+    node pop-pe2 "POP-PEER-2" model=7800R3 role=peering-edge tier=1 badges=FlexRoute,AlgoMatch
+    node pop-ix1 "POP-IXP-1" model=7280R3 role=peering-edge tier=1 badges=RPKI
+    node pop-ix2 "POP-IXP-2" model=7280R3 role=peering-edge tier=1 badges=RPKI
+    node pop-dx "POP-DX-GW" model=7280R3A role=wan tier=1 tone=amber sub="control-plane VRF only"
+  }
+  zone pop-fab "Fabric" {
+    node pop-sp1 "POP-SPINE-1" model=7060X5 role=spine tier=2
+    node pop-sp2 "POP-SPINE-2" model=7060X5 role=spine tier=2
+    node pop-lf1 "POP-OCA-LEAF-1" model=7050X4 role=leaf tier=3
+    node pop-lf2 "POP-OCA-LEAF-2" model=7050X4 role=leaf tier=3
+    node pop-lf3 "POP-OCA-LEAF-3" model=7050X4 role=leaf tier=3
+  }
+  zone pop-oca "Open Connect Appliances" tone=green {
+    node oca-flash "OCA flash (hot)" role=server icon=cdn count=x24 tier=4 emphasis
+    node oca-disk "OCA storage (fill)" role=storage icon=cdn count=x40 tier=4
+  }
+}
+site stu "Studio Fabric" tone=teal caption="media production" {
+  zone stu-edge "Edge" {
+    node stu-er "STUDIO-EDGE-1" model=7280R3A role=wan tier=1
+  }
+  zone stu-fab "Fabric" {
+    node stu-sp1 "STUDIO-SPINE-1" model=7060X5 role=spine tier=2
+    node stu-sp2 "STUDIO-SPINE-2" model=7060X5 role=spine tier=2
+    node stu-lf1 "STUDIO-LEAF-1" model=7050X4 role=leaf tier=3
+    node stu-lf2 "STUDIO-LEAF-2" model=7050X4 role=leaf tier=3
+    node stu-ll "STUDIO-MEDIA-1" model=7130 role=low-latency tier=3
+  }
+  zone stu-svc "Media services" tone=green {
+    node stu-ws "Edit workstations" role=server count=x150 tier=4
+    node stu-stor "Shared storage" role=storage tier=4
+    node stu-live "ST 2110 media I/O" role=service tier=4
+  }
+}
+zone mgmt "Management" tone=purple {
+  node cvp "CloudVision" role=controller tier=5
+  node git "AVD Git CI" role=service tier=5
+}
+inet -> pop-pe1 peering 400G "transit eBGP"
+inet -> pop-pe2 peering 400G "transit eBGP"
+ixp -> pop-ix1 peering 100G "IXP eBGP + RPKI"
+ixp -> pop-ix2 peering 100G "IXP eBGP + RPKI"
+isp -> pop-pe1 peering 100G "PNI eBGP"
+isp -> pop-pe2 peering 100G "PNI eBGP"
+bb -> pop-pe1 wan 400G "SR-MPLS fill"
+bb -> pop-pe2 wan 400G "SR-MPLS fill"
+bb -> stu-er wan 100G "SR-MPLS"
+aws -> pop-dx wan 100G "Direct Connect"
+pop-dx -> pop-sp1 physical 100G "CP VRF"
+pop-dx -> pop-sp2 physical 100G "CP VRF"
+mesh pop-pe* -> pop-sp* physical 400G "eBGP L3LS"
+mesh pop-ix* -> pop-sp* physical 400G "eBGP L3LS"
+mesh pop-sp* -> pop-lf* physical 400G "eBGP L3LS"
+pop-lf1 -> oca-flash lag 2x100G "LACP LAG"
+pop-lf2 -> oca-flash lag 2x100G "LACP LAG"
+pop-lf3 -> oca-disk lag 2x100G "LACP LAG"
+stu-er -> stu-sp1 physical 400G
+stu-er -> stu-sp2 physical 400G
+mesh stu-sp* -> stu-lf* physical 400G "eBGP L3LS"
+stu-sp1 -> stu-ll physical 100G
+stu-sp2 -> stu-ll physical 100G
+stu-lf1 -- stu-lf2 overlay "EVPN-VXLAN"
+stu-lf1 -> stu-ws lag 2x25G
+stu-lf2 -> stu-stor lag 2x100G
+stu-ll -> stu-live physical 25G "ST 2110 media"
+cvp -> pop-sp1 mgmt "gNMI telemetry"
+cvp -> stu-sp1 mgmt "gNMI telemetry"
+git -- cvp mgmt "AVD push"
+flow cp "AWS control plane to OCA" tone=blue : aws -> pop-dx "Direct Connect API call" -> pop-sp1 "isolated CP VRF" -> pop-lf1 -> oca-flash "steering and fill config"
+flow vid "OCA video to ISP" tone=red : oca-flash -> pop-lf1 "LACP egress" -> pop-sp1 "ECMP uplink" -> pop-pe1 "FlexRoute lookup, VOQ buffering" -> isp "PNI to subscriber"
+bom {
+  Model | Qty | Role | Notes
+  7800R3 | 2 | Peering edge | deep buffer VOQ absorbs 400G to 100G egress microbursts, FlexRoute for full tables, AlgoMatch ACLs
+  7280R3 | 2 | IXP edge | deep buffer fixed form for IXP speed mismatch and full tables
+  7280R3A | 2 | Direct Connect and studio WAN edge | MACsec option, isolates AWS control plane
+  7060X5 | 4 | Spine | high-radix 400G, shallow buffer suffices for east-west fabric
+  7050X4 | 5 | OCA and studio leaf | 25G/100G server access, feature-rich EVPN leaf
+  7130 | 1 | Studio media switch | ultra-low latency for live media
+}
+risks {
+  - Egress microbursts at 400G to 100G PNI and IXP ports → tail drops and rebuffering → deep-buffer VOQ on 7800R3 and 7280R3, LANZ and gNMI alerts on queue depth
+  - Peering churn, route leaks or full-table growth → hijack or FIB exhaustion → RPKI ROV, max-prefix, FlexRoute capacity, graceful shutdown before maintenance
+  - Control-plane dependency on AWS Direct Connect → OCAs lose steering and fill if the link fails or leaks into the data plane → dedicated DX gateway and VRF, OCAs keep serving from cache, dual DX circuits
+}
+notes "Routing and resiliency" {
+  - eBGP L3LS underlay on both fabrics, ECMP across spines
+  - SR-MPLS on backbone and PoP edge, EVPN-VXLAN only in the studio
+  - LACP LAGs to OCAs, dual-homed edge, no single point of failure
+  - Hitless EOS upgrades with SSU and SSO after graceful shutdown drain
+}
+notes "Day-2 operations" {
+  - CloudVision for inventory, change control, image and compliance
+  - AVD GitOps pipeline: validate, deploy, rollback from Git
+  - gNMI and OpenConfig streaming telemetry with LANZ for microbursts and degraded paths
+}

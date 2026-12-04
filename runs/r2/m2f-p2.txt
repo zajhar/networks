@@ -1,0 +1,1307 @@
+{
+ "C-agent-p2-r1": {
+  "title": "Global video platform: 2 regions + 2 edge PoPs",
+  "score2": 68,
+  "lintV1": 11,
+  "hardErrors": 4,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 4,
+   "edgeThroughNodeV1": 13,
+   "grazesIgnored": 9,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 38,
+   "meshExcluded": 32,
+   "flowExcluded": 4,
+   "real": 2,
+   "flowOverlayEdges": 10
+  },
+  "crossingsReal": 2,
+  "labelTruncation": 4,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 20,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 4,
+   "labelTruncation": 8
+  },
+  "content": {
+   "devices": 45,
+   "pairs": 12,
+   "flows": 2,
+   "flowHops": 16,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 6,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [
+    "e17>dc1.sp.2",
+    "e18>dc1.sp.1",
+    "e29>dc2.sp.2",
+    "e30>dc2.sp.1"
+   ],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e89",
+     "b": "e90"
+    },
+    {
+     "a": "e89",
+     "b": "e91"
+    }
+   ],
+   "longLabels": [
+    "node dc1.ol.1: Storage + origin leaf 1",
+    "node dc1.ol.2: Storage + origin leaf 2",
+    "node dc2.ol.1: Storage + origin leaf 1",
+    "node dc2.ol.2: Storage + origin leaf 2"
+   ],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "App leaf 1",
+    "App leaf 2",
+    "Border / DCI 1",
+    "Border / DCI 2",
+    "CloudVision",
+    "Creators (uploads)",
+    "Edge cache / streaming",
+    "GPU leaf 1",
+    "GPU leaf 2",
+    "GPU workers",
+    "Metadata DB",
+    "OOB mgmt",
+    "Object store",
+    "Origin cache",
+    "PoP edge 1",
+    "PoP edge 2",
+    "Processing queues",
+    "Spine 1",
+    "Spine 2",
+    "Storage + origin leaf 1",
+    "Storage + origin leaf 2",
+    "Transit / IXP",
+    "Upload API",
+    "Viewers",
+    "gNMI / LANZ telemetry"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Upload-to-publish",
+     "hops": [
+      "Creators (uploads)",
+      "Transit / IXP",
+      "PoP edge 2",
+      "Border / DCI 1",
+      "Spine 1",
+      "App leaf 1",
+      "Upload API",
+      "Processing queues",
+      "GPU workers",
+      "Object store"
+     ]
+    },
+    {
+     "title": "Flow: Viewer playback",
+     "hops": [
+      "Viewers",
+      "Transit / IXP",
+      "PoP edge 1",
+      "Edge cache / streaming",
+      "Border / DCI 1",
+      "Spine 1",
+      "Storage + origin leaf 1",
+      "Origin cache"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "C-agent-p2-r2": {
+  "title": "Video platform: 2 regional DCs + 2 edge PoPs",
+  "score2": 98,
+  "lintV1": 73,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 1,
+   "meshExcluded": 0,
+   "flowExcluded": 0,
+   "real": 1,
+   "flowOverlayEdges": 13
+  },
+  "crossingsReal": 1,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 2,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 35,
+   "pairs": 2,
+   "flows": 2,
+   "flowHops": 13,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 6,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e32",
+     "b": "e34"
+    }
+   ],
+   "longLabels": [],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "App leaf",
+    "Border / DCI 1",
+    "Border / DCI 2",
+    "CDN cache nodes",
+    "CloudVision",
+    "Creators (uploads)",
+    "GPU leaf",
+    "GPU transcoders",
+    "Metadata DB",
+    "OOB mgmt",
+    "Object storage",
+    "Origin cache",
+    "Origin leaf",
+    "PoP peering router",
+    "Processing queues",
+    "Spine",
+    "Transit / IXP",
+    "Upload API",
+    "Viewers (5M)",
+    "gNMI + sFlow/INT"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Upload to publish",
+     "hops": [
+      "Creators (uploads)",
+      "PoP peering router",
+      "Border / DCI 1",
+      "Spine",
+      "App leaf",
+      "Upload API",
+      "GPU transcoders",
+      "Upload API",
+      "Metadata DB"
+     ]
+    },
+    {
+     "title": "Flow: Viewer playback",
+     "hops": [
+      "Viewers (5M)",
+      "PoP peering router",
+      "Border / DCI 1",
+      "Spine",
+      "Origin leaf",
+      "Object storage"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-A-json-p2-r1": {
+  "title": "Video platform: 2 regional DCs + 2 edge PoPs",
+  "score2": 50,
+  "lintV1": 14,
+  "hardErrors": 18,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 18,
+   "edgeThroughNodeV1": 23,
+   "grazesIgnored": 5,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 57,
+   "meshExcluded": 44,
+   "flowExcluded": 4,
+   "real": 9,
+   "flowOverlayEdges": 11
+  },
+  "crossingsReal": 9,
+  "labelTruncation": 1,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 30,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 18,
+   "labelTruncation": 2
+  },
+  "content": {
+   "devices": 58,
+   "pairs": 16,
+   "flows": 2,
+   "flowHops": 15,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 6,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [
+    "e16>dc1.il.2",
+    "e22>dc1.sp.2",
+    "e23>dc1.sp.2",
+    "e23>dc1.sl.1",
+    "e24>dc1.sp.1",
+    "e24>dc1.il.2",
+    "e25>dc1.sp.1",
+    "e31>dc1.sl.1",
+    "e32>dc2.il.2",
+    "e38>dc2.sp.2",
+    "e39>dc2.sp.2",
+    "e39>dc2.sl.1",
+    "e40>dc2.sp.1",
+    "e40>dc2.il.2",
+    "e41>dc2.sp.1",
+    "e47>dc2.sl.1",
+    "flow-publish-6>dc1.pkg",
+    "flow-play-5>dc2.sp.2"
+   ],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e102",
+     "b": "e105"
+    },
+    {
+     "a": "e102",
+     "b": "e107"
+    },
+    {
+     "a": "e103",
+     "b": "e105"
+    },
+    {
+     "a": "e103",
+     "b": "e105"
+    },
+    {
+     "a": "e103",
+     "b": "e105"
+    },
+    {
+     "a": "e103",
+     "b": "e106"
+    },
+    {
+     "a": "e103",
+     "b": "e107"
+    },
+    {
+     "a": "e105",
+     "b": "e106"
+    },
+    {
+     "a": "e106",
+     "b": "e107"
+    }
+   ],
+   "longLabels": [
+    "node ops.tel: gNMI + INT/LANZ collector"
+   ],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "Border / DCI 1",
+    "Border / DCI 2",
+    "Cache leaf 1",
+    "Cache leaf 2",
+    "CloudVision",
+    "Creators (uploads)",
+    "Edge cache",
+    "GPU leaf 1",
+    "GPU leaf 2",
+    "GPU transcoders",
+    "Ingress leaf 1",
+    "Ingress leaf 2",
+    "Metadata API",
+    "Metadata DB",
+    "Metadata leaf 1",
+    "Metadata leaf 2",
+    "OOB mgmt",
+    "Object storage",
+    "Origin cache",
+    "Packager",
+    "PoP edge router 1",
+    "PoP edge router 2",
+    "Processing queue",
+    "Spine 1",
+    "Spine 2",
+    "Storage leaf 1",
+    "Storage leaf 2",
+    "Upload gateway",
+    "Upload proxy",
+    "Viewers (playback)",
+    "gNMI + INT/LANZ collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Upload to publish",
+     "hops": [
+      "Creators (uploads)",
+      "PoP edge router 2",
+      "Border / DCI 1",
+      "Spine 1",
+      "Ingress leaf 1",
+      "Upload gateway",
+      "GPU transcoders",
+      "Object storage",
+      "Metadata API"
+     ]
+    },
+    {
+     "title": "Flow: Viewer playback",
+     "hops": [
+      "Viewers (playback)",
+      "PoP edge router 1",
+      "Cache leaf 1",
+      "Edge cache",
+      "Border / DCI 1",
+      "Spine 1",
+      "Storage leaf 1",
+      "Object storage"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-A-json-p2-r2": {
+  "title": "Global video platform: 2 regional DCs + 2 edge PoPs",
+  "score2": 72,
+  "lintV1": 41,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 29,
+   "meshExcluded": 4,
+   "flowExcluded": 7,
+   "real": 18,
+   "flowOverlayEdges": 10
+  },
+  "crossingsReal": 18,
+  "labelTruncation": 4,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 20,
+   "labelTruncation": 8
+  },
+  "content": {
+   "devices": 60,
+   "pairs": 18,
+   "flows": 2,
+   "flowHops": 15,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 8,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e2",
+     "b": "e109"
+    },
+    {
+     "a": "e3",
+     "b": "e109"
+    },
+    {
+     "a": "e53",
+     "b": "e109"
+    },
+    {
+     "a": "e54",
+     "b": "e109"
+    },
+    {
+     "a": "e74",
+     "b": "e104"
+    },
+    {
+     "a": "e77",
+     "b": "e107"
+    },
+    {
+     "a": "e108",
+     "b": "e111"
+    },
+    {
+     "a": "e108",
+     "b": "e111"
+    },
+    {
+     "a": "e109",
+     "b": "e110"
+    },
+    {
+     "a": "e109",
+     "b": "e110"
+    },
+    {
+     "a": "e110",
+     "b": "e111"
+    },
+    {
+     "a": "e112",
+     "b": "e116"
+    },
+    {
+     "a": "e112",
+     "b": "e117"
+    },
+    {
+     "a": "e113",
+     "b": "e115"
+    },
+    {
+     "a": "e113",
+     "b": "e116"
+    },
+    {
+     "a": "e113",
+     "b": "e117"
+    },
+    {
+     "a": "e115",
+     "b": "e116"
+    },
+    {
+     "a": "e115",
+     "b": "e117"
+    }
+   ],
+   "longLabels": [
+    "sub net.up: ×10000000 · uploads per day",
+    "node ops.tel: gNMI / INT / sFlow collector",
+    "edge e18: full mesh ×20 · eBGP 2x400G",
+    "edge e31: full mesh ×20 · eBGP 2x400G"
+   ],
+   "deviceLabels": [
+    "AVD + GitOps CI",
+    "App leaf 1",
+    "App leaf 2",
+    "Border / DCI 1",
+    "Border / DCI 2",
+    "CPU packagers",
+    "Cache leaf 1",
+    "Cache leaf 2",
+    "CloudVision",
+    "Creators (uploads)",
+    "Edge cache servers",
+    "GPU leaf 1",
+    "GPU leaf 2",
+    "GPU transcoders",
+    "Ingress leaf 1",
+    "Ingress leaf 2",
+    "Job queue brokers",
+    "Metadata DB + API",
+    "OOB mgmt",
+    "Origin cache / shield",
+    "Origin leaf 1",
+    "Origin leaf 2",
+    "PoP border 1",
+    "PoP border 2",
+    "Spine 1",
+    "Spine 2",
+    "Storage leaf 1",
+    "Storage leaf 2",
+    "Upload LB + gateway",
+    "Upload accelerator",
+    "Video object store",
+    "Viewers (playback)",
+    "gNMI / INT / sFlow collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Upload to publish",
+     "hops": [
+      "Creators (uploads)",
+      "PoP border 2",
+      "Border / DCI 1",
+      "Spine 1",
+      "Ingress leaf 2",
+      "Upload LB + gateway",
+      "Job queue brokers",
+      "GPU transcoders",
+      "Video object store"
+     ]
+    },
+    {
+     "title": "Flow: Viewer playback",
+     "hops": [
+      "Viewers (playback)",
+      "Edge cache servers",
+      "Cache leaf 1",
+      "PoP border 1",
+      "Border / DCI 1",
+      "Spine 1",
+      "Origin leaf 1",
+      "Origin cache / shield"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-A-mermaid-p2-r1": {
+  "title": "Video platform: 2 regions + 2 edge PoPs",
+  "score2": 50,
+  "lintV1": 15,
+  "hardErrors": 12,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 12,
+   "edgeThroughNodeV1": 23,
+   "grazesIgnored": 11,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 73,
+   "meshExcluded": 54,
+   "flowExcluded": 9,
+   "real": 10,
+   "flowOverlayEdges": 9
+  },
+  "crossingsReal": 10,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 30,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 20,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 55,
+   "pairs": 16,
+   "flows": 2,
+   "flowHops": 11,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 7,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [
+    "e22>dc1.sp.2",
+    "e23>dc1.sp.2",
+    "e23>dc1.ol.1",
+    "e24>dc1.sp.1",
+    "e24>dc1.il.2",
+    "e25>dc1.sp.1",
+    "e38>dc2.sp.2",
+    "e39>dc2.sp.2",
+    "e39>dc2.ol.1",
+    "e40>dc2.sp.1",
+    "e40>dc2.il.2",
+    "e41>dc2.sp.1"
+   ],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e112",
+     "b": "e113"
+    },
+    {
+     "a": "e113",
+     "b": "e114"
+    },
+    {
+     "a": "e113",
+     "b": "e115"
+    },
+    {
+     "a": "e114",
+     "b": "e120"
+    },
+    {
+     "a": "e114",
+     "b": "e120"
+    },
+    {
+     "a": "e115",
+     "b": "e120"
+    },
+    {
+     "a": "e116",
+     "b": "e120"
+    },
+    {
+     "a": "e117",
+     "b": "e118"
+    },
+    {
+     "a": "e117",
+     "b": "e119"
+    },
+    {
+     "a": "e117",
+     "b": "e120"
+    }
+   ],
+   "longLabels": [],
+   "deviceLabels": [
+    "AVD + GitOps CI",
+    "Border leaf 1",
+    "Border leaf 2",
+    "CDN cache nodes",
+    "Cache leaf 1",
+    "Cache leaf 2",
+    "CloudVision",
+    "GPU leaf 1",
+    "GPU leaf 2",
+    "GPU transcode workers",
+    "Ingest/meta leaf 1",
+    "Ingest/meta leaf 2",
+    "Metadata API",
+    "Metadata DB",
+    "OOB mgmt",
+    "Object storage",
+    "Origin leaf 1",
+    "Origin leaf 2",
+    "Origin servers",
+    "PoP edge 1",
+    "PoP edge 2",
+    "Processing queues",
+    "Spine 1",
+    "Spine 2",
+    "Storage leaf 1",
+    "Storage leaf 2",
+    "Transit and IXP",
+    "Upload gateways",
+    "Uploaders (creators)",
+    "Viewers x5M",
+    "gNMI/INT collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Upload to publish",
+     "hops": [
+      "Uploaders (creators)",
+      "Transit and IXP",
+      "Border leaf 2",
+      "Spine 1",
+      "Ingest/meta leaf 1",
+      "Upload gateways",
+      "Processing queues",
+      "GPU transcode workers",
+      "Object storage"
+     ]
+    },
+    {
+     "title": "Flow: Viewer playback",
+     "hops": [
+      "Viewers x5M",
+      "PoP edge 2",
+      "Cache leaf 1",
+      "CDN cache nodes"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-A-mermaid-p2-r2": {
+  "title": "Video platform: 2 regions + 2 edge PoPs",
+  "score2": 88,
+  "lintV1": 58,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 7,
+   "meshExcluded": 4,
+   "flowExcluded": 0,
+   "real": 3,
+   "flowOverlayEdges": 10
+  },
+  "crossingsReal": 3,
+  "labelTruncation": 3,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 6,
+   "labelTruncation": 6
+  },
+  "content": {
+   "devices": 57,
+   "pairs": 18,
+   "flows": 2,
+   "flowHops": 11,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 8,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e112",
+     "b": "e116"
+    },
+    {
+     "a": "e113",
+     "b": "e114"
+    },
+    {
+     "a": "e113",
+     "b": "e116"
+    }
+   ],
+   "longLabels": [
+    "node ops.tel: gNMI / buffer telemetry",
+    "edge e18: full mesh ×20 · eBGP 2x400G",
+    "edge e31: full mesh ×20 · eBGP 2x400G"
+   ],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "Border / DCI 1",
+    "Border / DCI 2",
+    "CDN cache servers",
+    "Cache leaf 1",
+    "Cache leaf 2",
+    "CloudVision",
+    "Creators (upload)",
+    "GPU leaf 1",
+    "GPU leaf 2",
+    "GPU transcoders",
+    "Ingest leaf 1",
+    "Ingest leaf 2",
+    "Metadata / API",
+    "Metadata leaf 1",
+    "Metadata leaf 2",
+    "OOB mgmt",
+    "Object storage",
+    "Origin cache",
+    "Origin leaf 1",
+    "Origin leaf 2",
+    "Peering router 1",
+    "Peering router 2",
+    "Processing queue",
+    "Spine 1",
+    "Spine 2",
+    "Storage leaf 1",
+    "Storage leaf 2",
+    "Transit & IXP",
+    "Upload gateways",
+    "Viewers x5M",
+    "gNMI / buffer telemetry"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Upload-to-publish",
+     "hops": [
+      "Creators (upload)",
+      "Peering router 2",
+      "Border / DCI 1",
+      "Spine 1",
+      "Ingest leaf 2",
+      "Upload gateways",
+      "GPU transcoders",
+      "Object storage",
+      "Metadata / API"
+     ]
+    },
+    {
+     "title": "Flow: Viewer playback",
+     "hops": [
+      "Viewers x5M",
+      "Peering router 1",
+      "Cache leaf 1",
+      "CDN cache servers"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-A-yaml-p2-r1": {
+  "title": "Video platform: 2 regional DCs + 2 edge PoPs",
+  "score2": 64,
+  "lintV1": 15,
+  "hardErrors": 8,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 8,
+   "edgeThroughNodeV1": 21,
+   "grazesIgnored": 13,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 63,
+   "meshExcluded": 60,
+   "flowExcluded": 0,
+   "real": 3,
+   "flowOverlayEdges": 9
+  },
+  "crossingsReal": 3,
+  "labelTruncation": 0,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 30,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 6,
+   "labelTruncation": 0
+  },
+  "content": {
+   "devices": 53,
+   "pairs": 16,
+   "flows": 2,
+   "flowHops": 11,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 8,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [
+    "e23>dc1.sp.2",
+    "e23>dc1.ol.1",
+    "e24>dc1.sp.1",
+    "e24>dc1.al.2",
+    "e39>dc2.sp.2",
+    "e39>dc2.ol.1",
+    "e40>dc2.sp.1",
+    "e40>dc2.al.2"
+   ],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e112",
+     "b": "e116"
+    },
+    {
+     "a": "e113",
+     "b": "e114"
+    },
+    {
+     "a": "e113",
+     "b": "e116"
+    }
+   ],
+   "longLabels": [],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "App leaf 1",
+    "App leaf 2",
+    "Border / DCI 1",
+    "Border / DCI 2",
+    "Cache leaf 1",
+    "Cache leaf 2",
+    "Cache servers",
+    "CloudVision",
+    "Creators (uploads)",
+    "GPU leaf 1",
+    "GPU leaf 2",
+    "GPU workers",
+    "Ingest gateways",
+    "Job queues",
+    "Metadata DB",
+    "OOB mgmt",
+    "Object nodes",
+    "Origin leaf 1",
+    "Origin leaf 2",
+    "Origin servers",
+    "PoP edge 1",
+    "PoP edge 2",
+    "Spine 1",
+    "Spine 2",
+    "Storage leaf 1",
+    "Storage leaf 2",
+    "Transit and IXP",
+    "Viewers (5M)",
+    "gNMI + INT collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Upload to publish",
+     "hops": [
+      "Creators (uploads)",
+      "PoP edge 2",
+      "Border / DCI 1",
+      "Spine 1",
+      "App leaf 1",
+      "Ingest gateways",
+      "GPU workers",
+      "Object nodes",
+      "Metadata DB"
+     ]
+    },
+    {
+     "title": "Flow: Viewer playback",
+     "hops": [
+      "Viewers (5M)",
+      "PoP edge 1",
+      "Cache leaf 1",
+      "Cache servers"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ },
+ "r2-A-yaml-p2-r2": {
+  "title": "Video platform: 2 regional DCs + 2 edge PoPs",
+  "score2": 78,
+  "lintV1": 47,
+  "hardErrors": 0,
+  "hard": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "edgeThroughNodeV1": 0,
+   "grazesIgnored": 0,
+   "groupOverlaps": 0,
+   "containment": 0
+  },
+  "crossings": {
+   "raw": 13,
+   "meshExcluded": 4,
+   "flowExcluded": 0,
+   "real": 9,
+   "flowOverlayEdges": 10
+  },
+  "crossingsReal": 9,
+  "labelTruncation": 2,
+  "penalties": {
+   "overlaps": 0,
+   "edgeThroughNode": 0,
+   "groupOverlaps": 0,
+   "containment": 0,
+   "crossingsReal": 18,
+   "labelTruncation": 4
+  },
+  "content": {
+   "devices": 56,
+   "pairs": 18,
+   "flows": 2,
+   "flowHops": 11,
+   "flowCards": 2,
+   "panels": {
+    "bom": true,
+    "risks": true,
+    "day2": true,
+    "notes": true,
+    "legend": true
+   },
+   "bomRows": 8,
+   "riskCount": 3
+  },
+  "coverage": {
+   "matched": 18,
+   "total": 18,
+   "rate": 1,
+   "missing": []
+  },
+  "details": {
+   "overlapPairs": [],
+   "throughNode": [],
+   "groupOverlaps": [],
+   "containment": [],
+   "crossingPairs": [
+    {
+     "a": "e110",
+     "b": "e114"
+    },
+    {
+     "a": "e110",
+     "b": "e115"
+    },
+    {
+     "a": "e111",
+     "b": "e112"
+    },
+    {
+     "a": "e111",
+     "b": "e113"
+    },
+    {
+     "a": "e111",
+     "b": "e113"
+    },
+    {
+     "a": "e111",
+     "b": "e114"
+    },
+    {
+     "a": "e111",
+     "b": "e115"
+    },
+    {
+     "a": "e113",
+     "b": "e114"
+    },
+    {
+     "a": "e113",
+     "b": "e115"
+    }
+   ],
+   "longLabels": [
+    "edge e18: full mesh ×20 · eBGP 2x400G",
+    "edge e31: full mesh ×20 · eBGP 2x400G"
+   ],
+   "deviceLabels": [
+    "AVD + GitOps",
+    "Border / DCI 1",
+    "Border / DCI 2",
+    "CDN cache nodes",
+    "Cache leaf 1",
+    "Cache leaf 2",
+    "CloudVision",
+    "Creators uploading",
+    "GPU leaf 1",
+    "GPU leaf 2",
+    "GPU workers",
+    "Ingest leaf 1",
+    "Ingest leaf 2",
+    "Job queues",
+    "Metadata DB",
+    "Metadata leaf 1",
+    "Metadata leaf 2",
+    "OOB mgmt",
+    "Object store",
+    "Origin cache",
+    "Origin leaf 1",
+    "Origin leaf 2",
+    "Peering edge 1",
+    "Peering edge 2",
+    "Spine 1",
+    "Spine 2",
+    "Storage leaf 1",
+    "Storage leaf 2",
+    "Upload gateways",
+    "Viewers streaming",
+    "gNMI + INT collector"
+   ],
+   "flowList": [
+    {
+     "title": "Flow: Upload to publish",
+     "hops": [
+      "Creators uploading",
+      "Peering edge 2",
+      "Border / DCI 1",
+      "Spine 1",
+      "Ingest leaf 2",
+      "Upload gateways",
+      "Job queues",
+      "GPU workers",
+      "Object store"
+     ]
+    },
+    {
+     "title": "Flow: Viewer playback",
+     "hops": [
+      "Viewers streaming",
+      "Peering edge 1",
+      "Cache leaf 1",
+      "CDN cache nodes"
+     ]
+    }
+   ],
+   "panelList": [
+    "bom",
+    "risks",
+    "day2",
+    "notes",
+    "legend"
+   ]
+  }
+ }
+}
+updated /Users/kamilzajac/Projects/pocs/llm-diagram-lab/runs/r2/metrics2.md

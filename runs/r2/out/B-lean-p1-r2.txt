@@ -1,0 +1,64 @@
+%% Split-plane design: Open Connect PoP (video egress) is separate from the AWS control plane, joined only by Direct Connect.
+%% Peering edge = 7280R3 pair (FlexRoute full tables, VOQ deep buffer for egress microbursts and 400G-to-100G speed mismatch).
+%% Core/spine = 7800R3 pair (VOQ, AlgoMatch ACLs, hitless ISSU-style upgrades); eBGP L3LS underlay, SR-MPLS only on the core/DCI.
+%% OCA leaf = 7280R3 (deep buffer toward 100G ISP-facing bursts), LACP LAG to each OCA; studio is X-series (7060X5 spine, 7050X4 ToR) for low-latency east-west.
+%% Studio fabric uses EVPN-VXLAN; PoP uses plain eBGP L3LS. Peering hygiene: RPKI ROV, graceful shutdown, BGP maintenance mode.
+%% Flow: AWS control request over DX to PoP, OCA steering, video stream out via peering edge to ISP.
+%% Day-2: CloudVision + AVD GitOps + gNMI/OpenConfig streaming for microburst and path-degradation detection.
+title "Netflix on Arista: Open Connect PoP, AWS control plane, studio fabric" sub="High-level reference; eBGP L3LS underlay, R-series at edge/OCA, X-series for studio"
+tiers ext:"Internet" edge:"Peering / DX edge" spine:"Core / Spine" leaf:"OCA / Studio Leaf" svc:"Services"
+site inet "Internet and ISPs" at=0,0 span=2 kind=zone tone=slate
+  ext: svc isp "ISP eyeball networks" user tone=slate | svc ixp "IXPs" internet tone=slate | svc transit "Transit carriers" internet tone=slate
+end
+site pop "Open Connect PoP" at=0,1 tone=blue
+  edge: pair pe "Peering edge" 7280R3 !
+  spine: pair core "Core" 7800R3 !
+  leaf: pair oleaf "OCA leaf" 7280R3
+  svc: [oca "OCA appliances" tone=teal cols=2: svc o1 "OCA flash" storage x400, svc o2 "OCA storage" storage x400]
+  mesh edge -- spine "2x400G eBGP"
+  mesh spine -- leaf "400G eBGP"
+  oleaf == oca "LACP LAG"
+end
+site aws "AWS control plane" at=1,1 kind=plane tone=amber
+  edge: dev dx "Direct Connect edge" 7280R3A
+  svc: [cp "Control services" tone=amber cols=2: svc api "Playback API" service, svc steer "OCA steering" controller]
+  dx -- cp "Private VIF"
+end
+site studio "Studio media fabric (optional)" at=0,2 tone=purple
+  spine: pair ssp "Studio spine" 7060X5
+  leaf: dev tor "Studio ToR" 7050X4 x20
+  svc: [ws "Production" tone=pink cols=2: svc edit "Edit and render" gpu, svc nas "Media storage" storage]
+  mesh spine -- leaf "400G EVPN-VXLAN"
+  tor -- ws "25G/100G"
+end
+site mgmt "CloudVision, AVD and telemetry" at=0,3 span=2 kind=band tone=teal
+  svc cvp "CloudVision" controller | svc avd "AVD GitOps" service | svc tel "gNMI/OpenConfig streaming" database
+end
+pop.pe -p- inet.ixp "IXP peering"
+pop.pe -p- inet.transit "Transit eBGP"
+pop.pe -p- inet.isp "ISP PNI"
+pop.core -w- studio.ssp "DCI / SR"
+pop.core -- aws.dx "DX only"
+pop.core ~~ aws.dx "BGP control"
+mgmt.cvp .. pop "Telemetry"
+mgmt.cvp .. studio "Telemetry"
+mgmt.cvp .. aws.dx "Telemetry"
+flow req "Control to stream" tone=amber: aws.api > aws.dx > pop.core > pop.oleaf > pop.oca > pop.pe > inet.isp
+panel bom "Hardware BoM" table: Tier | Platform | Qty | Why
+  row: Peering edge | 7280R3 | 2 | FlexRoute, VOQ deep buffer
+  row: Core / spine | 7800R3 | 2 | VOQ, AlgoMatch ACLs
+  row: OCA leaf | 7280R3 | 2 | Speed-mismatch buffering
+  row: DX edge | 7280R3A | 2 | MACsec option
+  row: Studio spine | 7060X5 | 2 | Low latency, high radix
+  row: Studio ToR | 7050X4 | 20 | Feature-rich leaf
+panel risks "Top 3 risks"
+  - "Egress microbursts drop video at 400G to 100G mismatch; VOQ deep buffer on R-series plus streaming telemetry" @pop.oleaf
+  - "Full-table or route-leak incident at the peering edge; FlexRoute, RPKI ROV and graceful shutdown" @pop.pe
+  - "Control-plane coupling via Direct Connect; isolated DX edge, filtered VIFs, OCAs serve on cached state" @aws.dx
+panel day2 "Day-2 operations"
+  - "AVD builds configs from Git; CI validates, CloudVision change control deploys"
+  - "gNMI/OpenConfig streams buffer, queue and path metrics for real-time alerts"
+  - "Hitless EOS upgrades via paired nodes; BGP graceful shutdown drains traffic first"
+panel notes "Design notes"
+  - "R-series where tables and bursts are large; X-series where latency and cost matter"
+  - "eBGP L3LS underlay in PoP; EVPN-VXLAN only in studio; SR on core/DCI"

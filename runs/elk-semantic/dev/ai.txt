@@ -1,0 +1,51 @@
+```
+PLAN:
+- AI training cluster, 2 pods, rail-optimised leaves, storage
+DIAGRAM:
+title "Physical: AI training cluster 2 pods"
+direction LR
+zone ext "External" { node inet "Corp WAN" role=wan-cloud tier=0 }
+site fab "Training fabric" tone=blue {
+  zone ssp "Super-spine" {
+    node ss1 "SSPINE-1" model=7800R4 role=ai-spine tier=1
+    node ss2 "SSPINE-2" model=7800R4 role=ai-spine tier=1
+  }
+  cluster pod1 "Pod 1" {
+    node p1-sp1 "P1-SPINE-1" model=7060X6 role=spine tier=2
+    node p1-sp2 "P1-SPINE-2" model=7060x6 role=spine tier=2
+    node p1-lf1 "P1-RAIL-1" model=7060X6 role=ai-leaf tier=3
+    node p1-lf2 "P1-RAIL-2" model=7060X6 role=ai-leaf tier=3
+    node p1-gpu "GPU servers" role=gpu count=x64 tier=4 emphasis
+  }
+  cluster pod2 "Pod 2" {
+    node p2-sp1 "P2-SPINE-1" model=7060X6 role=spine tier=2
+    node p2-sp2 "P2-SPINE-2" model=7060X6 role=spine tier=2
+    node p2-lf1 "P2-RAIL-1" model=7060X6 role=ai-leaf tier=3
+    node p2-lf2 "P2-RAIL-2" model=7060X6 role=ai-leaf tier=3
+    node p2-gpu "GPU servers" role=gpu count=x64 tier=4
+  }
+}
+zone st "Storage" tone=teal { node stl "STOR-LEAF" model=7280R3 role=storage-leaf tier=3
+  node nas "Parallel FS" role=storage tier=4 }
+this line is garbage
+inet -> ss1 wan 100G
+mesh ss* -> pod1,pod2 physical 800G "eBGP"
+mesh p1-sp* -> p1-lf* physical 800G
+mesh p2-sp* -> p2-lf* physical 800G
+p1-lf1 -> p1-gpu physical 8x400G "rail 1"
+p1-lf2 -> p1-gpu physical 8x400G
+p2-lf1 -> p2-gpu physical 8x400G
+p2-lf2 -> p2-gpu physical 8x400G
+ss2 -> stl physical 400G
+stl -> nas lag 4x400G
+p1-gpu -> unknownnode
+flow ckpt "Checkpoint write" : p1-gpu -> p1-lf1 -> p1-sp1 -> ss2 -> stl -> nas "write"
+bom { 
+| Model | Qty |
+|---|---|
+| 7060X6 | 8 |
+}
+risks {
+- Incast on checkpoint
+}
+```

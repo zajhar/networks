@@ -1,0 +1,70 @@
+# Story: Site A (training) is the hero: a pyramid spine -> GPU leaves -> GPU pods, centre-left.
+# Site B (storage + inference) is a smaller mirrored-ish block on the right, joined by a DCI bridge.
+# Internet/WAN on top-right; management hub bottom-left. Two flows: checkpoint write, inference request.
+title "AI research campus — two-site Arista fabric"
+stage 16:9 dir=TB
+group sa   "Site A · Training"           tone=blue  variant=site
+group sasp "Spine · 7800R4"              tone=blue  variant=tier in=sa
+group salf "GPU leaves · 7060X6"         tone=green variant=tier in=sa
+group gpu  "GPU pods"                    tone=green variant=cluster in=sa
+group sb   "Site B · Storage & inference" tone=purple variant=site
+group sbsp "Spine"                       tone=purple variant=tier in=sb
+group sblf "Leaves"                      tone=purple variant=tier in=sb
+group srv  "Storage & inference"         tone=purple variant=cluster in=sb
+group ext  "Internet & WAN"              tone=slate variant=zone
+group mg   "Management"                  tone=amber variant=zone
+node asp[1..4] in=sasp "A-Spine {i}" sku=7800R4
+node alf[1..6] in=salf "A-Leaf {i}" sku=7060X6
+node pod[1..3] in=gpu "GPU pod {i}" icon=gpu count=64
+node adci in=sa "A-DCI" sku=7280R3A
+node bsp[1..2] in=sbsp "B-Spine {i}" sku=7060X5
+node blf[1..4] in=sblf "B-Leaf {i}" sku=7280R3 sub="storage leaf"
+node stor in=srv "Object store" icon=storage count=12
+node inf in=srv "Inference GPUs" icon=gpu count=16
+node bdci in=sb "B-DCI" sku=7280R3A
+node isp in=ext "Transit ISPs" icon=internet
+node bdr in=ext "Internet edge" sku=7280R3 badges=RPKI
+node user in=ext "API users" icon=user
+node cvp in=mg "CloudVision" icon=controller
+node oob in=mg "OOB switch" sku=720XP
+node tel in=mg "gNMI collector" icon=database
+pyramid sa: adci sasp salf gpu gap=l
+row sasp: asp1 asp2 asp3 asp4 gap=m
+row salf: alf1 alf2 alf3 alf4 alf5 alf6 gap=s
+row gpu: pod1 pod2 pod3 gap=l
+pyramid sb: bdci sbsp sblf srv
+row sbsp: bsp1 bsp2 gap=l
+grid sblf cols=2: blf1 blf2 blf3 blf4
+row srv: stor inf gap=m
+col ext: user isp bdr gap=m
+ring mg around=cvp: oob tel
+pin sa x=35 y=52
+pin sb x=82 y=60
+pin ext x=82 y=8
+place mg below sa gap=l align=start
+align adci bdci on=y
+apart sa sb min=l
+mesh sasp -- salf kind=lag "4x800G"
+mesh salf -- gpu kind=physical "400G rails"
+mesh sbsp -- sblf kind=physical "100G"
+mesh sblf -- srv kind=physical
+link adci -- asp1 kind=physical
+link adci -- asp4 kind=physical
+link bdci -- bsp1 kind=physical
+link bdci -- bsp2 kind=physical
+link adci -- bdci kind=wan "DCI 4x400G"
+link isp -- bdr kind=peering "Transit 2x100G"
+link user -> isp kind=wan
+link bdr -- bdci kind=physical "Internet"
+mesh mg -> sa kind=mgmt
+flow f1 "Checkpoint write" : pod2 > alf3 > asp1 > adci > bdci > bsp1 > blf1 > stor
+flow f2 "Inference request" : user > isp > bdr > bdci > bsp2 > blf4 > inf
+risk r1 on=adci,bdci sev=high "Checkpoint bursts saturate DCI; schedule + QoS"
+risk r2 on=alf1 sev=med "Shallow-buffer leaves: tune ECN/PFC for RoCE"
+risk r3 on=bdr sev=low "Single internet edge"
+bom 7800R4 qty=4 role="Site A spine"
+panel legend dock=right order=1
+panel flow:f1 dock=right order=2
+panel flow:f2 dock=right order=3
+panel risks dock=right order=4
+panel bom dock=bottom

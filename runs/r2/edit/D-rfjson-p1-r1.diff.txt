@@ -1,0 +1,30 @@
+devices: +10 -9
+  + EU ISP eyeballs
+  + EU IXPs
+  + EU Transit
+  + OCA leaf 1 [7280R3A] (x2)
+  + OCA leaf 2 [7280R3A] (x2)
+  + Open Connect appliances
+  + Peering edge 1 [7280R3]
+  + Peering edge 2 [7280R3]
+  + PoP spine 1 [7060X5]
+  + PoP spine 2 [7060X5]
+  - Edit / render
+  - Low-latency [7130]
+  - Media storage
+  - OCA leaf 1 [7280R3]
+  - OCA leaf 2 [7280R3]
+  - Studio leaf 1 [7050X4]
+  - Studio leaf 2 [7050X4]
+  - Studio spine 1 [7060X5]
+  - Studio spine 2 [7060X5]
+groups: +2 -1
+  + European IXPs & ISPs
+  + OC PoP EU
+  - Studio media fabric (optional)
+links: +18 -14
+  + lag: OCA leaf 1 — OCA leaf 2
+  + lag: OCA leaf 1 — Open Connect appliances
+  + lag: OCA leaf 2 — Open Connect appliances
+  + lag: Peering edge 1 — Peering edge 2
+  + lag: Peering edge 1 — PoP spine 1

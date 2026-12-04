@@ -1,0 +1,318 @@
+{
+ "meta": {
+  "title": "Conflict test",
+  "concept": "stage-directions",
+  "prompt": "",
+  "notes": "STAGE DIRECTIONS read-back · stage 4:3 1200x900px · dir=TB\nMINIMAP (60x24, resolved layout; groups = +-|, nodes = ids):\n  ............................................................\n  lone........................................................\n  ............................................................\n  ............................................................\n  ............................................................\n  ............................................................\n  ................................+[a]-----------------------+\n  ................................|                          |\n  ................................| a1           a2          |\n  ................................|                          |\n  ................................+--------------------------+\n  ............................................................\n  ............................................................\n  ................................+[b]----------+.............\n  ................................|             |.............\n  ................................| b1          |.............\n  ................................+-------------+.............\n  ............................................................\n  ............................................................\n  ................................+[c]----------+.............\n  ................................|             |.............\n  ................................| c1          |.............\n  ................................|             |.............\n  ................................+-------------+.............\nFIDELITY:\n  L12 row a: a1 a2 zz | ok, adjusted: zz?\n  L13 pin a x=50 y=50 | moved 17u (pushed by non-overlap)\n  L14 pin b x=52 y=50 | moved 12u (pushed by non-overlap)\n  L15 pin a1 x=10 y=10 | DROPPED (cluster already pinned)\n  L16 place a2 below a1 | DROPPED (both in the same container/cluster (use a motif instead))\n  L17 place c below b | ok\n  L18 align c1 a1 on=x | ok\nLINTS:\n  none\nNOTES:\n  L8 unknown sku \"bogus9000\" for a2 (kept as text)\n  L19 skipped (unknown statement): this is garbage\n  L21 link a1-nope dropped: unknown endpoint\n  FLOW_HOP_NO_LINK f: b1 > c1 (routed separately)\n  auto-arranged in b: b1\n  auto-arranged in c: c1"
+ },
+ "nodes": [
+  {
+   "id": "__title",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": 24
+   },
+   "data": {
+    "text": "Conflict test",
+    "size": "lg"
+   },
+   "draggable": true,
+   "selectable": true
+  },
+  {
+   "id": "__sub",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": 64
+   },
+   "data": {
+    "text": "conflicting statements on purpose",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "a",
+   "type": "group",
+   "position": {
+    "x": 472,
+    "y": 328
+   },
+   "width": 392,
+   "height": 136,
+   "data": {
+    "label": "A",
+    "tone": "blue",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "b",
+   "type": "group",
+   "position": {
+    "x": 472,
+    "y": 560
+   },
+   "width": 200,
+   "height": 136,
+   "data": {
+    "label": "B",
+    "tone": "green",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "c",
+   "type": "group",
+   "position": {
+    "x": 472,
+    "y": 792
+   },
+   "width": 200,
+   "height": 136,
+   "data": {
+    "label": "C",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "lone",
+   "type": "device",
+   "position": {
+    "x": 0,
+    "y": 120
+   },
+   "data": {
+    "label": "Loner",
+    "icon": "cloud",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "__panel_legend",
+   "type": "note",
+   "position": {
+    "x": 960,
+    "y": 120
+   },
+   "width": 340,
+   "data": {
+    "title": "Legend",
+    "lines": [
+     "thin grey solid: physical link",
+     "orange arrows + numbered steps: traffic flow",
+     "blue area: A",
+     "green area: B",
+     "VOQ badge: deep-buffer R-series (VOQ)"
+    ]
+   }
+  },
+  {
+   "id": "__panel_flow_f",
+   "type": "note",
+   "position": {
+    "x": 960,
+    "y": 296
+   },
+   "width": 340,
+   "data": {
+    "title": "Flow: F",
+    "lines": [
+     "1. a1 → b1",
+     "2. b1 → c1"
+    ],
+    "tone": "amber"
+   }
+  },
+  {
+   "id": "__panel_bom",
+   "type": "note",
+   "position": {
+    "x": 960,
+    "y": 416
+   },
+   "width": 340,
+   "data": {
+    "title": "Bill of materials (representative)",
+    "table": {
+     "columns": [
+      "Model",
+      "Qty",
+      "Role"
+     ],
+     "rows": [
+      [
+       "7280R3",
+       "1",
+       "A"
+      ],
+      [
+       "bogus9000",
+       "1",
+       "A"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "id": "a1",
+   "type": "device",
+   "parentId": "a",
+   "position": {
+    "x": 24,
+    "y": 48
+   },
+   "data": {
+    "label": "a1",
+    "model": "7280R3",
+    "icon": "router",
+    "badges": [
+     "VOQ"
+    ],
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "a2",
+   "type": "device",
+   "parentId": "a",
+   "position": {
+    "x": 216,
+    "y": 48
+   },
+   "data": {
+    "label": "a2",
+    "model": "bogus9000",
+    "icon": "switch",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "b1",
+   "type": "device",
+   "parentId": "b",
+   "position": {
+    "x": 24,
+    "y": 48
+   },
+   "data": {
+    "label": "b1",
+    "icon": "switch",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "c1",
+   "type": "device",
+   "parentId": "c",
+   "position": {
+    "x": 24,
+    "y": 48
+   },
+   "data": {
+    "label": "c1",
+    "icon": "switch",
+    "width": 152,
+    "height": 64
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "source": "a1",
+   "target": "b1",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "label": "x",
+    "points": [
+     {
+      "x": 572,
+      "y": 440
+     },
+     {
+      "x": 572,
+      "y": 608
+     }
+    ]
+   }
+  },
+  {
+   "id": "f_f_1",
+   "source": "a1",
+   "target": "b1",
+   "type": "link",
+   "zIndex": 6,
+   "data": {
+    "kind": "flow",
+    "step": 1,
+    "points": [
+     {
+      "x": 578,
+      "y": 446
+     },
+     {
+      "x": 578,
+      "y": 446
+     },
+     {
+      "x": 578,
+      "y": 472
+     },
+     {
+      "x": 578,
+      "y": 476
+     },
+     {
+      "x": 578,
+      "y": 614
+     }
+    ],
+    "animated": true
+   }
+  },
+  {
+   "id": "f_f_2",
+   "source": "b1",
+   "target": "c1",
+   "type": "link",
+   "zIndex": 6,
+   "data": {
+    "kind": "flow",
+    "step": 2,
+    "points": [
+     {
+      "x": 568,
+      "y": 672
+     },
+     {
+      "x": 568,
+      "y": 672
+     },
+     {
+      "x": 568,
+      "y": 698
+     },
+     {
+      "x": 568,
+      "y": 702
+     },
+     {
+      "x": 568,
+      "y": 840
+     }
+    ],
+    "animated": true
+   }
+  }
+ ]
+}

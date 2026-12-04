@@ -1,0 +1,64 @@
+# Two mirrored data centres side by side joined by one DCI bridge; Internet above, branches below.
+# Hero = DC1 (pinned left of centre); DC2 mirrors it on the right (mirror axis=none keeps the same order).
+# Internet top-centre, branch WAN bottom-centre fanning out to branches, ops hub bottom-left corner.
+# Flow reads top-down: branch -> WAN hub -> DC1 border -> spine -> leaf -> core banking.
+title "Regional bank — dual-DC EVPN fabric on Arista"
+stage 16:9 dir=TB
+group inet  "Internet & carriers" tone=slate variant=zone
+group dc1   "DC1 · Primary"       tone=blue  variant=site
+group dc2   "DC2 · Secondary"     tone=blue  variant=site
+group s1    "Spines"   tone=blue  variant=tier in=dc1
+group l1    "Leaves"   tone=green variant=tier in=dc1
+group s2    "Spines"   tone=blue  variant=tier in=dc2
+group l2    "Leaves"   tone=green variant=tier in=dc2
+group wan   "Branch WAN" tone=amber variant=zone
+group ops   "Operations" tone=purple variant=zone
+node isp[1..2] in=inet "ISP {i}" icon=internet
+node bl1 in=dc1 "Border leaf" sku=7280R3 sub="Internet + DCI"
+node sp1[1..2] in=s1 "Spine {i}" sku=7060X5
+node lf1[1..3] in=l1 "Leaf {i}" sku=7050X4
+node core1 in=l1 "Core banking" icon=server count=12
+node bl2 in=dc2 "Border leaf" sku=7280R3 sub="Internet + DCI"
+node sp2[1..2] in=s2 "Spine {i}" sku=7060X5
+node lf2[1..3] in=l2 "Leaf {i}" sku=7050X4
+node core2 in=l2 "Core banking DR" icon=server count=12
+node wanr in=wan "WAN hub" sku=7280R3A sub="MPLS PE"
+node br[1..3] in=wan "Branch {i}" icon=user
+node cvp in=ops "CloudVision" icon=controller
+node avd in=ops "AVD CI/CD" icon=service
+node tel in=ops "gNMI telemetry" icon=database
+row inet: isp1 isp2 gap=l
+col dc1: bl1 s1 l1 gap=l
+row s1: sp11 sp12 gap=l
+row l1: lf11 lf12 lf13
+fan l1 from=lf12: core1 side=bottom
+mirror dc2 of dc1 axis=none
+fan wan from=wanr: br1 br2 br3 side=bottom
+ring ops around=cvp: avd tel
+pin inet x=50 y=8
+pin dc1 x=28 y=50
+pin wan x=50 y=90
+pin ops x=8 y=90
+apart dc1 dc2 min=xl
+align bl1 bl2 on=y
+link isp1 -- bl1 kind=peering "eBGP"
+link isp2 -- bl2 kind=peering "eBGP"
+link bl1 -- sp11 kind=physical
+link bl2 -- sp21 kind=physical
+mesh s1 -- lf1[1..3] kind=physical "100G"
+mesh s2 -- lf2[1..3] kind=physical "100G"
+link lf12 -- core1 kind=lag "2x25G LAG"
+link lf22 -- core2 kind=lag "2x25G LAG"
+link bl1 -- bl2 kind=wan "DCI 2x100G"
+link wanr -- bl1 kind=wan "MPLS"
+link wanr -- bl2 kind=wan "MPLS"
+link wanr -- br[1..3] kind=wan
+mesh ops -> dc1 kind=mgmt
+flow f1 "Branch payment → core banking" : br2 > wanr > bl1 > sp11 > lf12 > core1
+risk r1 on=bl1,bl2 sev=high "Single DCI path; add a second diverse dark fibre"
+risk r2 on=wanr sev=med "WAN hub is a SPOF for all branches; add a second PE"
+risk r3 on=core1 sev=med "Stretched L2 for core banking; prefer L3 + anycast GW"
+panel legend dock=right order=1
+panel flow:f1 dock=right order=2
+panel risks dock=right order=3
+panel bom dock=right order=4

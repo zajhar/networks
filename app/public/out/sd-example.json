@@ -1,0 +1,1356 @@
+{
+ "meta": {
+  "title": "Regional bank — dual-DC EVPN fabric on Arista",
+  "concept": "stage-directions",
+  "prompt": "",
+  "notes": "STAGE DIRECTIONS read-back · stage 16:9 2559x1440px · dir=TB\nMINIMAP (60x24, resolved layout; groups = +-|, nodes = ids):\n  ....................................+[inet]------+..........\n  ....................................isp1    isp2 |..........\n  ....................................+------------+..........\n  ............................................................\n  ................+[dc1]-------------+....+[dc2]-------------+\n  ................|      bl1         |....|      bl2         |\n  ................|                  |....|                  |\n  ................|                  |....|                  |\n  ................|  +[s1]--------+  |....|  +[s2]--------+  |\n  ................|  sp11    sp12 |  |....|  sp21    sp22 |  |\n  ................|  +------------+  |....|  +------------+  |\n  ................+[l1]-------------+|....+[l2]-------------+|\n  ................|                 ||....|                 ||\n  ................|lf11  lf12  lf13 ||....|lf21  lf22  lf23 ||\n  ................|                 ||....|                 ||\n  ................|      core1      ||....|      core2      ||\n  ................+-----------------++....+-----------------++\n  ............................................................\n  .................................+[wan]------------+........\n  +[ops]-------------+.............|      wanr       |........\n  |avd   cvp   tel   |.............|                 |........\n  +------------------+.............|                 |........\n  .................................|br1   br2   br3  |........\n  .................................+-----------------+........\nFIDELITY:\n  L30 row inet: isp1 isp2 gap=l | ok\n  L31 col dc1: bl1 s1 l1 gap=l | ok\n  L32 row s1: sp11 sp12 gap=l | ok\n  L33 row l1: lf11 lf12 lf13 | ok\n  L34 fan l1 from=lf12: core1 side=bottom | ok\n  L35 mirror dc2 of dc1 axis=none | ok\n  L35 mirror dc2 of dc1 axis=none (stage: beside source) | ok\n  L36 fan wan from=wanr: br1 br2 br3 side=bottom | ok\n  L37 ring ops around=cvp: avd tel | ok\n  L38 pin inet x=50 y=8 | ok (Δ0.0u)\n  L39 pin dc1 x=28 y=50 | ok (Δ2.2u)\n  L40 pin wan x=50 y=90 | ok (Δ2.3u)\n  L41 pin ops x=8 y=90 | ok (Δ0.0u)\n  L42 apart dc1 dc2 min=xl | ok\n  L43 align bl1 bl2 on=y | ok\nLINTS:\n  none\nNOTES:\n  L56 mesh 21 links > 16 -> one bundle edge ops=>dc1"
+ },
+ "nodes": [
+  {
+   "id": "__title",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": 24
+   },
+   "data": {
+    "text": "Regional bank — dual-DC EVPN fabric on Arista",
+    "size": "lg"
+   },
+   "draggable": true,
+   "selectable": true
+  },
+  {
+   "id": "__sub",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": 64
+   },
+   "data": {
+    "text": "Two mirrored data centres side by side joined by one DCI bridge; Internet above, branches below.",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "inet",
+   "type": "group",
+   "position": {
+    "x": 1168,
+    "y": 120
+   },
+   "width": 448,
+   "height": 136,
+   "data": {
+    "label": "Internet & carriers",
+    "tone": "slate",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "dc1",
+   "type": "group",
+   "position": {
+    "x": 512,
+    "y": 368
+   },
+   "width": 632,
+   "height": 776,
+   "data": {
+    "label": "DC1 · Primary",
+    "tone": "blue",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "dc2",
+   "type": "group",
+   "position": {
+    "x": 1304,
+    "y": 376
+   },
+   "width": 632,
+   "height": 776,
+   "data": {
+    "label": "DC2 · Secondary",
+    "tone": "blue",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "wan",
+   "type": "group",
+   "position": {
+    "x": 1096,
+    "y": 1248
+   },
+   "width": 584,
+   "height": 312,
+   "data": {
+    "label": "Branch WAN",
+    "tone": "amber",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "ops",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 1296
+   },
+   "width": 632,
+   "height": 136,
+   "data": {
+    "label": "Operations",
+    "tone": "purple",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "__panel_legend",
+   "type": "note",
+   "position": {
+    "x": 2032,
+    "y": 120
+   },
+   "width": 340,
+   "data": {
+    "title": "Legend",
+    "lines": [
+     "blue solid: external peering",
+     "thin grey solid: physical link",
+     "thick dark solid: LAG / port-channel",
+     "slate long-dash: WAN / DCI / Direct Connect",
+     "grey dotted: management / telemetry",
+     "orange arrows + numbered steps: traffic flow",
+     "very thick line: bundled full mesh between groups",
+     "slate area: Internet & carriers",
+     "blue area: DC1, DC2, Spines",
+     "green area: Leaves, Leaves",
+     "amber area: Branch WAN",
+     "purple area: Operations",
+     "VOQ badge: deep-buffer R-series (VOQ)",
+     "⚠n badge: see Risks panel"
+    ]
+   }
+  },
+  {
+   "id": "__panel_flow_f1",
+   "type": "note",
+   "position": {
+    "x": 2032,
+    "y": 456
+   },
+   "width": 340,
+   "data": {
+    "title": "Flow: Branch payment → core banking",
+    "lines": [
+     "1. Branch 2 → WAN hub",
+     "2. WAN hub → Border leaf",
+     "3. Border leaf → Spine 1",
+     "4. Spine 1 → Leaf 2",
+     "5. Leaf 2 → Core banking"
+    ],
+    "tone": "amber"
+   }
+  },
+  {
+   "id": "__panel_risks",
+   "type": "note",
+   "position": {
+    "x": 2032,
+    "y": 632
+   },
+   "width": 340,
+   "data": {
+    "title": "Top risks",
+    "tone": "red",
+    "lines": [
+     "⚠1 [high] Single DCI path; add a second diverse dark fibre",
+     "⚠2 [med] WAN hub is a SPOF for all branches; add a second PE",
+     "⚠3 [med] Stretched L2 for core banking; prefer L3 + anycast GW"
+    ]
+   }
+  },
+  {
+   "id": "__panel_bom",
+   "type": "note",
+   "position": {
+    "x": 2032,
+    "y": 816
+   },
+   "width": 340,
+   "data": {
+    "title": "Bill of materials (representative)",
+    "table": {
+     "columns": [
+      "Model",
+      "Qty",
+      "Role"
+     ],
+     "rows": [
+      [
+       "7280R3",
+       "2",
+       "DC1, DC2"
+      ],
+      [
+       "7060X5",
+       "4",
+       "Spines"
+      ],
+      [
+       "7050X4",
+       "6",
+       "Leaves"
+      ],
+      [
+       "7280R3A",
+       "1",
+       "Branch WAN"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "id": "s1",
+   "type": "group",
+   "parentId": "dc1",
+   "position": {
+    "x": 96,
+    "y": 224
+   },
+   "width": 448,
+   "height": 136,
+   "data": {
+    "label": "Spines",
+    "tone": "blue",
+    "variant": "tier"
+   }
+  },
+  {
+   "id": "l1",
+   "type": "group",
+   "parentId": "dc1",
+   "position": {
+    "x": 24,
+    "y": 456
+   },
+   "width": 584,
+   "height": 296,
+   "data": {
+    "label": "Leaves",
+    "tone": "green",
+    "variant": "tier"
+   }
+  },
+  {
+   "id": "s2",
+   "type": "group",
+   "parentId": "dc2",
+   "position": {
+    "x": 96,
+    "y": 224
+   },
+   "width": 448,
+   "height": 136,
+   "data": {
+    "label": "Spines",
+    "tone": "blue",
+    "variant": "tier"
+   }
+  },
+  {
+   "id": "l2",
+   "type": "group",
+   "parentId": "dc2",
+   "position": {
+    "x": 24,
+    "y": 456
+   },
+   "width": 584,
+   "height": 296,
+   "data": {
+    "label": "Leaves",
+    "tone": "green",
+    "variant": "tier"
+   }
+  },
+  {
+   "id": "isp1",
+   "type": "device",
+   "parentId": "inet",
+   "position": {
+    "x": 24,
+    "y": 48
+   },
+   "data": {
+    "label": "ISP 1",
+    "icon": "internet",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "isp2",
+   "type": "device",
+   "parentId": "inet",
+   "position": {
+    "x": 272,
+    "y": 48
+   },
+   "data": {
+    "label": "ISP 2",
+    "icon": "internet",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "bl1",
+   "type": "device",
+   "parentId": "dc1",
+   "position": {
+    "x": 240,
+    "y": 48
+   },
+   "data": {
+    "label": "Border leaf",
+    "model": "7280R3",
+    "sublabel": "Internet + DCI",
+    "icon": "router",
+    "badges": [
+     "⚠1",
+     "VOQ"
+    ],
+    "width": 152,
+    "height": 80
+   }
+  },
+  {
+   "id": "bl2",
+   "type": "device",
+   "parentId": "dc2",
+   "position": {
+    "x": 240,
+    "y": 48
+   },
+   "data": {
+    "label": "Border leaf",
+    "model": "7280R3",
+    "sublabel": "Internet + DCI",
+    "icon": "router",
+    "badges": [
+     "⚠1",
+     "VOQ"
+    ],
+    "width": 152,
+    "height": 80
+   }
+  },
+  {
+   "id": "wanr",
+   "type": "device",
+   "parentId": "wan",
+   "position": {
+    "x": 216,
+    "y": 48
+   },
+   "data": {
+    "label": "WAN hub",
+    "model": "7280R3A",
+    "sublabel": "MPLS PE",
+    "icon": "router",
+    "badges": [
+     "⚠2",
+     "VOQ"
+    ],
+    "width": 152,
+    "height": 80
+   }
+  },
+  {
+   "id": "br1",
+   "type": "device",
+   "parentId": "wan",
+   "position": {
+    "x": 24,
+    "y": 224
+   },
+   "data": {
+    "label": "Branch 1",
+    "icon": "user",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "br2",
+   "type": "device",
+   "parentId": "wan",
+   "position": {
+    "x": 216,
+    "y": 224
+   },
+   "data": {
+    "label": "Branch 2",
+    "icon": "user",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "br3",
+   "type": "device",
+   "parentId": "wan",
+   "position": {
+    "x": 408,
+    "y": 224
+   },
+   "data": {
+    "label": "Branch 3",
+    "icon": "user",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "cvp",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 240,
+    "y": 48
+   },
+   "data": {
+    "label": "CloudVision",
+    "icon": "controller",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "avd",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 24,
+    "y": 48
+   },
+   "data": {
+    "label": "AVD CI/CD",
+    "icon": "service",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "tel",
+   "type": "device",
+   "parentId": "ops",
+   "position": {
+    "x": 440,
+    "y": 48
+   },
+   "data": {
+    "label": "gNMI telemetry",
+    "icon": "database",
+    "width": 168,
+    "height": 64
+   }
+  },
+  {
+   "id": "sp11",
+   "type": "device",
+   "parentId": "s1",
+   "position": {
+    "x": 24,
+    "y": 48
+   },
+   "data": {
+    "label": "Spine 1",
+    "model": "7060X5",
+    "icon": "spine",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "sp12",
+   "type": "device",
+   "parentId": "s1",
+   "position": {
+    "x": 272,
+    "y": 48
+   },
+   "data": {
+    "label": "Spine 2",
+    "model": "7060X5",
+    "icon": "spine",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "lf11",
+   "type": "device",
+   "parentId": "l1",
+   "position": {
+    "x": 24,
+    "y": 48
+   },
+   "data": {
+    "label": "Leaf 1",
+    "model": "7050X4",
+    "icon": "leaf",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "lf12",
+   "type": "device",
+   "parentId": "l1",
+   "position": {
+    "x": 216,
+    "y": 48
+   },
+   "data": {
+    "label": "Leaf 2",
+    "model": "7050X4",
+    "icon": "leaf",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "lf13",
+   "type": "device",
+   "parentId": "l1",
+   "position": {
+    "x": 408,
+    "y": 48
+   },
+   "data": {
+    "label": "Leaf 3",
+    "model": "7050X4",
+    "icon": "leaf",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "core1",
+   "type": "device",
+   "parentId": "l1",
+   "position": {
+    "x": 216,
+    "y": 208
+   },
+   "data": {
+    "label": "Core banking",
+    "sublabel": "×12",
+    "icon": "server",
+    "badges": [
+     "⚠3"
+    ],
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "sp21",
+   "type": "device",
+   "parentId": "s2",
+   "position": {
+    "x": 24,
+    "y": 48
+   },
+   "data": {
+    "label": "Spine 1",
+    "model": "7060X5",
+    "icon": "spine",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "sp22",
+   "type": "device",
+   "parentId": "s2",
+   "position": {
+    "x": 272,
+    "y": 48
+   },
+   "data": {
+    "label": "Spine 2",
+    "model": "7060X5",
+    "icon": "spine",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "lf21",
+   "type": "device",
+   "parentId": "l2",
+   "position": {
+    "x": 24,
+    "y": 48
+   },
+   "data": {
+    "label": "Leaf 1",
+    "model": "7050X4",
+    "icon": "leaf",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "lf22",
+   "type": "device",
+   "parentId": "l2",
+   "position": {
+    "x": 216,
+    "y": 48
+   },
+   "data": {
+    "label": "Leaf 2",
+    "model": "7050X4",
+    "icon": "leaf",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "lf23",
+   "type": "device",
+   "parentId": "l2",
+   "position": {
+    "x": 408,
+    "y": 48
+   },
+   "data": {
+    "label": "Leaf 3",
+    "model": "7050X4",
+    "icon": "leaf",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "core2",
+   "type": "device",
+   "parentId": "l2",
+   "position": {
+    "x": 208,
+    "y": 208
+   },
+   "data": {
+    "label": "Core banking DR",
+    "sublabel": "×12",
+    "icon": "server",
+    "width": 176,
+    "height": 64
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "source": "isp1",
+   "target": "bl1",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "peering",
+    "label": "eBGP",
+    "points": [
+     {
+      "x": 1192,
+      "y": 200
+     },
+     {
+      "x": 828,
+      "y": 200
+     },
+     {
+      "x": 828,
+      "y": 416
+     }
+    ]
+   }
+  },
+  {
+   "id": "e1",
+   "source": "isp2",
+   "target": "bl2",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "peering",
+    "label": "eBGP",
+    "points": [
+     {
+      "x": 1568,
+      "y": 232
+     },
+     {
+      "x": 1568,
+      "y": 424
+     }
+    ]
+   }
+  },
+  {
+   "id": "e2",
+   "source": "bl1",
+   "target": "sp11",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 768,
+      "y": 496
+     },
+     {
+      "x": 768,
+      "y": 640
+     }
+    ]
+   }
+  },
+  {
+   "id": "e3",
+   "source": "bl2",
+   "target": "sp21",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 1560,
+      "y": 504
+     },
+     {
+      "x": 1560,
+      "y": 648
+     }
+    ]
+   }
+  },
+  {
+   "id": "e4",
+   "source": "lf12",
+   "target": "core1",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "lag",
+    "label": "2x25G LAG",
+    "points": [
+     {
+      "x": 828,
+      "y": 936
+     },
+     {
+      "x": 828,
+      "y": 1032
+     }
+    ]
+   }
+  },
+  {
+   "id": "e5",
+   "source": "lf22",
+   "target": "core2",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "lag",
+    "label": "2x25G LAG",
+    "points": [
+     {
+      "x": 1620,
+      "y": 944
+     },
+     {
+      "x": 1620,
+      "y": 1040
+     }
+    ]
+   }
+  },
+  {
+   "id": "e6",
+   "source": "bl1",
+   "target": "bl2",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "wan",
+    "label": "DCI 2x100G",
+    "points": [
+     {
+      "x": 904,
+      "y": 456
+     },
+     {
+      "x": 1544,
+      "y": 456
+     }
+    ]
+   }
+  },
+  {
+   "id": "e7",
+   "source": "wanr",
+   "target": "bl1",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "wan",
+    "label": "MPLS",
+    "points": [
+     {
+      "x": 1312,
+      "y": 1352
+     },
+     {
+      "x": 1176,
+      "y": 1352
+     },
+     {
+      "x": 1176,
+      "y": 472
+     },
+     {
+      "x": 904,
+      "y": 472
+     }
+    ]
+   }
+  },
+  {
+   "id": "e8",
+   "source": "wanr",
+   "target": "bl2",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "wan",
+    "label": "MPLS",
+    "points": [
+     {
+      "x": 1388,
+      "y": 1296
+     },
+     {
+      "x": 1388,
+      "y": 1184
+     },
+     {
+      "x": 1272,
+      "y": 1184
+     },
+     {
+      "x": 1272,
+      "y": 480
+     },
+     {
+      "x": 1544,
+      "y": 480
+     }
+    ]
+   }
+  },
+  {
+   "id": "e9",
+   "source": "wanr",
+   "target": "br1",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "wan",
+    "points": [
+     {
+      "x": 1312,
+      "y": 1336
+     },
+     {
+      "x": 1196,
+      "y": 1336
+     },
+     {
+      "x": 1196,
+      "y": 1472
+     }
+    ]
+   }
+  },
+  {
+   "id": "e10",
+   "source": "wanr",
+   "target": "br2",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "wan",
+    "points": [
+     {
+      "x": 1388,
+      "y": 1376
+     },
+     {
+      "x": 1388,
+      "y": 1472
+     }
+    ]
+   }
+  },
+  {
+   "id": "e11",
+   "source": "wanr",
+   "target": "br3",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "wan",
+    "points": [
+     {
+      "x": 1464,
+      "y": 1336
+     },
+     {
+      "x": 1580,
+      "y": 1336
+     },
+     {
+      "x": 1580,
+      "y": 1472
+     }
+    ]
+   }
+  },
+  {
+   "id": "e12",
+   "source": "sp11",
+   "target": "lf11",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "label": "100G",
+    "points": [
+     {
+      "x": 672,
+      "y": 704
+     },
+     {
+      "x": 672,
+      "y": 872
+     }
+    ]
+   }
+  },
+  {
+   "id": "e13",
+   "source": "sp11",
+   "target": "lf12",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 768,
+      "y": 704
+     },
+     {
+      "x": 768,
+      "y": 872
+     }
+    ]
+   }
+  },
+  {
+   "id": "e14",
+   "source": "sp11",
+   "target": "lf13",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e15",
+   "source": "sp12",
+   "target": "lf11",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e16",
+   "source": "sp12",
+   "target": "lf12",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 892,
+      "y": 704
+     },
+     {
+      "x": 892,
+      "y": 872
+     }
+    ]
+   }
+  },
+  {
+   "id": "e17",
+   "source": "sp12",
+   "target": "lf13",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 956,
+      "y": 704
+     },
+     {
+      "x": 956,
+      "y": 872
+     }
+    ]
+   }
+  },
+  {
+   "id": "e18",
+   "source": "sp21",
+   "target": "lf21",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "label": "100G",
+    "points": [
+     {
+      "x": 1464,
+      "y": 712
+     },
+     {
+      "x": 1464,
+      "y": 880
+     }
+    ]
+   }
+  },
+  {
+   "id": "e19",
+   "source": "sp21",
+   "target": "lf22",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 1560,
+      "y": 712
+     },
+     {
+      "x": 1560,
+      "y": 880
+     }
+    ]
+   }
+  },
+  {
+   "id": "e20",
+   "source": "sp21",
+   "target": "lf23",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e21",
+   "source": "sp22",
+   "target": "lf21",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e22",
+   "source": "sp22",
+   "target": "lf22",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 1684,
+      "y": 712
+     },
+     {
+      "x": 1684,
+      "y": 880
+     }
+    ]
+   }
+  },
+  {
+   "id": "e23",
+   "source": "sp22",
+   "target": "lf23",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 1748,
+      "y": 712
+     },
+     {
+      "x": 1748,
+      "y": 880
+     }
+    ]
+   }
+  },
+  {
+   "id": "e24",
+   "source": "cvp",
+   "target": "sp11",
+   "type": "link",
+   "zIndex": 5,
+   "data": {
+    "kind": "mgmt",
+    "label": "full mesh (21)",
+    "points": [
+     {
+      "x": 316,
+      "y": 1296
+     },
+     {
+      "x": 316,
+      "y": 756
+     },
+     {
+      "x": 512,
+      "y": 756
+     }
+    ],
+    "width": 5
+   }
+  },
+  {
+   "id": "f_f1_1",
+   "source": "br2",
+   "target": "wanr",
+   "type": "link",
+   "zIndex": 6,
+   "data": {
+    "kind": "flow",
+    "step": 1,
+    "points": [
+     {
+      "x": 1382,
+      "y": 1466
+     },
+     {
+      "x": 1382,
+      "y": 1466
+     },
+     {
+      "x": 1382,
+      "y": 1440
+     },
+     {
+      "x": 1382,
+      "y": 1436
+     },
+     {
+      "x": 1382,
+      "y": 1370
+     }
+    ],
+    "animated": true
+   }
+  },
+  {
+   "id": "f_f1_2",
+   "source": "wanr",
+   "target": "bl1",
+   "type": "link",
+   "zIndex": 6,
+   "data": {
+    "kind": "flow",
+    "step": 2,
+    "points": [
+     {
+      "x": 1318,
+      "y": 1358
+     },
+     {
+      "x": 1318,
+      "y": 1358
+     },
+     {
+      "x": 1318,
+      "y": 1358
+     },
+     {
+      "x": 1318,
+      "y": 1358
+     },
+     {
+      "x": 1292,
+      "y": 1358
+     },
+     {
+      "x": 1288,
+      "y": 1358
+     },
+     {
+      "x": 1182,
+      "y": 1358
+     },
+     {
+      "x": 1182,
+      "y": 478
+     },
+     {
+      "x": 910,
+      "y": 478
+     }
+    ],
+    "animated": true
+   }
+  },
+  {
+   "id": "f_f1_3",
+   "source": "bl1",
+   "target": "sp11",
+   "type": "link",
+   "zIndex": 6,
+   "data": {
+    "kind": "flow",
+    "step": 3,
+    "points": [
+     {
+      "x": 774,
+      "y": 502
+     },
+     {
+      "x": 774,
+      "y": 502
+     },
+     {
+      "x": 774,
+      "y": 528
+     },
+     {
+      "x": 774,
+      "y": 532
+     },
+     {
+      "x": 774,
+      "y": 646
+     }
+    ],
+    "animated": true
+   }
+  },
+  {
+   "id": "f_f1_4",
+   "source": "sp11",
+   "target": "lf12",
+   "type": "link",
+   "zIndex": 6,
+   "data": {
+    "kind": "flow",
+    "step": 4,
+    "points": [
+     {
+      "x": 774,
+      "y": 710
+     },
+     {
+      "x": 774,
+      "y": 710
+     },
+     {
+      "x": 774,
+      "y": 736
+     },
+     {
+      "x": 774,
+      "y": 740
+     },
+     {
+      "x": 774,
+      "y": 878
+     }
+    ],
+    "animated": true
+   }
+  },
+  {
+   "id": "f_f1_5",
+   "source": "lf12",
+   "target": "core1",
+   "type": "link",
+   "zIndex": 6,
+   "data": {
+    "kind": "flow",
+    "step": 5,
+    "points": [
+     {
+      "x": 834,
+      "y": 942
+     },
+     {
+      "x": 834,
+      "y": 942
+     },
+     {
+      "x": 834,
+      "y": 968
+     },
+     {
+      "x": 834,
+      "y": 972
+     },
+     {
+      "x": 834,
+      "y": 1038
+     }
+    ],
+    "animated": true
+   }
+  }
+ ]
+}

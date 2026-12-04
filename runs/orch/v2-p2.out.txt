@@ -1,0 +1,91 @@
+%% PLAN: Internet zone on top spanning 4 columns; PoP-1 | DC-A | DC-B | PoP-2 in one row so each PoP sits beside its home DC and WAN links stay short.
+%% DC edge and DCI share the edge tier; DC-A is edge|dci and DC-B is dci|edge so the two DCI pairs are adjacent in the middle.
+%% R-series (7280R3/7800R3/7280R3A) for edge, spine, storage leaf, DCI and PoP; X-series (7050X4/7060X5) for latency-sensitive app and GPU leaves.
+%% Spine-to-leaf links are drawn per leaf class so labels show app priority, bulk video, storage and replication paths.
+%% Flows: upload ingress through DC-A, and viewer cache-hit playback at PoP-1 (miss/origin fill is covered in notes). Out-of-band ops band at bottom.
+title "Video platform: 2 regional DCs + 2 edge PoPs" sub="10M uploads/day, 5M concurrent viewers (~25 Tbps peak); eBGP underlay, EVPN-VXLAN VRFs, per-class QoS"
+tiers ext:"Internet" edge:"DC edge / DCI / PoP" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Internet (uploaders and viewers)" at=0,0 span=4 kind=zone tone=slate
+  ext: svc view "Viewers 5M concurrent" user | svc up "Uploaders 10M/day" user
+end
+site pop1 "Edge PoP-1" at=0,1 tone=teal
+  edge: pair e "PoP-1 edge/leaf" 7280R3
+  svc:  svc cache "Cache servers ~95% hit" cdn
+  e == cache "400G cache attach"
+end
+site dca "Regional DC-A" at=1,1 tone=blue
+  edge:  pair edge "DC-A edge" 7280R3 | pair dci "DC-A DCI" 7280R3A badge=MACsec
+  spine: pair sp "DC-A spine" 7800R3
+  leaf:  pair app "App/metadata leaf" 7050X4 | pair gpu "Transcode/GPU + queue leaf" 7060X5 | pair stor "Object storage leaf" 7280R3
+  svc:   svc sapp "Upload API + metadata" service | svc sproc "Queues + transcode/GPU" gpu | svc sstor "Object storage" storage | svc sorg "Origin delivery" cdn
+  mesh edge -- spine "eBGP ECMP"
+  sp == app "App strict prio"
+  sp == gpu "Bulk best effort"
+  sp == stor "Storage VRF/QoS"
+  sp == dci "Replication"
+  app == sapp "Metadata/API"
+  gpu == sproc "400G east-west"
+  stor == sstor "Write/rebuild"
+  stor == sorg "Origin reads"
+end
+site dcb "Regional DC-B" at=2,1 tone=blue
+  edge:  pair dci "DC-B DCI" 7280R3A badge=MACsec | pair edge "DC-B edge" 7280R3
+  spine: pair sp "DC-B spine" 7800R3
+  leaf:  pair app "App/metadata leaf" 7050X4 | pair gpu "Transcode/GPU + queue leaf" 7060X5 | pair stor "Object storage leaf" 7280R3
+  svc:   svc sapp "Upload API + metadata" service | svc sproc "Queues + transcode/GPU" gpu | svc sstor "Object storage" storage | svc sorg "Origin delivery" cdn
+  mesh edge -- spine "eBGP ECMP"
+  sp == app "App strict prio"
+  sp == gpu "Bulk best effort"
+  sp == stor "Storage VRF/QoS"
+  sp == dci "Replication"
+  app == sapp "Metadata/API"
+  gpu == sproc "400G east-west"
+  stor == sstor "Write/rebuild"
+  stor == sorg "Origin reads"
+end
+site pop2 "Edge PoP-2" at=3,1 like=pop1
+site ops "Management plane (out of band)" at=0,2 span=4 kind=band tone=amber
+  svc: svc cv "CloudVision" controller | pair oob "OOB switches" 720XP
+  oob .. cv "gNMI mgmt VRF"
+end
+net.up -p- dca.edge "eBGP transit"
+net.up -p- dcb.edge "eBGP transit"
+net.view -p- pop1.e "eBGP peering"
+net.view -p- pop2.e "eBGP peering"
+pop1.e -w- dca.edge "Cache fill 400G"
+pop2.e -w- dcb.edge "Cache fill 400G"
+dca.dci == dcb.dci "DCI 8x400G MACsec"
+ops.oob .. dca "OOB"
+ops.oob .. dcb "OOB"
+ops.oob .. pop1 "OOB"
+ops.oob .. pop2 "OOB"
+flow upload "Upload-to-publish" tone=purple: net.up > dca.edge > dca.sp > dca.app > dca.sapp
+flow play "Viewer playback (cache hit)" tone=green: net.view > pop1.e > pop1.cache
+panel bom "Network bill of materials" table: Role | Model | Qty | Why
+  row: DC edge | 7280R3 | 4 | FlexRoute full tables, deep buffer for ingress/egress bursts
+  row: DC spine | 7800R3 | 4 | VOQ fabric, deep buffer absorbs storage incast
+  row: App/metadata leaf | 7050X4 | 4 | shallow buffer, low latency, feature-rich
+  row: Transcode/GPU + queue leaf | 7060X5 | 4 | 400G high radix, cost per port
+  row: Object storage leaf | 7280R3 | 4 | deep buffer for write/rebuild incast
+  row: DCI | 7280R3A | 4 | DCI/WAN role, MACsec option
+  row: PoP edge/leaf | 7280R3 | 4 | peering + 400G cache attach, deep buffer
+  row: OOB management | 720XP | 2 | OOB management role
+  row: Optics | 400G DR4/FR4 | as required | leaf-spine, peering, WAN, DCI
+  row: Management software | CloudVision | as required | provisioning, change control, telemetry
+panel risks "Top 3 risks"
+  - "Storage incast / microburst loss; mitigate with deep buffers, VOQ, per-class queues" @dca.stor
+  - "Replication starving app traffic over DCI; mitigate with scavenger class and shaping" @dca.dci
+  - "Regional failure or cache stampede on origin; mitigate with origin shielding, anycast failover, N+1 per DC" @dca.sorg
+panel day2 "Day-2 operations"
+  - "CloudVision: provisioning, change control, config compliance"
+  - "Automation: eAPI, Terraform, Ansible"
+  - "Streaming telemetry (gNMI) over mgmt VRF"
+  - "LANZ queue/microburst visibility, latency analyzer, sFlow/IPFIX flow telemetry"
+panel notes "Design notes"
+  - "Sizing: 5M x 5 Mbps = ~25 Tbps peak egress; ~95% cache hit leaves ~1.25 Tbps origin fill (~0.6 Tbps per DC)"
+  - "Uploads: 10M x 150 MB = ~1.5 PB/day, ~140 Gbps avg, ~0.4 Tbps peak; cross-region replication ~0.4 Tbps"
+  - "Traffic classes: app/metadata strict priority, bulk video best effort, replication scavenger, streaming egress on dedicated edge uplinks"
+  - "Cache miss: viewer > PoP edge > DC edge > spine > storage leaf > origin delivery, then back to PoP cache"
+  - "Routing: eBGP underlay, EVPN-VXLAN VRFs (app, bulk, storage, mgmt), BGP communities, anycast VIPs at PoPs, BFD"
+  - "Failure containment: prefix limits and route filtering per DC; recovery: DC-A/DC-B active-active with BGP local-pref"
+  - "Management plane is out of band from the data plane"

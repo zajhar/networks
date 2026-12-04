@@ -1,0 +1,93 @@
+{
+  "plan": [
+    "Three separate fabrics over one GPU pod: backend (RoCEv2 scale-out, rail-optimized), frontend (scheduler + storage access), storage (parallel filesystem). OOB and CloudVision in a bottom band.",
+    "Backend: 256 servers x 8 x 400G = 2,048 ports. 64 rail leaves (7060X5, 32 down / 32 up, 1:1) and 16 spines (7060X6, 64x800G split to 128x400G). Shallow buffer is fine: the fabric is non-blocking, ECN/DCQCN keeps queues short, and low latency matters for collectives.",
+    "7800R4 is kept off the backend because its deep buffer and VOQ cost more than they return on a 1:1 fabric. It is used as the storage spine, where checkpoint writes cause incast and need buffer.",
+    "Storage leaves and FS-side leaves are 7280R3 (deep buffer, absorbs incast at the filesystem nodes). The frontend uses 7050X4 leaves and a 7060X5 spine pair for feature-rich, cheap 100G access.",
+    "Rail-optimized: rail N of every server lands on the same leaf, so most all-reduce traffic stays one hop from its rail leaf. Leaf groups A and B each serve 128 servers; cross-group traffic goes through the spines.",
+    "Flows: GPU collective (server A -> rail leaf A -> spine -> rail leaf B -> server B) and checkpoint (server B -> storage leaf -> storage spine -> FS leaf -> parallel FS), drawn separately."
+  ],
+  "title": "2,048-GPU AI training cluster: backend, frontend, storage and OOB fabrics",
+  "sub": "256 servers x 8 GPUs, 400G per GPU; RoCEv2 lossless backend; eBGP underlay; CloudVision telemetry",
+  "tiers": [
+    {"id": "spine", "label": "Spine"}, {"id": "leaf", "label": "Leaf"}, {"id": "host", "label": "Compute / storage nodes"},
+    {"id": "svc", "label": "Management"}
+  ],
+  "sites": [
+    {"id": "be", "label": "Backend fabric (scale-out, RoCEv2)", "at": [0, 0], "kind": "plane", "tone": "purple", "rows": [
+      {"tier": "spine", "items": [{"kind": "dev", "id": "sp", "label": "Backend spine", "model": "7060X6", "count": 16, "badges": ["800G", "ECN"]}]},
+      {"tier": "leaf", "items": [
+        {"kind": "dev", "id": "rlA", "label": "Rail leaves A (servers 0-127)", "model": "7060X5", "count": 32, "badges": ["PFC", "ECN"]},
+        {"kind": "dev", "id": "rlB", "label": "Rail leaves B (servers 128-255)", "model": "7060X5", "count": 32, "badges": ["PFC", "ECN"]}]}],
+     "links": [{"mesh": true, "a": "spine", "b": "leaf", "kind": "physical", "label": "400G ECMP 1:1"}]},
+    {"id": "fe", "label": "Frontend network", "at": [1, 0], "kind": "site", "tone": "blue", "rows": [
+      {"tier": "spine", "items": [{"kind": "pair", "id": "sp", "label": "Frontend spine", "model": "7060X5"}]},
+      {"tier": "leaf", "items": [
+        {"kind": "dev", "id": "fl", "label": "Frontend leaf", "model": "7050X4", "count": 8},
+        {"kind": "svc", "id": "sched", "label": "Slurm / K8s scheduler", "icon": "controller"}]}],
+     "links": [
+      {"mesh": true, "a": "spine", "b": "leaf", "kind": "physical", "label": "400G eBGP"},
+      {"a": "sched", "b": "fl", "kind": "physical", "label": "25G"}]},
+    {"id": "st", "label": "Storage network", "at": [2, 0], "kind": "site", "tone": "green", "rows": [
+      {"tier": "spine", "items": [{"kind": "pair", "id": "ss", "label": "Storage spine", "model": "7800R4", "badges": ["VOQ", "deep buffer"]}]},
+      {"tier": "leaf", "items": [
+        {"kind": "dev", "id": "sl", "label": "Server-side storage leaf", "model": "7280R3", "count": 16},
+        {"kind": "dev", "id": "fl", "label": "FS-side leaf", "model": "7280R3", "count": 8}]}],
+     "links": [{"mesh": true, "a": "spine", "b": "leaf", "kind": "physical", "label": "400G ECMP"}]},
+    {"id": "gpu", "label": "GPU compute pod (256 servers, 2,048 GPUs)", "at": [0, 1], "span": 2, "kind": "site", "tone": "amber", "rows": [
+      {"tier": "host", "items": [
+        {"kind": "svc", "id": "srvA", "label": "GPU servers 0-127", "icon": "gpu", "count": 128, "sub": "8x400G rails + FE + storage NIC"},
+        {"kind": "svc", "id": "srvB", "label": "GPU servers 128-255", "icon": "gpu", "count": 128, "sub": "8x400G rails + FE + storage NIC"}]}]},
+    {"id": "fsn", "label": "Parallel filesystem", "at": [2, 1], "kind": "zone", "tone": "green", "rows": [
+      {"tier": "host", "items": [
+        {"kind": "svc", "id": "pfs", "label": "FS data nodes (NVMe)", "icon": "storage", "count": 48},
+        {"kind": "svc", "id": "mds", "label": "Metadata servers", "icon": "database", "count": 8}]}]},
+    {"id": "ops", "label": "Management, telemetry and OOB", "at": [0, 2], "span": 3, "kind": "band", "tone": "amber", "rows": [
+      {"tier": "svc", "items": [
+        {"kind": "svc", "id": "cvp", "label": "CloudVision", "icon": "controller"},
+        {"kind": "svc", "id": "avd", "label": "AVD + GitOps", "icon": "service"},
+        {"kind": "svc", "id": "tel", "label": "gNMI / INT telemetry", "icon": "database"},
+        {"kind": "dev", "id": "oob", "label": "OOB mgmt switches", "model": "720XP", "count": 12}]}]}
+  ],
+  "links": [
+    {"a": "gpu.srvA", "b": "be.rlA", "kind": "lag", "label": "8x400G rails"},
+    {"a": "gpu.srvB", "b": "be.rlB", "kind": "lag", "label": "8x400G rails"},
+    {"a": "gpu.srvA", "b": "fe.fl", "kind": "physical", "label": "2x100G FE"},
+    {"a": "gpu.srvB", "b": "st.sl", "kind": "physical", "label": "2x200G storage"},
+    {"a": "st.fl", "b": "fsn.pfs", "kind": "physical", "label": "2x200G"},
+    {"a": "st.fl", "b": "fsn.mds", "kind": "physical", "label": "100G"},
+    {"a": "fe.fl", "b": "st.sl", "kind": "physical", "label": "FE to storage"},
+    {"a": "ops.cvp", "b": "be", "kind": "mgmt", "label": "gNMI"},
+    {"a": "ops.cvp", "b": "fe", "kind": "mgmt", "label": "gNMI"},
+    {"a": "ops.cvp", "b": "st", "kind": "mgmt", "label": "gNMI"}
+  ],
+  "flows": [
+    {"id": "coll", "label": "GPU-to-GPU collective (all-reduce)", "tone": "purple",
+     "hops": ["gpu.srvA", "be.rlA", "be.sp", "be.rlB", "gpu.srvB"]},
+    {"id": "ckpt", "label": "Checkpoint to storage", "tone": "green",
+     "hops": ["gpu.srvB", "st.sl", "st.ss", "st.fl", "fsn.pfs"]}
+  ],
+  "panels": [
+    {"kind": "bom", "title": "Bill of materials", "columns": ["Role", "Model", "Qty", "Why"], "rows": [
+      ["Backend rail leaf", "7060X5", "64", "64x400G, 32 down / 32 up, low latency"],
+      ["Backend spine", "7060X6", "16", "64x800G = 128x400G, high radix, 1:1"],
+      ["Storage spine", "7800R4", "2", "deep buffer + VOQ for checkpoint incast"],
+      ["Storage / FS leaf", "7280R3", "24", "deep buffer at incast points"],
+      ["Frontend leaf", "7050X4", "8", "feature-rich 100G access"],
+      ["Frontend spine", "7060X5", "2", "400G radix, low cost"],
+      ["OOB", "720XP", "12", "1G management"]]},
+    {"kind": "risks", "title": "Top 3 risks", "items": [
+      {"text": "PFC storms or deadlock on the lossless backend stall the whole job", "ref": "be.sp"},
+      {"text": "Elephant-flow hash polarization on ECMP unbalances spine links", "ref": "be.rlA"},
+      {"text": "Checkpoint burst incast overruns the storage tier", "ref": "st.ss"}]},
+    {"kind": "notes", "title": "RoCEv2, load balancing, failure domains", "items": [
+      {"text": "RoCEv2 congestion control: ECN marks early, DCQCN throttles senders; PFC only as a headroom backstop on the RDMA priority", "ref": "be.rlA"},
+      {"text": "Elephant flows: dynamic load balancing (flowlet) and RoCE-aware hashing; per-rail ECMP across 16 spines", "ref": "be.sp"},
+      {"text": "Failure domains: one rail leaf failure removes 1 of 8 rails for 32 servers; a spine failure removes 1/16 of capacity; fabrics are isolated", "ref": "be"},
+      {"text": "Separate backend, frontend and storage fabrics so a storage burst cannot cause backend PFC", "ref": "st"}]},
+    {"kind": "day2", "title": "Day-2: congestion and flap detection", "items": [
+      {"text": "CloudVision streams gNMI counters: ECN marks, PFC pause rates, queue depth, drops per port", "ref": "ops.cvp"},
+      {"text": "Link flap and CRC/FEC trend alerts; auto-drain flapping links via AVD change control", "ref": "ops.tel"},
+      {"text": "Rail-aware dashboards: per-rail utilization to spot imbalance; hitless upgrades by rail", "ref": "ops.avd"}]}
+  ]
+}

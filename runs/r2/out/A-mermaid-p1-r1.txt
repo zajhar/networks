@@ -1,0 +1,104 @@
+%% PLAN: Split-plane design: Internet/IXP/ISP zone on top, two mirrored Open Connect PoPs (like=) below, AWS control plane as a separate plane in the same row, studio fabric underneath it, ops band last.
+%% PLAN: Peering edge is R-series (7800R3 for transit/IXP with FlexRoute full tables, AlgoMatch ACLs); OCA leaves are 7280R3 (VOQ deep buffer absorbs egress microbursts and 100G/400G speed mismatch toward ISPs and 25/100G OCAs).
+%% PLAN: PoP spines are 7060X5 (shallow buffer, low latency, high radix) in eBGP L3LS; OCAs attach over LACP LAGs; EVPN-VXLAN only in the studio fabric (7050X4 leaves, 7060X5 spines), SR-MPLS optional for PoP-to-PoP backbone.
+%% PLAN: AWS control plane reaches PoPs only through a dedicated 7280R3A control-plane gateway over Direct Connect, never through the peering edge; RPKI ROV and graceful shutdown on all peering sessions; SSU/hitless EOS upgrades via MLAG/ECMP pairs.
+%% PLAN: Flows: (1) AWS control request steering an OCA fill, (2) OCA video stream egressing via peering edge to a subscriber ISP.
+flowchart TB
+%% title "Netflix on Arista: Open Connect peering, AWS control plane, studio fabric" sub="Arista EOS, eBGP L3LS underlay, EVPN-VXLAN in studio, RPKI + graceful shutdown, CloudVision + AVD"
+%% tiers ext:"External" edge:"Peering edge / gateway" spine:"Core / Spine" leaf:"Leaf" svc:"Services"
+subgraph net["Internet, IXP & ISPs"] %% at=0,0 span=3 kind=zone tone=slate
+  subgraph net__ext["External"]
+    net_isp["Subscriber ISPs"]:::svc %% user
+    net_ixp["IXP fabric"]:::svc %% internet
+    net_tr["Transit providers"]:::svc %% cloud
+  end
+end
+subgraph pop1["Open Connect PoP 1"] %% at=0,1 tone=blue
+  subgraph pop1__edge["Peering edge / gateway"]
+    pop1_pe["Peering edge"]:::pair %% 7800R3 badge=FlexRoute,AlgoMatch
+    pop1_cp["Control-plane gateway"]:::pair %% 7280R3A badge=MACsec
+  end
+  subgraph pop1__spine["Core / Spine"]
+    pop1_sp["PoP spine"]:::pair %% 7060X5
+  end
+  subgraph pop1__leaf["Leaf"]
+    pop1_ol["OCA leaf"]:::pair %% 7280R3 badge=VOQ,deep buffer
+  end
+  subgraph pop1__svc["Services"]
+    pop1_oca["Open Connect appliances"]:::svc %% storage x400 badge=LACP
+  end
+  pop1_pe == "2x400G" === pop1_sp
+  pop1_cp == "2x100G" === pop1_sp
+  pop1__spine -- "eBGP 400G" --- pop1__leaf
+  pop1_ol == "LACP 4x100G" === pop1_oca
+end
+subgraph pop2["Open Connect PoP 2"] %% at=1,1 like=pop1
+end
+subgraph aws["AWS control plane"] %% at=2,1 kind=plane tone=amber
+  subgraph aws__svc["Services"]
+    aws_ctl["Steering and fill control"]:::svc %% service
+    aws_dx["Direct Connect"]:::svc %% cloud
+  end
+  aws_ctl -- "VPC" --- aws_dx
+end
+subgraph stu["Studio media fabric (optional)"] %% at=2,2 tone=pink
+  subgraph stu__edge["Peering edge / gateway"]
+    stu_gw["Studio gateway"]:::pair %% 7280R3
+  end
+  subgraph stu__spine["Core / Spine"]
+    stu_sp["Studio spine"]:::pair %% 7060X5
+  end
+  subgraph stu__leaf["Leaf"]
+    stu_lf["Studio leaf"]:::pair %% 7050X4
+  end
+  subgraph stu__svc["Services"]
+    stu_ws["Edit and VFX workstations"]:::svc %% user x300
+    stu_nas["Media storage"]:::svc %% storage badge=PB
+  end
+  stu_gw == "2x400G" === stu_sp
+  stu__spine -. "EVPN-VXLAN" .- stu__leaf
+  stu_lf == "2x100G" === stu_ws
+  stu_lf == "2x100G" === stu_nas
+end
+subgraph ops["Management & telemetry"] %% at=0,2 span=2 kind=band tone=amber
+  subgraph ops__svc["Services"]
+    ops_cvp["CloudVision"]:::svc %% controller
+    ops_avd["AVD + GitOps CI"]:::svc %% service
+    ops_tel["gNMI/OpenConfig collector"]:::svc %% database
+    ops_oob["OOB mgmt"]:::dev %% 720XP x6
+  end
+end
+net_ixp -- "100G IXP" --- pop1_pe %% peering
+net_tr -- "2x400G transit" --- pop1_pe %% peering
+net_ixp -- "100G IXP" --- pop2_pe %% peering
+net_tr -- "2x400G transit" --- pop2_pe %% peering
+net_isp -- "PNI 4x100G" --- pop1_pe %% peering
+net_isp -- "PNI 4x100G" --- pop2_pe %% peering
+aws_dx -- "DX 2x100G" --- pop1_cp %% wan
+aws_dx -- "DX 2x100G" --- pop2_cp %% wan
+aws_dx -- "DX asset ingest" --- stu_gw %% wan
+pop1_pe -. "SR-MPLS" .- pop2_pe %% wan
+ops_cvp -. "gNMI" .- pop1 %% mgmt
+ops_cvp -. "gNMI" .- pop2 %% mgmt
+ops_cvp -. "gNMI" .- stu %% mgmt
+%% flow ctl "AWS request to OCA" tone=amber: aws_ctl > aws_dx > pop1_cp > pop1_sp > pop1_ol > pop1_oca
+%% flow vid "OCA stream to ISP" tone=green: pop1_oca > pop1_ol > pop1_sp > pop1_pe > net_isp
+%% panel bom "Bill of materials" table: Tier | Model | Qty | Why
+%%   row: Peering edge | 7800R3 | 4 | FlexRoute full tables, AlgoMatch ACLs, VOQ
+%%   row: OCA leaf | 7280R3 | 8 | deep buffer for microbursts, speed mismatch
+%%   row: PoP spine | 7060X5 | 4 | low latency, 400G high radix
+%%   row: Control-plane gateway | 7280R3A | 4 | Direct Connect, MACsec
+%%   row: Studio spine/leaf | 7060X5 / 7050X4 | 2 / 4 | EVPN-VXLAN, low latency
+%%   row: OOB | 720XP | 6 | management
+%% panel risks "Top 3 risks"
+%%   - "Peering edge pair is the egress choke point; route leaks or hijacks" @pop1_pe
+%%   - "Egress microbursts toward slower ISP ports drop video" @pop1_ol
+%%   - "Control-plane gateway coupling to AWS leaks into data plane" @pop1_cp
+%% panel day2 "Day-2 operations"
+%%   - "CloudVision change control, SSU hitless EOS upgrades"
+%%   - "AVD + Git CI renders and validates configs before rollout"
+%%   - "gNMI/OpenConfig streaming telemetry flags microbursts and degraded paths"
+%% panel notes "Design notes"
+%%   - "eBGP L3LS underlay; EVPN-VXLAN only in studio; SR-MPLS optional PoP backbone"
+%%   - "RPKI ROV and BGP graceful shutdown on all IXP and transit sessions"
+%%   - "R-series where tables, buffers and VOQ matter; X-series for spines and studio"

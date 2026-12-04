@@ -1,0 +1,63 @@
+%% Split-plane design: Open Connect PoP (data plane, video egress) is separated from the AWS control plane (plane site, Direct Connect only).
+%% Peering edge uses 7280R3 pair plus 7800R3 core: deep-buffer VOQ, FlexRoute full tables and AlgoMatch ACLs absorb egress microbursts and 400G-to-10/100G speed mismatch toward ISPs and IXPs.
+%% OCA tier uses 7050X4 shallow-buffer leaves: predictable server-facing LACP LAGs, low cost per port, no need for deep buffers.
+%% Studio east-west fabric is optional and uses 7060X5 spines plus 7050X4 leaves with EVPN-VXLAN, low latency and no full tables.
+%% Underlay is eBGP L3LS; RPKI ROV and graceful shutdown on peering; hitless EOS upgrades via pair redundancy and MLAG ISSU.
+%% CloudVision plus AVD (GitOps) plus gNMI/OpenConfig streaming in a management band for Day-2.
+%% Flow: AWS control request -> Direct Connect -> control edge -> steering -> OCA -> peering edge -> ISP.
+title "Netflix Open Connect on Arista" sub="Split-plane: OCA video egress PoP, AWS control plane via Direct Connect, optional studio fabric"
+tiers ext:"Internet / Cloud" edge:"Peering / DC edge" spine:"Core / Spine" leaf:"OCA / Leaf" svc:"Services"
+site inet "Internet and peers" at=0,0 span=2 kind=zone tone=slate
+  ext: svc isp "ISP networks x1000" internet tone=slate | svc ixp "IXP fabrics" cloud tone=blue | svc transit "Transit carriers" internet tone=slate
+end
+site pop "Open Connect PoP" at=0,1 tone=blue
+  edge: pair pe "Peering edge" 7280R3 !
+  spine: pair core "PoP core" 7800R3 !
+  leaf: pair oleaf "OCA leaf" 7050X4 x40 | svc oca "Open Connect Appliances" storage x400 badge=LACP
+  mesh edge -- spine "2x400G eBGP"
+  core == oleaf "4x100G eBGP"
+  oleaf == oca "2x100G LACP"
+end
+site aws "AWS control plane" at=1,1 kind=plane tone=amber
+  edge: pair dx "DX edge" 7280R3A
+  svc: svc ctl "Playback and steering APIs" cloud tone=amber | svc fill "Fill and catalog control" service tone=amber
+  dx -- ctl "Direct Connect"
+  dx -- fill "Direct Connect"
+end
+site studio "Studio media fabric (optional)" at=0,2 tone=teal
+  spine: pair ssp "Studio spine" 7060X5
+  leaf: pair sleaf "Studio leaf" 7050X4 x20 | svc edit "Edit and render nodes" server tone=teal x200
+  mesh spine -- leaf "400G EVPN-VXLAN"
+  sleaf == edit "100G LACP"
+end
+site cv "Management and automation" at=0,3 span=2 kind=band tone=purple
+  svc: svc cvp "CloudVision" controller tone=purple | svc avd "AVD GitOps CI/CD" service tone=purple | svc gn "gNMI/OpenConfig telemetry" service tone=purple
+end
+inet.isp -p- pop.pe "eBGP RPKI"
+inet.ixp -p- pop.pe "eBGP RPKI"
+inet.transit -p- pop.pe "eBGP transit"
+pop.core -w- studio.ssp "DCI EVPN"
+pop.pe -w- aws.dx "Direct Connect"
+cv.cvp .. pop "CloudVision"
+cv.cvp .. studio "CloudVision"
+cv.gn .. aws.dx "gNMI"
+flow ctl "AWS control request" tone=amber: aws.ctl > aws.dx > pop.pe > pop.core > pop.oleaf > pop.oca
+flow vid "OCA video stream to ISP" tone=blue: pop.oca > pop.oleaf > pop.core > pop.pe > inet.isp
+panel bom "Hardware BoM" table: Tier | Platform | Role | Why
+  row: Peering edge | 7280R3 pair | IXP, transit, PNI | VOQ deep buffer, FlexRoute, AlgoMatch
+  row: PoP core | 7800R3 | Core and egress aggregation | Absorbs microbursts, speed mismatch
+  row: OCA leaf | 7050X4 | LACP server access | Shallow buffer, 400G uplinks
+  row: AWS DX edge | 7280R3A | Control-plane boundary | MACsec option, strict separation
+  row: Studio spine | 7060X5 | EVPN-VXLAN spine | Low latency, high radix
+  row: Studio leaf | 7050X4 | Media endpoints | Feature-rich leaf
+panel risks "Top 3 risks"
+  - "Egress microbursts and 400G to 10G speed mismatch drop video traffic: 7280R3 and 7800R3 VOQ deep buffers absorb bursts" @pop.pe
+  - "Bad peer routes or route leaks from IXPs and transit: RPKI ROV, prefix limits, graceful shutdown for clean maintenance" @pop.core
+  - "Control-plane failure or coupling with the data plane: separate AWS plane via Direct Connect, OCAs keep serving cached video" @aws.dx
+panel day2 "Day-2 operations"
+  - "CloudVision tracks config, state and compliance; AVD renders intent from Git"
+  - "gNMI/OpenConfig streaming flags microbursts and degraded paths in real time"
+  - "Hitless EOS upgrades: one pair member at a time, MLAG ISSU, graceful shutdown first"
+panel notes "Design notes"
+  - "eBGP L3LS underlay; EVPN-VXLAN only in the studio fabric; Segment Routing optional for PoP-to-PoP traffic engineering"
+  - "R-series where full tables, ACL scale and deep buffers matter; X-series elsewhere for cost and latency"

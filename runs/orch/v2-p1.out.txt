@@ -1,0 +1,80 @@
+%% PLAN: Internet zone on top (row 0, span 3); Open Connect PoP, isolated AWS plane and optional Studio side by side in row 1; management band at the bottom.
+%% PoP in column 0 under the Internet so peering links are short: R-series peering edge + IXP aggregation, 7800R3 core, X-series fabric spine and OCA leaves.
+%% AWS Direct Connect plane sits in the middle column, isolated; its 7280R3A edge also provides the DCI to the PoP spine and the Studio spine.
+%% Studio is optional: X-series spine/leaf with EVPN-VXLAN, optional 7130 L1 paths to media endpoints.
+%% Flows: AWS control-plane request to steering/CloudVision; OCA stream to ISP subscriber. The optional studio flow is left to the notes (max 2 flows).
+%% BoM, risks, Day-2 and routing notes are panels; OOB and CloudVision live in the bottom band.
+title "Netflix Open Connect on Arista" sub="Split-plane: OCA data plane, isolated AWS control plane, optional studio; eBGP L3LS, EVPN-VXLAN, CloudVision"
+tiers ext:"Internet" edge:"Peering edge / DCI" core:"Core" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Internet: IXPs, transit, ISP PNIs" at=0,0 span=3 kind=zone tone=slate
+  ext: svc ixp "IXP fabrics" internet | svc transit "Transit providers" internet | svc isp "ISP PNI" cloud | svc subscriber "Subscriber" user
+end
+site pop "Open Connect PoP (north-south)" at=0,1 tone=blue
+  edge:  dev agg "IXP/transit aggregation" 7280R3 x4 | pair peer "Peering edge" 7800R3
+  core:  pair core "Core" 7800R3
+  spine: pair ps "PoP fabric spine" 7060X5
+  leaf:  dev ol "OCA leaf" 7050X4 x8
+  svc:   svc oca "OCA servers" server x8
+  peer -- agg "100G/400G"
+  peer == core "400G eBGP"
+  core == ps "400G eBGP"
+  mesh spine -- leaf "eBGP 400G"
+  ol == oca "LACP 2x25G/100G"
+end
+site aws "AWS control plane (isolated)" at=1,1 kind=plane tone=amber
+  edge: pair dx "Direct Connect edge" 7280R3A badge=MACsec,VRF
+  svc:  svc vpc "AWS VPC control services" cloud | svc steer "Steering controller" controller
+  dx -w- vpc "Direct Connect"
+  vpc ~~ steer "control request"
+  dx .. steer "isolated VRF"
+end
+site studio "Studio (optional, east-west)" at=2,1 tone=teal
+  spine: pair ss "Studio spine" 7060X5
+  leaf:  pair sl "Studio leaf" 7050X4 | dev sl1 "L1 low-latency (optional)" 7130 x2
+  svc:   svc media "Media endpoints" gpu
+  ss ~~ sl "EVPN-VXLAN"
+  sl -- media "low latency"
+  sl1 -- media "PTP / L1"
+  ss -- sl1 "optional L1"
+end
+site ops "Management plane" at=0,2 span=3 kind=band tone=amber
+  svc: dev oob "OOB management" 720XP x2 | svc cvp "CloudVision" controller
+  oob .. cvp "gNMI"
+end
+net.ixp -p- pop.agg "IXP peering"
+net.transit -p- pop.agg "transit eBGP"
+net.isp -p- pop.peer "ISP PNI LACP"
+net.ixp -p- pop.peer "IXP"
+net.transit -p- pop.peer "transit"
+net.isp -w- net.subscriber "last mile"
+pop.ps >> aws.dx "PoP DCI"
+studio.ss >> aws.dx "Studio DCI"
+aws.steer .. ops.cvp "controller"
+ops.oob .. pop "1G OOB"
+ops.oob .. aws "1G OOB"
+ops.oob .. studio "1G OOB"
+flow ctl "AWS request to OCA steer" tone=purple: aws.vpc > aws.dx > aws.steer > ops.cvp
+flow strm "OCA stream to subscriber" tone=green: pop.oca > pop.ol > pop.ps > pop.core > pop.peer > net.isp > net.subscriber
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Peering edge / Core | 7800R3 | 4 | VOQ deep buffer, FlexRoute full tables, AlgoMatch ACLs
+  row: IXP/transit agg | 7280R3 | 4 | fixed deep buffer, FlexRoute
+  row: DX / DCI edge | 7280R3A | 2 | WAN/DCI, MACsec option, isolated
+  row: PoP / Studio spine | 7060X5 | 4 | high radix, low latency
+  row: OCA / Studio leaf | 7050X4 | 10 | 25G/100G ports, 400G uplinks, LACP/EVPN
+  row: Studio L1 (optional) | 7130 | 2 | media timing paths
+  row: OOB | 720XP | 2 | 1G out-of-band access
+panel risks "Top 3 risks"
+  - "Egress microbursts and speed mismatch: deep-buffer VOQ, buffer alarms" @pop.core
+  - "Full-table and ACL scale: FlexRoute, AlgoMatch, RPKI, max-prefix" @pop.peer
+  - "Plane coupling or SPOF in upgrades: separate DX plane, hitless EOS" @aws.dx
+panel day2 "Day-2 operations"
+  - "CloudVision inventory, change control, compliance"
+  - "AVD GitOps: YAML to configs, ANTA CI validation"
+  - "gNMI/OpenConfig and LANZ streaming for microburst and path alerts"
+panel notes "Design notes"
+  - "eBGP L3LS underlay, unique ASN per tier/pair; BFD"
+  - "EVPN-VXLAN for studio and OCA multihoming; Segment Routing optional in core"
+  - "Graceful shutdown before maintenance; RPKI origin validation on peering"
+  - "AWS plane isolated: separate VRF/ASN, no data-plane transit"
+  - "Optional flow: media endpoint > studio leaf > studio spine > DX edge > PoP spine"
+  - "Studio and 7130 tier optional; about 28 devices total"

@@ -1,0 +1,78 @@
+%% PLAN: Internet zone on top; PoP-1/PoP-2 in row 1 directly above DC-A/DC-B (row 2, mirrored via like=) so WAN cache-fill links stay straight.
+%% Tiers: edge/DCI, spine, leaf, services. R-series for peering, DCI, spine (VOQ incast), storage/origin leaf; X-series for app and GPU leaves and PoP cache leaf.
+%% Service groups per DC split traffic classes: VRF APP (latency-sensitive), VRF GPU (bulk transcode), VRF BULK (storage, origin, replication).
+%% Sizing: 25 Tbps peak viewer egress (~20 Tbps at PoPs, ~5 Tbps origin), ~1 PB/day ingest (~60 Gbps peak), 10x rendition east-west fan-out.
+%% Flows: upload-to-publish inside DC-A (creator to object storage); viewer playback with cache miss fill from DC-A origin via PoP-1.
+%% Management band at bottom: CloudVision, AVD CI/CD, gNMI/LANZ telemetry, OOB switches.
+title "Global video platform: 2 DCs + 2 edge PoPs" sub="L3LS eBGP underlay, EVPN-VXLAN VRFs APP / GPU / BULK / MGMT; 10M uploads/day, 5M concurrent viewers"
+tiers ext:"Internet" edge:"Edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+site net "Creators, viewers & transit" at=0,0 span=2 kind=zone tone=slate
+  ext: svc cr "Creators (uploads)" user | svc isp "Transit & peering" internet | svc view "Viewers (5M)" user
+  cr -- isp "Upload"
+  view -- isp "Playback"
+end
+site pop1 "Edge PoP-1" at=0,1 tone=teal
+  edge: pair pe "PoP edge" 7280R3
+  leaf: pair cl "Cache leaf" 7060X5
+  svc:  svc cache "Edge cache servers" cdn x200 sub="streaming egress"
+  pe == cl "2x400G"
+  cl == cache "400G"
+end
+site pop2 "Edge PoP-2" at=1,1 like=pop1
+site dca "DC-A Region 1" at=0,2 tone=blue
+  edge:  pair pe "Internet edge" 7280R3 | pair dci "DCI / WAN" 7280R3A badge=MACsec
+  spine: pair sp "Spine" 7800R3
+  leaf:  pair al "App leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair sl "Storage / origin leaf" 7280R3
+  svc:   [app "VRF APP latency-sensitive" tone=green: svc ing "Upload ingress" service x40, svc q "Processing queues" queue x10, svc meta "Metadata services" database x20] | [gpu "VRF GPU bulk transcode" tone=purple: svc tc "Transcode GPU workers" gpu x500] | [bulk "VRF BULK storage + origin" tone=amber: svc obj "Object storage" storage x100, svc org "Origin delivery" cdn x50]
+  pe == sp "2x400G"
+  dci == sp "2x400G"
+  mesh spine -- leaf "400G ECMP"
+  al == app "2x100G"
+  gl == gpu "400G"
+  sl == bulk "4x100G"
+  ing -- q "enqueue"
+  q -- tc "jobs"
+  tc -- obj "segments"
+end
+site dcb "DC-B Region 2" at=1,2 like=dca
+site ops "Management & telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + CI/CD" service | svc tel "gNMI + LANZ" database | dev oob "OOB mgmt" 720XP x4
+end
+net.isp -p- pop1.pe "eBGP transit"
+net.isp -p- pop2.pe "eBGP transit"
+net.isp -p- dca.pe "eBGP transit"
+net.isp -p- dcb.pe "eBGP transit"
+pop1.pe -w- dca.pe "WAN cache-fill"
+pop2.pe -w- dcb.pe "WAN cache-fill"
+dca.dci -w- dcb.dci "DCI 4x400G"
+dca.obj >> dcb.obj "Replication"
+ops.cvp .. dca "gNMI"
+ops.cvp .. dcb "gNMI"
+ops.cvp .. pop1 "gNMI"
+ops.cvp .. pop2 "gNMI"
+flow upload "Upload-to-publish" tone=purple: net.cr > net.isp > dca.pe > dca.sp > dca.al > dca.ing > dca.q > dca.tc > dca.obj
+flow play "Viewer playback (cache miss)" tone=red: net.view > net.isp > pop1.pe > dca.pe > dca.sp > dca.sl > dca.org
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: DC spine | 7800R3 | 4 | VOQ deep buffer, incast
+  row: Internet edge + PoP edge | 7280R3 | 8 | FlexRoute, egress buffering
+  row: Storage / origin leaf | 7280R3 | 4 | many-to-one reads
+  row: DCI / WAN | 7280R3A | 4 | 400G, MACsec
+  row: GPU leaf + PoP cache leaf | 7060X5 | 8 | 400G high radix
+  row: App leaf | 7050X4 | 4 | EVPN, 25/100G hosts
+  row: OOB | 720XP | 4 | management
+  row: Optics + licences | 400G DR4/FR4, 100G, 25G; CloudVision | 1 | per link / device
+panel risks "Top 3 risks"
+  - "Incast on segment writes or cache fill overruns buffers" @dca.sp
+  - "DCI replication saturates and starves interactive traffic" @dca.dci
+  - "Regional failure or route leak shifts load to other DC" @dca.pe
+panel day2 "Day-2 operations"
+  - "CloudVision change control, config studios, snapshots, compliance"
+  - "AVD + Git CI/CD via eAPI, Terraform, Ansible"
+  - "gNMI streaming telemetry, LANZ microburst and queue visibility, latency analyzer"
+  - "Graceful shutdown and BFD for maintenance and failure containment"
+panel notes "Design notes"
+  - "R-series: peering, spine, storage leaf, DCI (full tables, VOQ). X-series: app, GPU, cache leaves (low latency)"
+  - "Sizing: ~25 Tbps peak egress, 80% at PoPs; ~1 PB/day ingest, ~60 Gbps peak"
+  - "eBGP unique ASN per tier, ECMP, EVPN-VXLAN symmetric IRB, anycast gateways"
+  - "QoS class per VRF; replication policed and scheduled in bulk windows"
+  - "Regional recovery: DC pair active/active with 2x headroom, BGP communities re-steer PoPs"

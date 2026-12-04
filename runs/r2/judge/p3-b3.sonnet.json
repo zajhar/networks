@@ -1,0 +1,9 @@
+{
+"P33A": {"layout":6,"completeness":6,"correctness":5,"style":7,"overall":5,"problem":"Single GPU server box with flows overlapping on the same line; no rail structure drawn, 7060X5 as the GPU server is wrong, and no buffer/radix justification beyond the BoM."},
+"P33B": {"layout":6,"completeness":6,"correctness":5,"style":6,"overall":5,"problem":"The backend panel is a narrow box with the thick flow-1 line looping around it, the flow-2 text is truncated (backend path is 2 steps only), and 7800R4 is used for frontend spines (overkill) while the collective path is incomplete."},
+"P33C": {"layout":4,"completeness":6,"correctness":6,"style":5,"overall":4,"problem":"Messy layout: the title is clipped, the GPU compute pod sits at the bottom with lines running across the whole diagram, OOB lines run through labels, and the backend flow arrows overlap."},
+"P33D": {"layout":5,"completeness":7,"correctness":6,"style":6,"overall":6,"problem":"A long orthogonal scheduler line wraps around the diagram and crosses the storage flow, and the storage panel overlaps in places; the collective path stops at the backend spine."},
+"P33E": {"layout":5,"completeness":5,"correctness":5,"style":5,"overall":4,"problem":"A single 7280R3 frontend leaf is shared with storage, so frontend and storage are not truly separate, and the top-of-diagram layout is clipped, with the storage path running long vertical lines."},
+"P33F": {"layout":5,"completeness":6,"correctness":5,"style":6,"overall":5,"problem":"Flow 1 line overlaps the MLAG label and wraps awkwardly around the backend box; the backend fabric panel is cramped with no justification of the choices."},
+"P33G": {"layout":5,"completeness":8,"correctness":7,"style":6,"overall":6,"problem":"Colliding flow lines loop around the top and the title is clipped, but it is the most complete and technically sound design (clean 7800R4/7280R3 storage and 7060X6 spines with justification, separate frontend and storage)."}
+}

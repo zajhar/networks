@@ -1,0 +1,77 @@
+# Netflix-style split-plane design: deep-buffer R-series at the Open Connect peering edge and core, shallow X-series at OCA leaves and studio, AWS control plane kept apart via Direct Connect.
+# Hero = the Open Connect PoP pyramid (peering edge, core, OCA leaf, OCAs), pinned near the optical centre.
+# Internet, IXP and transit sit top-centre; video egress reads top-down from OCAs to the ISPs through the R-series edge.
+# AWS control plane and its Direct Connect edge sit top-left, isolated from the data plane (apart verb).
+# Studio media fabric is a light satellite on the right (optional, X-series L3LS + EVPN-VXLAN); ops hub in the bottom-left corner.
+title "Netflix Open Connect on Arista: split-plane edge, OCA and studio fabric"
+stage 16:9 dir=TB
+group inet   "IXPs, transit and ISPs"        tone=slate  variant=zone
+group aws    "AWS control plane (isolated)"  tone=amber  variant=zone
+group pop    "Open Connect PoP"              tone=blue   variant=site
+group studio "Studio media fabric (optional)" tone=teal  variant=site
+group ops    "Operations"                    tone=purple variant=zone
+group te "Peering edge"        tone=amber variant=tier in=pop
+group tc "Core / spine"        tone=blue  variant=tier in=pop
+group tl "OCA leaf"            tone=green variant=tier in=pop
+group to "Open Connect appliances" tone=teal variant=tier in=pop
+group ss "Studio spines"       tone=blue  variant=tier in=studio
+group sl "Studio leaves"       tone=green variant=tier in=studio
+group sw "Media endpoints"     tone=teal  variant=tier in=studio
+node tr   in=inet "Transit"        icon=internet sub="Tier-1 full tables"
+node ixp  in=inet "IXP fabric"     icon=internet sub="Route servers + bilateral"
+node isp1 in=inet "Eyeball ISPs"   icon=internet sub="PNI and embedded"
+node awsctl in=aws "AWS control plane" icon=cloud sub="Playback API, OCA steering"
+node dxr  in=aws "Direct Connect edge" sku=7280R3A sub="Control VRF only, MACsec"
+node pe[1..2] in=te "Peering edge {i}" sku=7280R3 sub="Full table, FlexRoute" badges=RPKI,GSHUT
+node cr[1..2] in=tc "Core {i}" sku=7800R3 sub="VOQ, AlgoMatch, SR-MPLS"
+node lf[1..2] in=tl "OCA leaf {i}" sku=7050X4 sub="MLAG, hitless ISSU"
+node oca in=to "OCA fleet" icon=server count=40 sub="LACP LAG, 100G/25G"
+node ss[1..2] in=ss "Studio spine {i}" sku=7060X5 sub="eBGP L3LS"
+node sl[1..2] in=sl "Studio leaf {i}" sku=7050X4 sub="EVPN-VXLAN"
+node ws in=sw "Edit and render farm" icon=gpu count=32
+node sto in=sw "Media storage" icon=storage
+node cvp in=ops "CloudVision" icon=controller sub="Inventory, EOS rollout"
+node avd in=ops "AVD GitOps" icon=service sub="CI/CD, validated configs"
+node tel in=ops "gNMI telemetry" icon=database sub="OpenConfig, microbursts"
+row inet: tr ixp isp1 gap=l
+pyramid pop: te tc tl to
+row te: pe1 pe2 gap=l
+row tc: cr1 cr2 gap=l
+row tl: lf1 lf2 gap=l
+pyramid studio: ss sl sw
+row ss: ss1 ss2 gap=l
+row sl: sl1 sl2 gap=l
+row sw: ws sto gap=l
+row aws: awsctl dxr gap=l
+ring ops around=cvp: avd tel
+pin inet x=45 y=8
+pin aws x=12 y=16
+pin pop x=42 y=54
+pin studio x=87 y=56
+pin ops x=10 y=88
+apart aws pop min=xl
+apart pop studio min=l
+link tr -- pe[1..2] kind=peering "eBGP, RPKI"
+link ixp -- pe[1..2] kind=peering "IXP eBGP"
+link isp1 -- pe[1..2] kind=peering "PNI eBGP"
+mesh te -- tc kind=physical "400G ECMP"
+mesh tc -- tl kind=physical "400G L3LS"
+link oca -- lf[1..2] kind=lag "LACP LAG"
+link awsctl -- dxr kind=wan "Direct Connect"
+link dxr -- cr[1..2] kind=wan "DX, ctrl VRF"
+mesh ss -- sl kind=physical "400G eBGP"
+link sl1 -- ws kind=lag "LACP LAG"
+link sl2 -- sto kind=lag "LACP LAG"
+link ss1 -- cr2 kind=wan "Optional uplink"
+mesh ops -> pop kind=mgmt
+flow f1 "AWS request to OCA stream to ISP" : awsctl > dxr > cr1 > lf1 > oca > lf2 > cr2 > pe1 > isp1
+risk r1 on=pe1,pe2 sev=high "Peering churn and route leaks; enforce RPKI ROV, max-prefix, GSHUT"
+risk r2 on=dxr sev=med "Control plane depends on Direct Connect; dual DX and OCA-cached steering"
+risk r3 on=cr1,cr2 sev=med "Egress microbursts and speed mismatch; VOQ buffers plus gNMI queue alerts"
+note "R-series for full tables, VOQ buffers and AlgoMatch ACLs; X-series where low latency and high radix matter." on=cr1
+note "Hitless EOS upgrades: SSU on R-series, MLAG ISSU on leaves, drain with graceful shutdown first." on=lf1
+note "EVPN-VXLAN is confined to the studio fabric; the PoP underlay is eBGP L3LS with SR-MPLS where needed." on=ss1
+panel legend dock=right order=1
+panel flow:f1 dock=right order=2
+panel risks dock=right order=3
+panel bom dock=right order=4

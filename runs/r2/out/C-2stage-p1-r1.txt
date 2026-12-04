@@ -1,0 +1,71 @@
+%% PLAN: Internet/IXP/ISP/AWS zone on top; OC PoP (video plane) in col 0, AWS DX plane in col 1, studio in col 2, OOB band last.
+%% Peering edge R-series: 7800R3 for IXP/transit (FlexRoute, AlgoMatch), 7280R3 for ISP/PNI (deep buffer vs speed mismatch and microbursts).
+%% Core 7800R3 VOQ absorbs many-to-one bursts; OCA leaves 7060X5/7050X4 X-series (same-speed, low latency, cheap per port).
+%% AWS control plane lands on its own 7280R3A DX edge in a separate VRF/plane: no shared fate with video plane, no route leaking.
+%% Studio is optional: 7060X5 spine, 7050X4 leaf with EVPN-VXLAN, 7130 for media; DCI via 7280R3A with MACsec.
+%% Flow: AWS playback request -> DX edge -> fleet mgmt -> OCA -> LACP -> leaf -> core -> PNI edge -> ISP -> subscriber.
+title "Netflix-style split-plane network on Arista" sub="eBGP L3LS underlay, RPKI + GSHUT peering, EVPN-VXLAN studio only, CloudVision + AVD Day-2"
+tiers ext:"External" edge:"Peering / DX edge" spine:"Core / Spine" leaf:"OCA / studio leaf" svc:"Services"
+site net "Internet, IXPs, ISPs & AWS" at=0,0 span=3 kind=zone tone=slate
+  ext: svc ixp "IXP fabrics" internet | svc tr "Transit providers" internet | svc isp "ISP networks" cloud | svc sub "Subscribers" user | svc aws "AWS control plane" cloud
+end
+site pop "Open Connect PoP (video plane)" at=0,1 tone=blue
+  edge:  pair ixe "IXP / transit edge" 7800R3 badge=FlexRoute,AlgoMatch | pair pni "ISP / PNI edge" 7280R3
+  spine: pair core "Core" 7800R3
+  leaf:  pair ol "OCA leaf" 7060X5 | pair ol100 "100G OCA leaf" 7050X4
+  svc:   [ocas "Open Connect fleet" tone=green: svc oca "OCA servers" server x400]
+  mesh edge -- spine "400G eBGP"
+  mesh spine -- leaf "400G eBGP L3LS"
+  ol == oca "2x100G LACP"
+  ol100 == oca "2x100G LACP"
+end
+site awsp "AWS control-plane attachment" at=1,1 kind=plane tone=amber
+  edge: pair dx "DX edge" 7280R3A badge=MACsec,VRF
+  svc:  [cp "VRF CONTROL" tone=amber: svc fleet "OCA fleet mgmt" controller, svc api "Playback API steering" service]
+  dx == cp "Isolated VRF"
+end
+site stu "Studio production (optional)" at=2,1 tone=purple
+  edge:  dev sdci "Studio DCI" 7280R3A badge=MACsec
+  spine: pair ssp "Studio spine" 7060X5
+  leaf:  pair sl "Studio leaf" 7050X4 | pair media "Media tier" 7130
+  svc:   [prod "Production" tone=purple: svc edit "Edit / render" gpu x40, svc stor "Media storage" storage]
+  sdci -- ssp "400G"
+  mesh spine -- leaf "400G EVPN-VXLAN"
+  sl == edit "2x100G"
+  sl == stor "2x100G"
+end
+site ops "Management & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps CI" service | svc tel "gNMI / LANZ collector" database | dev oob "OOB mgmt" 720XP x4
+end
+net.ixp -p- pop.ixe "IXP 100G/400G"
+net.tr -p- pop.ixe "Transit 400G"
+net.isp -p- pop.pni "PNI 100G/400G"
+net.sub -- net.isp "Access"
+net.aws -w- awsp.dx "Direct Connect"
+awsp.fleet .. pop.oca "Fleet control"
+pop.core -w- awsp.dx "100G control path"
+pop.core -w- stu.sdci "DCI 400G"
+ops.cvp .. pop "gNMI"
+ops.cvp .. awsp "gNMI"
+ops.cvp .. stu "gNMI"
+flow stream "AWS request to OCA stream" tone=purple: net.aws > awsp.dx > awsp.fleet > pop.oca > pop.ol > pop.core > pop.pni > net.isp > net.sub
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: IXP/transit edge + core | 7800R3 | 4 | VOQ, FlexRoute, AlgoMatch
+  row: ISP/PNI edge | 7280R3 | 4 | deep buffer, speed mismatch
+  row: DX / studio DCI | 7280R3A | 2 | MACsec, 400G WAN
+  row: OCA + studio spine | 7060X5 | 10 | low latency, high radix
+  row: 100G OCA / studio leaf | 7050X4 | 4 | feature-rich, EVPN
+  row: Media tier | 7130 | 2 | ultra low latency
+  row: OOB | 720XP | 2 | 1G management
+panel risks "Top 3 risks"
+  - "Egress microbursts and speed mismatch at peering edge" @pop.pni
+  - "Route leak or hijack from bad peering" @pop.ixe
+  - "Control plane shares fate with video plane" @awsp.dx
+panel day2 "Day-2 operations"
+  - "CloudVision inventory, change control, compliance"
+  - "AVD GitOps: YAML to configs, ANTA/Batfish CI, staged rollout"
+  - "gNMI/OpenConfig streaming and LANZ catch microbursts and degraded paths"
+panel notes "Design notes"
+  - "R-series where buffers matter: peering, core, DX/DCI; X-series for OCA and studio leaves"
+  - "RPKI ROV, max-prefix and GSHUT drain before maintenance; SSU on 7800R3"
+  - "eBGP L3LS, BFD, ECMP; SR-TE optional on core; EVPN-VXLAN studio only"

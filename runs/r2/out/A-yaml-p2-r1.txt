@@ -1,0 +1,139 @@
+plan:
+  - Internet zone on top (creators, viewers, transit); two edge PoPs in row 1 sit above the DC they feed; DC1/DC2 mirrored with like in row 2; ops band last.
+  - "R-series (deep buffer, VOQ) where bursts and incast concentrate: PoP peering/edge, DC border, storage leaf, origin leaf. X-series (low latency, high radix) for spines, GPU and app leaves, cache leaves."
+  - "Sizing assumptions: 10M uploads/day at about 100 MB = 1 PB/day, about 100 Gbps avg and 300 Gbps peak ingest; 5M viewers at 5 Mbps = 25 Tbps egress, 95% served at PoP/CDN, 5% origin fill = 1.25 Tbps."
+  - Traffic classes separated by VRF and QoS; app/metadata latency-sensitive (VRF APP), bulk video and GPU transfer (VRF MEDIA), storage replication (VRF STOR) over DCI, streaming egress at PoPs.
+  - "Flows: upload-to-publish (creator -> PoP1 -> DC1 ingest -> transcode -> object store -> metadata) and viewer playback (viewer -> PoP2 cache hit)."
+  - Failure containment by MLAG pairs, per-VRF blast radius, ECMP eBGP underlay, DC2 as regional recovery for DC1 and vice versa.
+title: "Video platform: 2 regional DCs + 2 edge PoPs"
+sub: Arista L3LS, eBGP underlay, EVPN-VXLAN, VRF APP / MEDIA / STOR, assumed 10M uploads/day and 5M concurrent viewers
+tiers:
+  - {id: ext, label: External}
+  - {id: edge, label: Edge / DCI}
+  - {id: spine, label: Spine}
+  - {id: leaf, label: Leaf}
+  - {id: svc, label: Services}
+sites:
+  - id: net
+    label: Internet and users
+    at: [0, 0]
+    span: 2
+    kind: zone
+    tone: slate
+    rows:
+      - tier: ext
+        items:
+          - {kind: svc, id: up, label: Creators (uploads), icon: user}
+          - {kind: svc, id: isp, label: Transit and IXP, icon: internet}
+          - {kind: svc, id: view, label: Viewers (5M), icon: user}
+  - id: pop1
+    label: Edge PoP 1
+    at: [0, 1]
+    tone: teal
+    rows:
+      - tier: edge
+        items:
+          - {kind: pair, id: pe, label: PoP edge, model: 7280R3, badges: [FlexRoute, VOQ]}
+      - tier: leaf
+        items:
+          - {kind: pair, id: cl, label: Cache leaf, model: 7060X5}
+      - tier: svc
+        items:
+          - {kind: group, id: cdn, label: CDN cache, tone: teal, items: [{kind: svc, id: cache, label: Cache servers, icon: cdn, count: 200}]}
+    links:
+      - {a: pe, b: cl, kind: lag, label: 2x400G}
+      - {a: cl, b: cdn, kind: lag, label: 4x100G}
+  - {id: pop2, label: Edge PoP 2, at: [1, 1], like: pop1}
+  - id: dc1
+    label: Region DC1
+    at: [0, 2]
+    tone: blue
+    rows:
+      - tier: edge
+        items:
+          - {kind: pair, id: be, label: Border / DCI, model: 7280R3, badges: [MACsec, VOQ]}
+      - tier: spine
+        items:
+          - {kind: pair, id: sp, label: Spine, model: 7060X5}
+      - tier: leaf
+        items:
+          - {kind: pair, id: al, label: App leaf, model: 7050X4}
+          - {kind: pair, id: gl, label: GPU leaf, model: 7060X5}
+          - {kind: pair, id: sl, label: Storage leaf, model: 7280R3}
+          - {kind: pair, id: ol, label: Origin leaf, model: 7280R3}
+      - tier: svc
+        items:
+          - {kind: group, id: ing, label: Upload ingress + queues, tone: amber, items: [{kind: svc, id: gw, label: Ingest gateways, icon: service, count: 40}, {kind: svc, id: q, label: Job queues, icon: queue}]}
+          - {kind: group, id: trx, label: Transcode (VRF MEDIA), tone: purple, items: [{kind: svc, id: gpu, label: GPU workers, icon: gpu, count: 800}]}
+          - {kind: group, id: store, label: Object storage (VRF STOR), tone: green, items: [{kind: svc, id: obj, label: Object nodes, icon: storage, count: 300}]}
+          - {kind: group, id: meta, label: Metadata (VRF APP), tone: blue, items: [{kind: svc, id: db, label: Metadata DB, icon: database, count: 24}]}
+          - {kind: group, id: orig, label: Origin delivery, tone: pink, items: [{kind: svc, id: og, label: Origin servers, icon: server, count: 60}]}
+    links:
+      - {a: be, b: sp, kind: lag, label: 2x400G}
+      - {mesh: true, a: spine, b: leaf, kind: physical, label: eBGP 2x400G}
+      - {a: al, b: ing, kind: lag, label: 2x100G}
+      - {a: al, b: meta, kind: lag, label: 2x25G}
+      - {a: ing, b: trx, kind: physical, label: Jobs}
+      - {a: gl, b: trx, kind: lag, label: 4x100G}
+      - {a: sl, b: store, kind: lag, label: 4x100G}
+      - {a: ol, b: orig, kind: lag, label: 4x100G}
+  - {id: dc2, label: Region DC2, at: [1, 2], like: dc1}
+  - id: ops
+    label: Management and telemetry
+    at: [0, 3]
+    span: 2
+    kind: band
+    tone: amber
+    rows:
+      - tier: svc
+        items:
+          - {kind: svc, id: cvp, label: CloudVision, icon: controller}
+          - {kind: svc, id: avd, label: AVD + GitOps, icon: service}
+          - {kind: svc, id: tel, label: gNMI + INT collector, icon: database}
+          - {kind: dev, id: oob, label: OOB mgmt, model: 720XP, count: 8}
+links:
+  - {a: net.up, b: pop1.pe, kind: peering, label: Upload access}
+  - {a: net.isp, b: pop1.pe, kind: peering, label: 4x100G}
+  - {a: net.isp, b: pop2.pe, kind: peering, label: 4x100G}
+  - {a: net.view, b: pop2.pe, kind: peering, label: Playback}
+  - {a: pop1.pe, b: dc1.be, kind: wan, label: Upload 4x400G}
+  - {a: pop2.pe, b: dc2.be, kind: wan, label: Fill 4x400G}
+  - {a: dc1.be, b: dc2.be, kind: wan, label: DCI EVPN 8x400G}
+  - {a: dc1.obj, b: dc2.obj, kind: replication, label: Async replication}
+  - {a: ops.cvp, b: dc1, kind: mgmt, label: gNMI}
+  - {a: ops.cvp, b: dc2, kind: mgmt, label: gNMI}
+  - {a: ops.cvp, b: pop1, kind: mgmt, label: gNMI}
+  - {a: ops.cvp, b: pop2, kind: mgmt, label: gNMI}
+flows:
+  - {id: upload, label: Upload to publish, tone: purple, hops: [net.up, pop1.pe, dc1.be, dc1.sp, dc1.al, dc1.ing, dc1.trx, dc1.store, dc1.meta]}
+  - {id: play, label: Viewer playback, tone: red, hops: [net.view, pop2.pe, pop2.cl, pop2.cdn]}
+panels:
+  - kind: bom
+    title: Network bill of materials
+    columns: [Role, Model, Qty, Why]
+    rows:
+      - [PoP edge / peering, 7280R3, 4, "deep buffer, FlexRoute full tables, bursts"]
+      - [DC border / DCI, 7280R3, 4, "VOQ, MACsec DCI, replication bursts"]
+      - [Spine, 7060X5, 8, "low latency, 400G high radix"]
+      - [App leaf, 7050X4, 4, "latency-sensitive metadata and ingest"]
+      - [GPU leaf, 7060X5, 4, "bulk transfer, low latency, lossless-ready"]
+      - [Storage / origin leaf, 7280R3, 8, "incast from object reads and fills"]
+      - [PoP cache leaf, 7060X5, 4, "streaming egress 25 Tbps aggregate"]
+      - [OOB, 720XP, 8, management]
+  - kind: risks
+    title: Top 3 risks
+    items:
+      - {text: Origin fill storm on cache miss overloads origin leaf, ref: dc1.ol}
+      - {text: Async replication lag loses recent uploads on DC failover, ref: dc1.obj}
+      - {text: GPU bulk traffic starves metadata if QoS is misconfigured, ref: dc1.gl}
+  - kind: notes
+    title: Routing, segmentation and congestion
+    items:
+      - "eBGP ECMP underlay, EVPN-VXLAN overlay; VRF APP / MEDIA / STOR with separate QoS classes"
+      - "ECN + PFC on MEDIA only; INT and LANZ for congestion visibility; PoP anycast with BGP communities for regional recovery"
+      - "Failure containment: MLAG pairs, per-VRF route limits, BFD; DC2 absorbs DC1 traffic via DCI"
+  - kind: day2
+    title: Day-2 operations
+    items:
+      - CloudVision change control, hitless upgrades, CI-gated AVD
+      - "gNMI streaming telemetry, LANZ microburst alerts, flow-based capacity review"

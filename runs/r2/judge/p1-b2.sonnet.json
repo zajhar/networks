@@ -1,0 +1,9 @@
+{
+"P12A": {"layout":7,"completeness":7,"correctness":6,"style":7,"overall":6,"problem":"Backbone/spine tier mixes R-series PoP core with X-series control spines and the 6-step flow routes control traffic through the PoP core, muddying the split-plane story; the Private VIF label is clipped."},
+"P12B": {"layout":4,"completeness":7,"correctness":5,"style":5,"overall":4,"problem":"Two PoPs with long blue and orange links crossing the whole canvas, overlapping labels, and the studio tied into the PoP via a long dashed line make it cluttered and hard to read."},
+"P12C": {"layout":7,"completeness":7,"correctness":6,"style":7,"overall":6,"problem":"Same structure as the other split-plane variant; the DX path crosses the PoP core and the OCA-to-ISP flow is tangled with the control flow on the OCA leaf and core links."},
+"P12D": {"layout":4,"completeness":5,"correctness":5,"style":5,"overall":4,"problem":"The CloudVision/telemetry group is empty and cut off at the bottom, the canvas is badly off-centre with wasted space, and the DX link bypasses the core in a confusing way."},
+"P12E": {"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"Studio fabric is wired to the backbone by a bare line and the PoP spine tier uses shallow-buffer 7060X5 where deep buffers are arguably needed."},
+"P12F": {"layout":6,"completeness":7,"correctness":7,"style":6,"overall":6,"problem":"A dashed studio uplink loops awkwardly around the AWS box, the AWS control plane is shown between the PoP and studio, and a label overlaps the ISP subscribers link."},
+"P12G": {"layout":4,"completeness":6,"correctness":4,"style":5,"overall":4,"problem":"The OCA leaf is a shallow-buffer 7050X4 sitting in front of the speed-mismatch egress, and the AWS plane has crossing diagonal links and Direct Connect labels that are hard to follow."}
+}

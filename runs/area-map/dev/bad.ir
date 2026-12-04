@@ -1,0 +1,25 @@
+Here is the diagram:
+```text
+# sloppy output
+title "Sloppy hub test"
+map
+  a a b
+  a c
+  b b b d
+end
+area a "Core" layout=grid:2 tone=blue
+area b "Edge" layout=row tone=sparkly
+area c "Ops" layout=hub:nope
+node x[1..3] in=a "Core {i}" sku=dcs-7280r3-48yc6
+node y in=b "Edge" sku=7999Z
+node z "Orphan"
+node h1 in=c "Hub" icon=cloudvision
+node h2 in=c "Tool"
+node h3 in=d "Panelless"
+link x1 -- y kind=fiber "100G"
+link x1 -> ghost
+mesh a -- b
+flow f9 : x1 > y > nowhere
+garbage line here !!
+risk r1 on=y sev=high "Single edge"
+```

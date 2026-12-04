@@ -1,0 +1,120 @@
+{
+  "plan": [
+    "Internet zone on top (uploaders, viewers); two mirrored edge PoPs in row 1 sit directly above two mirrored regional DCs in row 2 so WAN links stay short and straight.",
+    "Tiers: ext, edge, spine, leaf, app, data. App row holds latency-sensitive services (upload gateway, queues, metadata) and GPU transcode; data row holds object storage and origin.",
+    "R-series (7280R3/7280R3A) for PoP/DC borders, storage leaves and origin-egress leaves: deep buffer for incast, bulk replication, full tables. X-series (7060X5/7050X4) for spines, ingress/app/GPU leaves and PoP cache leaves: low latency, high radix.",
+    "Sizing assumptions: 5M viewers x ~5 Mbps = ~25 Tbps egress, ~90% absorbed at PoP caches so ~2.5 Tbps hits origin; 10M uploads/day x ~100 MB = ~1 PB/day (~93 Gbps avg, ~300 Gbps peak ingest); sync replication ~93 Gbps per direction.",
+    "Traffic classes by link kind: lag = latency-sensitive app east-west, physical = bulk video transfer, replication = storage replication, peering = streaming egress and upload ingress, overlay/mgmt = control and telemetry.",
+    "Flows: upload-to-publish enters via PoP1 to DC1 ingest, queue, GPU transcode, object store; playback is viewer to PoP1 cache with miss path to DC1 origin.",
+    "CloudVision, AVD/GitOps and gNMI/INT collectors in a bottom management band with OOB 720XP, linked to every site."
+  ],
+  "title": "Global video platform: 2 regional DCs + 2 edge PoPs",
+  "sub": "Arista L3LS, eBGP underlay, EVPN-VXLAN with VRF UPLOAD / VRF APP / VRF MEDIA, anycast PoP delivery, 10M uploads/day, 5M concurrent viewers",
+  "tiers": [
+    {"id": "ext", "label": "Internet"}, {"id": "edge", "label": "Edge / DCI"}, {"id": "spine", "label": "Spine"},
+    {"id": "leaf", "label": "Leaf"}, {"id": "app", "label": "Application services"}, {"id": "data", "label": "Storage & origin"}
+  ],
+  "sites": [
+    {"id": "net", "label": "Internet: uploaders and viewers", "at": [0, 0], "span": 2, "kind": "zone", "tone": "slate", "rows": [
+      {"tier": "ext", "items": [
+        {"kind": "svc", "id": "up", "label": "Creators (uploads)", "icon": "user", "count": 10000000, "sub": "uploads per day"},
+        {"kind": "svc", "id": "view", "label": "Viewers (playback)", "icon": "user", "count": 5000000, "sub": "concurrent"}]}]},
+    {"id": "pop1", "label": "Edge PoP 1", "at": [0, 1], "tone": "teal", "rows": [
+      {"tier": "edge", "items": [{"kind": "pair", "id": "pe", "label": "PoP border", "model": "7280R3A", "badges": ["MACsec", "FlexRoute"]}]},
+      {"tier": "leaf", "items": [{"kind": "pair", "id": "el", "label": "Cache leaf", "model": "7060X5"}]},
+      {"tier": "app", "items": [{"kind": "group", "id": "cdn", "label": "CDN cache tier", "tone": "teal", "items": [
+        {"kind": "svc", "id": "edgec", "label": "Edge cache servers", "icon": "cdn", "count": 200},
+        {"kind": "svc", "id": "ing1", "label": "Upload accelerator", "icon": "service"}]}]}],
+     "links": [
+      {"a": "pe", "b": "el", "kind": "lag", "label": "2x400G"},
+      {"a": "el", "b": "cdn", "kind": "lag", "label": "4x100G"}]},
+    {"id": "pop2", "label": "Edge PoP 2", "at": [1, 1], "like": "pop1"},
+    {"id": "dc1", "label": "Region DC1", "at": [0, 2], "tone": "blue", "rows": [
+      {"tier": "edge", "items": [{"kind": "pair", "id": "be", "label": "Border / DCI", "model": "7280R3", "badges": ["MACsec", "VOQ", "FlexRoute"]}]},
+      {"tier": "spine", "items": [{"kind": "pair", "id": "sp", "label": "Spine", "model": "7060X5"}]},
+      {"tier": "leaf", "items": [
+        {"kind": "pair", "id": "ul", "label": "Ingress leaf", "model": "7050X4"},
+        {"kind": "pair", "id": "al", "label": "App leaf", "model": "7050X4"},
+        {"kind": "pair", "id": "gl", "label": "GPU leaf", "model": "7060X5", "badges": ["low latency"]},
+        {"kind": "pair", "id": "sl", "label": "Storage leaf", "model": "7280R3"},
+        {"kind": "pair", "id": "ol", "label": "Origin leaf", "model": "7280R3"}]},
+      {"tier": "app", "items": [
+        {"kind": "group", "id": "ing", "label": "Upload ingress", "tone": "amber", "items": [
+          {"kind": "svc", "id": "lb", "label": "Upload LB + gateway", "icon": "service", "count": 40}]},
+        {"kind": "group", "id": "q", "label": "Processing queues", "tone": "purple", "items": [
+          {"kind": "svc", "id": "kq", "label": "Job queue brokers", "icon": "queue", "count": 12}]},
+        {"kind": "group", "id": "tc", "label": "Transcoding workers", "tone": "pink", "items": [
+          {"kind": "svc", "id": "gpu", "label": "GPU transcoders", "icon": "gpu", "count": 600},
+          {"kind": "svc", "id": "cpu", "label": "CPU packagers", "icon": "server", "count": 200}]},
+        {"kind": "group", "id": "meta", "label": "Metadata services", "tone": "green", "items": [
+          {"kind": "svc", "id": "mdb", "label": "Metadata DB + API", "icon": "database", "count": 30}]}]},
+      {"tier": "data", "items": [
+        {"kind": "group", "id": "objg", "label": "Object storage", "tone": "slate", "items": [
+          {"kind": "svc", "id": "obj", "label": "Video object store", "icon": "storage", "badges": ["PB scale"]}]},
+        {"kind": "group", "id": "org", "label": "Origin delivery", "tone": "blue", "items": [
+          {"kind": "svc", "id": "orig", "label": "Origin cache / shield", "icon": "cdn", "count": 60}]}]}],
+     "links": [
+      {"a": "be", "b": "sp", "kind": "lag", "label": "2x400G"},
+      {"mesh": true, "a": "spine", "b": "leaf", "kind": "physical", "label": "eBGP 2x400G"},
+      {"a": "ul", "b": "ing", "kind": "lag", "label": "2x100G"},
+      {"a": "al", "b": "q", "kind": "lag", "label": "2x25G"},
+      {"a": "al", "b": "meta", "kind": "lag", "label": "2x25G"},
+      {"a": "gl", "b": "tc", "kind": "physical", "label": "bulk 4x100G"},
+      {"a": "sl", "b": "objg", "kind": "lag", "label": "4x100G"},
+      {"a": "ol", "b": "org", "kind": "lag", "label": "4x400G"}]},
+    {"id": "dc2", "label": "Region DC2", "at": [1, 2], "like": "dc1"},
+    {"id": "ops", "label": "Management, automation and telemetry", "at": [0, 3], "span": 2, "kind": "band", "tone": "amber", "rows": [
+      {"tier": "app", "items": [
+        {"kind": "svc", "id": "cvp", "label": "CloudVision", "icon": "controller"},
+        {"kind": "svc", "id": "avd", "label": "AVD + GitOps CI", "icon": "service"},
+        {"kind": "svc", "id": "tel", "label": "gNMI / INT / sFlow collector", "icon": "database"},
+        {"kind": "dev", "id": "oob", "label": "OOB mgmt", "model": "720XP", "count": 8}]}]}
+  ],
+  "links": [
+    {"a": "net.up", "b": "pop1.pe", "kind": "peering", "label": "upload ingress"},
+    {"a": "net.up", "b": "pop2.pe", "kind": "peering", "label": "upload ingress"},
+    {"a": "net.view", "b": "pop1.cdn", "kind": "peering", "label": "streaming egress"},
+    {"a": "net.view", "b": "pop2.cdn", "kind": "peering", "label": "streaming egress"},
+    {"a": "pop1.pe", "b": "dc1.be", "kind": "wan", "label": "WAN 4x400G"},
+    {"a": "pop2.pe", "b": "dc2.be", "kind": "wan", "label": "WAN 4x400G"},
+    {"a": "dc1.be", "b": "dc2.be", "kind": "wan", "label": "DCI EVPN 8x400G"},
+    {"a": "dc1.objg", "b": "dc2.objg", "kind": "replication", "label": "Async replication"},
+    {"a": "ops.cvp", "b": "dc1", "kind": "mgmt", "label": "gNMI"},
+    {"a": "ops.cvp", "b": "dc2", "kind": "mgmt", "label": "gNMI"},
+    {"a": "ops.tel", "b": "pop1", "kind": "mgmt", "label": "telemetry"},
+    {"a": "ops.tel", "b": "pop2", "kind": "mgmt", "label": "telemetry"}
+  ],
+  "flows": [
+    {"id": "upload", "label": "Upload to publish", "tone": "amber",
+     "hops": ["net.up", "pop1.pe", "dc1.be", "dc1.sp", "dc1.ul", "dc1.ing", "dc1.q", "dc1.tc", "dc1.objg"]},
+    {"id": "play", "label": "Viewer playback", "tone": "teal",
+     "hops": ["net.view", "pop1.cdn", "pop1.el", "pop1.pe", "dc1.be", "dc1.sp", "dc1.ol", "dc1.org"]}
+  ],
+  "panels": [
+    {"kind": "bom", "title": "Network bill of materials (indicative)", "columns": ["Role", "Model", "Qty", "Why"], "rows": [
+      ["PoP border", "7280R3A", "4", "MACsec, deep buffer, 400G WAN"],
+      ["PoP cache leaf", "7060X5", "4", "low latency 400G to caches"],
+      ["DC border / DCI", "7280R3", "4", "VOQ, FlexRoute, full tables"],
+      ["Spine", "7060X5", "4", "high radix 400G fabric"],
+      ["Ingress and app leaf", "7050X4", "8", "feature-rich EVPN leaf, 25/100G hosts"],
+      ["GPU leaf", "7060X5", "4", "low-latency transcode fabric"],
+      ["Storage and origin leaf", "7280R3", "8", "incast and egress burst absorption"],
+      ["OOB", "720XP", "8", "management plane"]]},
+    {"kind": "risks", "title": "Top 3 risks", "items": [
+      {"text": "Origin shield incast on viral content cache misses", "ref": "dc1.org"},
+      {"text": "Async replication lag raises regional RPO", "ref": "dc1.objg"},
+      {"text": "Transcode bulk bursts starve metadata latency", "ref": "dc1.tc"}]},
+    {"kind": "day2", "title": "Day-2 operations", "items": [
+      {"text": "CloudVision change control, hitless upgrades, per-region config rollback", "ref": "ops.cvp"},
+      {"text": "AVD + Git CI renders and validates configs before rollout", "ref": "ops.avd"},
+      {"text": "gNMI streaming, INT and buffer/VOQ drop telemetry for congestion visibility", "ref": "ops.tel"}]},
+    {"kind": "notes", "title": "Design notes and R vs X rationale", "items": [
+      {"text": "Routing: eBGP underlay per tier, EVPN-VXLAN overlay in DCs, anycast PoP VIPs, eBGP PoP to DC with BFD"},
+      {"text": "Segmentation: VRF UPLOAD, APP and MEDIA with separate QoS classes; app traffic prioritised over bulk"},
+      {"text": "Failure containment: MLAG pairs, per-DC fault domains, max-prefix and route filters at borders"},
+      {"text": "Regional recovery: DNS/anycast steering of viewers to the surviving PoP/DC, uploads fail over to the peer DC"},
+      {"text": "R-series for borders, storage and origin leaves: deep buffers absorb incast and replication bursts"},
+      {"text": "X-series for spines and app, GPU and cache leaves: low latency and radix at lower cost per 400G port"},
+      {"text": "Sizing: ~25 Tbps global egress with ~90% cache hit leaves ~2.5 Tbps origin, ~300 Gbps peak ingest, ~93 Gbps replication"}]}
+  ]
+}

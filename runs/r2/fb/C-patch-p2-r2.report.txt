@@ -1,0 +1,20 @@
+DRAFT 1/4 | SCORE2 84/100 | hard errors 0 | real crossings 6 | long labels 2
+content: devices 42, pairs 10, flows 2 (12 hops), panels bom,risks,day2,notes,legend, BoM rows 7, risks 3
+coverage 18/18
+compiler warnings:
+  EDGE_BLOCKED dc1.sp.1->dc1.sl.2 drawn straight
+  EDGE_BLOCKED dc1.sp.2->dc1.il.1 drawn straight
+  EDGE_BLOCKED dc2.sp.1->dc2.sl.2 drawn straight
+  EDGE_BLOCKED dc2.sp.2->dc2.il.1 drawn straight
+hard errors: none
+real crossings:
+  CROSSING: wan "DCI EVPN 8x400G" "Border / DCI 2" in "Region 1 DC" -> "Border / DCI 1" in "Region 2 DC"  X  mgmt "gNMI" "CloudVision" in "CloudVision, automation, telemetry" -> "PoP edge" in "Edge PoP 1: upload ingress"
+  CROSSING: wan "DCI EVPN 8x400G" "Border / DCI 2" in "Region 1 DC" -> "Border / DCI 1" in "Region 2 DC"  X  mgmt "gNMI" "CloudVision" in "CloudVision, automation, telemetry" -> "PoP edge" in "Edge PoP 2: playback"
+  CROSSING: replication "Async replication" "Object storage" in "Storage and origin" -> "Object storage" in "Storage and origin"  X  mgmt "gNMI" "CloudVision" in "CloudVision, automation, telemetry" -> "Border / DCI 1" in "Region 1 DC"
+  CROSSING: replication "Async replication" "Object storage" in "Storage and origin" -> "Object storage" in "Storage and origin"  X  mgmt "gNMI" "CloudVision" in "CloudVision, automation, telemetry" -> "Border / DCI 1" in "Region 2 DC"
+  CROSSING: replication "Async replication" "Object storage" in "Storage and origin" -> "Object storage" in "Storage and origin"  X  mgmt "gNMI" "CloudVision" in "CloudVision, automation, telemetry" -> "PoP edge" in "Edge PoP 1: upload ingress"
+  CROSSING: replication "Async replication" "Object storage" in "Storage and origin" -> "Object storage" in "Storage and origin"  X  mgmt "gNMI" "CloudVision" in "CloudVision, automation, telemetry" -> "PoP edge" in "Edge PoP 2: playback"
+long labels (>22 chars, may truncate):
+  node net.up: Creators (10M uploads/day)
+  node net.view: Viewers (5M concurrent)
+CONTENT GUARD: this is draft1 (baseline for the guard).

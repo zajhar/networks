@@ -1,0 +1,98 @@
+plan:
+  - Internet zone with two ISPs on top; main DC below in column 0, small DR site beside it in column 1.
+  - DC edge has a border router pair (R-series for full tables) feeding a firewall pair; spines are X-series.
+  - Two MLAG leaf pairs hang off the spine pair via one mesh link; servers sit under their leaf pairs.
+  - DR site is minimal - one WAN router pair and one leaf pair, linked to the DC over a WAN link.
+  - "Flow: user traffic from Internet through ISP, firewalls and spine to the server farm."
+title: "Small company: 1 DC + DR site"
+sub: Arista L3 leaf-spine, MLAG leaf pairs, dual ISP, firewall pair at the edge, WAN to DR
+tiers:
+  - {id: ext, label: External}
+  - {id: edge, label: Internet edge / WAN}
+  - {id: fw, label: Security}
+  - {id: spine, label: Spine}
+  - {id: leaf, label: Leaf}
+  - {id: svc, label: Services}
+sites:
+  - id: net
+    label: Internet
+    at: [0, 0]
+    span: 2
+    kind: zone
+    tone: slate
+    rows:
+      - tier: ext
+        items:
+          - {kind: svc, id: isp1, label: ISP 1, icon: internet}
+          - {kind: svc, id: isp2, label: ISP 2, icon: internet}
+  - id: dc
+    label: Main data centre
+    at: [0, 1]
+    tone: blue
+    rows:
+      - tier: edge
+        items:
+          - {kind: pair, id: be, label: Border router, model: 7280R3}
+      - tier: fw
+        items:
+          - {kind: svc, id: fwp, label: Firewall pair, icon: firewall, count: 2, tone: red}
+      - tier: spine
+        items:
+          - {kind: pair, id: sp, label: Spine, model: 7060X5}
+      - tier: leaf
+        items:
+          - {kind: pair, id: l1, label: Leaf pair 1, model: 7050X4, sub: MLAG}
+          - {kind: pair, id: l2, label: Leaf pair 2, model: 7050X4, sub: MLAG}
+      - tier: svc
+        items:
+          - {kind: svc, id: srv1, label: Servers, icon: server, count: 20}
+          - {kind: svc, id: srv2, label: Servers, icon: server, count: 20}
+    links:
+      - {a: be, b: fwp, kind: physical, label: 2x10G}
+      - {a: fwp, b: sp, kind: physical, label: 2x10G}
+      - {mesh: true, a: spine, b: leaf, kind: physical, label: 2x100G}
+      - {a: l1, b: srv1, kind: lag, label: 2x25G}
+      - {a: l2, b: srv2, kind: lag, label: 2x25G}
+  - id: dr
+    label: DR site
+    at: [1, 1]
+    tone: teal
+    rows:
+      - tier: edge
+        items:
+          - {kind: pair, id: be, label: WAN router, model: 7280R3A}
+      - tier: leaf
+        items:
+          - {kind: pair, id: l1, label: DR leaf pair, model: 7050X4, sub: MLAG}
+      - tier: svc
+        items:
+          - {kind: svc, id: srv, label: DR servers, icon: server, count: 6}
+    links:
+      - {a: be, b: l1, kind: lag, label: 2x25G}
+      - {a: l1, b: srv, kind: lag, label: 2x25G}
+links:
+  - {a: net.isp1, b: dc.be, kind: peering, label: ISP 1 10G}
+  - {a: net.isp2, b: dc.be, kind: peering, label: ISP 2 10G}
+  - {a: dc.be, b: dr.be, kind: wan, label: WAN 2x10G}
+flows:
+  - {id: user, label: User traffic, tone: red, hops: [net.isp1, dc.be, dc.fwp, dc.sp, dc.l1, dc.srv1]}
+panels:
+  - kind: bom
+    title: Bill of materials
+    columns: [Role, Model, Qty, Why]
+    rows:
+      - [Border router, 7280R3, 2, "full Internet tables, deep buffer"]
+      - [Spine, 7060X5, 2, "400G low latency"]
+      - [Leaf, 7050X4, 6, "MLAG pairs, 25G hosts"]
+      - [DR WAN router, 7280R3A, 2, WAN termination]
+  - kind: risks
+    title: Top risks
+    items:
+      - {text: Firewall pair is a single choke point, ref: dc.fwp}
+      - {text: Single WAN link to DR, ref: dr.be}
+      - {text: Two spines only - one failure halves fabric bandwidth, ref: dc.sp}
+  - kind: day2
+    title: Day-2 operations
+    items:
+      - MLAG and BGP health monitoring
+      - Config backups and staged upgrades one MLAG member at a time

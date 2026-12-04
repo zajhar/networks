@@ -1,0 +1,106 @@
+# Design Brief: Netflix-style Split-Plane Network on Arista EOS / CloudVision
+
+## 1. Requirements checklist
+- R1: Split-plane architecture: massive N-S video egress from Open Connect PoPs, separate from AWS control plane
+- R2: Heavy IXP and transit BGP peering (full Internet tables)
+- R3: Strict separation from AWS control plane via Direct Connect
+- R4: Optional low-latency east-west fabric for studio media production
+- R5: Exact Arista platforms for peering edge, core/spine, OCA leaf, studio tiers
+- R6: Silicon justification: R-series (deep buffer, VOQ, FlexRoute, AlgoMatch) vs X-series (shallow buffer)
+- R7: eBGP L3LS underlay; EVPN-VXLAN or Segment Routing where appropriate
+- R8: RPKI and graceful shutdown for clean peering
+- R9: LACP LAGs for OCAs
+- R10: Hitless EOS upgrades, no single points of failure
+- R11: Day-2: CloudVision, AVD GitOps, gNMI/OpenConfig streaming telemetry (microbursts, degraded paths)
+- R12: Concise hardware BoM table
+- R13: End-to-end flow: AWS control-plane request to OCA video stream to ISP
+- R14: Top three architectural risks with mitigations
+
+## 2. Sites & tiers
+**Site A: Open Connect PoP / IXP site (data plane, N-S egress)**
+1. External: IXPs, transit providers, ISP peers
+2. Peering edge
+3. Core/spine
+4. OCA leaf
+5. OCAs (endpoints, cache servers)
+6. OOB mgmt
+
+**Site B: AWS control-plane region (separate plane)**
+1. AWS Direct Connect (external)
+2. DX/WAN edge
+3. Control-plane aggregation (leaf)
+4. Control-plane services (steering, catalog, playback APIs)
+
+**Site C: Studio media production (optional, east-west)**
+1. Studio spine
+2. Studio leaf / low-latency
+3. Media endpoints (editing, render, storage)
+
+Shared: CloudVision (CVaaS/on-prem) management plane via OOB.
+
+## 3. Devices per tier
+| Tier | Role | Model | Qty | Justification |
+|---|---|---|---|---|
+| A: Peering edge | peering-edge / internet-edge | 7800R3 | x2 | R-series: FlexRoute for full v4/v6 tables, deep buffer + VOQ for speed mismatch and microbursts, AlgoMatch ACLs for peering policy at scale |
+| A: Peering edge (IXP/PNI aggregation) | peering-edge | 7280R3 | x4 | R-series fixed: full tables and deep buffer in compact 1RU for IXP/transit ports |
+| A: Core/spine | spine | 7800R4 | x2 | R-series: 800G, VOQ deep buffer absorbs fan-in from many leaves toward egress |
+| A: OCA leaf | leaf | 7280R3 | x8 | R-series: deep buffer for 100G/400G speed mismatch and egress microbursts from OCAs toward uplinks |
+| A: OCA leaf (lower tier PoPs) | leaf | 7050X4 | x4 | X-series: cost-effective 25/100G server ports, EVPN-VXLAN features, where bursts are bounded |
+| A: OOB | oob-mgmt | 720XP | x2 | OOB management network |
+| B: DX/WAN edge | wan | 7280R3A | x2 | R-series: 400G WAN, MACsec option for Direct Connect segment |
+| B: Control-plane leaf | leaf | 7050X4 | x2 | X-series: east-west service traffic, shallow buffer sufficient |
+| C: Studio spine | spine | 7060X5 | x2 | X-series: low latency, high radix 400G |
+| C: Studio leaf | leaf | 7050X4 | x2 | X-series: feature-rich leaf, EVPN-VXLAN |
+| C: Media low-latency (optional) | media | 7130 | x2 | L1/ultra low latency for live media paths |
+
+Total: 32 devices (representative; per-PoP replicated).
+
+## 4. Key links
+- Peering edge to IXPs / transit / ISP: eBGP peering, 100G/400G, LAG for IXP ports
+- Peering edge to core/spine: physical L3, 400G, ECMP
+- Core/spine to OCA leaf: L3LS eBGP underlay, 400G
+- OCA leaf to OCAs: LACP LAG, 2x100G (or 4x25G aggregated), server-facing
+- Site A to Site B: AWS Direct Connect, 10G/100G, dedicated, via DX/WAN edge only (no shared path with video egress)
+- Control-plane leaf to DX edge: physical L3, 100G
+- Studio leaf to spine: eBGP underlay, 400G; EVPN-VXLAN overlay for tenants
+- Studio to Site A (optional): DCI/WAN, 100G, via 7280R3A
+- Mgmt: OOB 1G to all devices, CloudVision gNMI telemetry stream
+
+## 5. Flows
+**Flow 1: AWS control-plane request to OCA video stream to ISP**
+1. Client playback request reaches AWS control plane (playback API, steering service) over the Internet
+2. Steering service selects best OCA and returns URL (control plane, in AWS)
+3. Control-plane config/fill telemetry between AWS and PoP: DX/WAN edge (7280R3A) via Direct Connect
+4. Control-plane leaf (7050X4) to OCA leaf management/fill path
+5. Client connects to selected OCA: ISP / IXP to peering edge (7280R3 / 7800R3)
+6. Peering edge to core/spine (7800R4)
+7. Core/spine to OCA leaf (7280R3)
+8. OCA leaf to OCA via LACP LAG; OCA serves video
+9. Return path (video egress): OCA to OCA leaf (deep buffer absorbs burst) to spine to peering edge (FlexRoute lookup) to IXP/transit/ISP
+
+**Flow 2: Studio (optional)**
+1. Media endpoint to studio leaf (7050X4)
+2. Studio leaf to studio spine (7060X5)
+3. Studio spine to storage/render endpoints (or 7130 for live path)
+
+## 6. BoM, risks, Day-2, routing
+**BoM rows**
+- 7800R3 x2, 7280R3 x12, 7800R4 x2, 7280R3A x2, 7060X5 x2, 7050X4 x8, 7130 x2, 720XP x2
+- Optics: 400G DR4/FR4, 100G LR/ER for peering, 100G/25G server optics/DAC
+- CloudVision licenses (CVaaS or on-prem), EOS software licensing
+
+**Top risks and mitigations**
+1. Egress microbursts / speed mismatch drop video: R-series VOQ deep-buffer on OCA leaf and spine; streaming telemetry (gNMI, LANZ) catches queue depth in real time
+2. Full-table growth / peering route leaks or hijacks: FlexRoute capacity on 7800R3/7280R3; RPKI origin validation, prefix limits, max-path, graceful shutdown (GSHUT) for maintenance
+3. Control-plane coupling / blast radius from AWS dependency or failed upgrade: separate DX path and VRFs, no shared fate with video egress; hitless EOS upgrades (SSU/ISSU on R-series, MLAG-less ECMP design), CloudVision change control with rollback
+
+**Day-2 operations**
+- CloudVision for inventory, change control, compliance, and streaming telemetry (gNMI/OpenConfig)
+- AVD (Ansible AVD) with Git as source of truth, CI validation (ANTA), staged rollouts
+- LANZ and microburst alerts, path-degradation detection (BFD, latency probes)
+
+**Routing and resiliency**
+- eBGP L3LS underlay, unique ASN per leaf pair or per leaf, ECMP
+- EVPN-VXLAN in studio and control-plane tenant segments; Segment Routing optional for TE across PoP-to-PoP backbone
+- RPKI RTR validators, graceful shutdown community on peers, BFD
+- LACP LAGs to OCAs, dual-homed to leaf pairs; N+1 on spine and edge; hitless upgrades per tier in waves

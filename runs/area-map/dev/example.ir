@@ -1,0 +1,62 @@
+# Story: two mirrored DCs side by side (DC1 left = primary, DC2 right), DCI column between them.
+# Top row = everything that enters: internet edge (left) and branch WAN hubs (wide band).
+# Hero = DC1 fabric (2x2 span). PCI zone isolated bottom-left with empty cells next to it.
+# Day-2 ops = right rail over 4 rows. Panels = bottom strip: BoM, risks, flow steps.
+title "Regional bank — dual-DC Arista fabric with branch WAN"
+frame 16:9
+map
+  inet   wan    wan    wan    ops
+  dc1    dc1    dci    dc2    ops
+  dc1    dc1    .      dc2    ops
+  pci    .      .      .      ops
+  bom    bom    risks  flow   flow
+end
+area inet "Internet edge"            tone=slate layout=pair
+area wan  "Branch WAN · SD-WAN hubs" tone=slate layout=row
+area dc1  "DC1 · Primary"            tone=blue variant=site layout=col
+area d1sp "Spine"                    tone=blue variant=tier layout=row in=dc1
+area d1lf "Leaf"                     tone=green variant=tier layout=grid:4 in=dc1
+area dc2  "DC2 · Secondary"          tone=blue variant=site layout=col
+area d2sp "Spine"                    tone=blue variant=tier layout=row in=dc2
+area d2lf "Leaf"                     tone=green variant=tier layout=grid:2 in=dc2
+area dci  "DCI"                      tone=teal variant=zone layout=col
+area pci  "PCI zone"                 tone=red variant=plane layout=row
+area ops  "Day-2 · CloudVision"      tone=amber layout=col
+area bom   panel=bom
+area risks panel=risks
+area flow  panel=flow:f1
+node isp[1..2] in=inet "ISP {i}" icon=internet
+node br[1..3]  in=wan  "Branch hub {i}" sku=7280R3A sub="~40 branches"
+node s1[1..2]  in=d1sp "DC1 spine {i}" sku=7500R3
+node l1[1..8]  in=d1lf "DC1 leaf {i}" sku=7050X4
+node s2[1..2]  in=d2sp "DC2 spine {i}" sku=7500R3
+node l2[1..4]  in=d2lf "DC2 leaf {i}" sku=7050X4
+node dx1 in=dci "DCI router A" sku=7280R3
+node dx2 in=dci "DCI router B" sku=7280R3
+node fw   in=pci "PCI firewall" icon=firewall
+node card in=pci "Card switch" icon=server count=12
+node cvp in=ops "CloudVision" icon=controller
+node avd in=ops "AVD" icon=service
+node tel in=ops "Telemetry" icon=database
+node oob in=ops "OOB mgmt" sku=720XP count=14
+link isp1 -- s11 kind=peering "eBGP"
+link isp2 -- s12 kind=peering "eBGP"
+mesh br1,br2,br3 -- s11,s12 kind=wan
+mesh d1sp -- d1lf kind=physical "100G"
+mesh d2sp -- d2lf kind=physical "100G"
+link s11 -- dx1 kind=wan "DCI 400G"
+link s12 -- dx2 kind=wan
+link dx1 -- s21 kind=wan
+link dx2 -- s22 kind=wan
+link dx1 -- dx2 kind=replication "sync repl"
+link l18 -- fw kind=physical
+link fw -- card kind=physical
+mesh d1lf -- d2lf kind=overlay "EVPN"
+link cvp -> d1sp kind=mgmt
+link cvp -> d2sp kind=mgmt
+flow f1 "Branch payment → core banking → DC2 replica" : br1 > s11 > l11 > s11 > dx1 > s21 > l21
+risk r1 on=dx1,dx2 sev=high "DCI pair shares one conduit; order a diverse path"
+risk r2 on=fw sev=med "PCI firewall is a single instance; deploy an HA pair"
+risk r3 on=s11 sev=low "Spine 1 carries ISP and branch sessions; spread across both spines"
+bom 7050X4 qty=24 role="Leaf (incl. spares)"
+note "PCI zone reachable only through the firewall"

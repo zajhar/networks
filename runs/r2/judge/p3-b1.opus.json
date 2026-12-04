@@ -1,0 +1,10 @@
+{
+  "P31A": {"layout":5,"completeness":7,"correctness":7,"style":6,"overall":6,"problem":"GPU compute box is a mostly empty tall panel with a single server node, and tangled dotted management lines plus a checkpoint path routed through the frontend leaf muddle the storage story."},
+  "P31B": {"layout":7,"completeness":8,"correctness":8,"style":7,"overall":7,"problem":"Tier order is inverted (servers on top, spines below leaves) and storage spine connects directly to PFS nodes, which reads oddly."},
+  "P31C": {"layout":6,"completeness":7,"correctness":6,"style":7,"overall":6,"problem":"Storage leaf is a shallow-buffer 7060X5 even though its own risk #3 is checkpoint incast overrunning storage leaf buffers, and a link line slices through the storage spine pair."},
+  "P31D": {"layout":5,"completeness":6,"correctness":6,"style":6,"overall":5,"problem":"Collective flow stops at the spine (only 2 steps) and checkpoint path skips the storage spines, while long looping wires around the frontend box add clutter."},
+  "P31E": {"layout":6,"completeness":7,"correctness":5,"style":6,"overall":5,"problem":"The GPU server node is labelled with switch model 7060X5, a visible technical error on the central element."},
+  "P31F": {"layout":6,"completeness":6,"correctness":5,"style":7,"overall":5,"problem":"Frontend and storage are merged into one fabric, violating the request for a separate high-throughput storage network."},
+  "P31G": {"layout":6,"completeness":7,"correctness":7,"style":6,"overall":6,"problem":"Diagram occupies a small band of a huge canvas with tiny text, and management/telemetry links are mostly not drawn."},
+  "P31H": {"layout":4,"completeness":6,"correctness":5,"style":5,"overall":4,"problem":"Confusing rail grouping ('Rail 1 leaf x8' vs 'Rails 2-8 leaf x56', two server nodes both labelled 'rails 1-8') with crossing links and BoM quantities that contradict the drawing."}
+}

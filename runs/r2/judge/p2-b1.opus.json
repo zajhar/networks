@@ -1,0 +1,8 @@
+{"P21A":{"layout":5,"completeness":8,"correctness":7,"style":4,"overall":5,"problem":"Huge canvas with tiny unreadable text and large empty regions; flow lines snake across PoP/DC boundaries."},
+"P21B":{"layout":6,"completeness":8,"correctness":7,"style":6,"overall":7,"problem":"Dense spine-to-leaf fan-out and long cross-diagram flow lines create clutter in the DC tiers."},
+"P21C":{"layout":7,"completeness":6,"correctness":5,"style":7,"overall":6,"problem":"Single non-redundant leaves per role and playback flow bypasses the edge cache to hit DC origin."},
+"P21D":{"layout":7,"completeness":6,"correctness":4,"style":7,"overall":5,"problem":"Each PoP has a single edge router and PoPs are split upload-only/playback-only, with playback skipping the CDN cache."},
+"P21E":{"layout":6,"completeness":9,"correctness":8,"style":5,"overall":6,"problem":"Most complete design but text is very small and the canvas is mostly whitespace, hurting readability."},
+"P21F":{"layout":7,"completeness":6,"correctness":5,"style":7,"overall":5,"problem":"Over-collapsed: single drawn spine and PoP router hide redundancy, and playback bypasses the edge cache."},
+"P21G":{"layout":7,"completeness":6,"correctness":4,"style":7,"overall":5,"problem":"Single PoP edge router per PoP with role-split PoPs and playback routed to DC origin instead of edge cache."},
+"P21H":{"layout":5,"completeness":8,"correctness":8,"style":4,"overall":5,"problem":"Technically sound with correct edge-cache playback, but text is microscopic on a sprawling mostly-empty canvas."}}

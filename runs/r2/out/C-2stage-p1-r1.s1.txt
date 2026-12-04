@@ -1,0 +1,65 @@
+# Design Brief: Netflix-style Split-Plane Network on Arista EOS / CloudVision
+
+## 1. Requirements checklist
+- R1: Split-plane design: Open Connect (OC) video egress plane, strictly separated from the AWS control plane.
+- R2: Massive north-south video egress from OC PoPs.
+- R3: Heavy IXP and transit BGP peering (full Internet tables).
+- R4: AWS control-plane connectivity via Direct Connect, strictly separated from the video plane.
+- R5: Optional low-latency east-west fabric for studio media production.
+- R6: Exact Arista platforms for peering edge, core/spine, OCA leaf, studio tiers, with R- vs X-series justification.
+- R7: Deep-buffer VOQ R-series with FlexRoute and AlgoMatch for egress microbursts, speed mismatch, full tables; X-series where shallow buffers suffice.
+- R8: eBGP L3LS underlay; EVPN-VXLAN or Segment Routing where appropriate.
+- R9: RPKI (ROV) and graceful shutdown (GSHUT) for clean peering.
+- R10: LACP LAGs for OCAs.
+- R11: Hitless EOS upgrades (SSU/ISSU, MLAG-free, no SPOF).
+- R12: Day-2: CloudVision, AVD GitOps, gNMI/OpenConfig streaming telemetry for microbursts and degraded paths.
+- R13: Concise hardware BoM table.
+- R14: End-to-end flow: AWS control-plane request to OCA video stream reaching an ISP.
+- R15: Top three architectural risks with mitigations.
+
+## 2. Sites & tiers
+Planes: (A) OC PoP / video plane, (B) AWS control-plane attachment, (C) studio production site (optional), (D) OOB management.
+OC PoP tiers (top to bottom): 1) External: IXP fabrics, transit, ISP peers; 2) Peering edge; 3) Core/spine; 4) OCA leaf; 5) OCAs (storage/stream servers).
+Control-plane attachment: AWS Direct Connect location -> WAN/DX edge -> separate VRF/routing domain, no shared fate with video plane.
+Studio: 1) WAN/DCI to PoP/cloud; 2) studio spine; 3) studio leaf (editing, render, storage); 4) low-latency media (SDI/IP) tier.
+OOB: management switches per site.
+
+## 3. Devices per tier
+- Peering edge, IXP/transit: 7800R3 x2 (modular, 400G, FlexRoute full tables, VOQ deep buffer, AlgoMatch ACLs for peering filters/DDoS edge).
+- Peering edge, ISP/PNI aggregation: 7280R3 x4 (fixed deep buffer for 100G/400G speed mismatch and egress microbursts; FlexRoute).
+- Core/spine: 7800R3 x2 (VOQ, buffers absorb many-to-one bursts from leaves toward fewer/faster edge ports; 7800R4 optional for 800G growth).
+- OCA leaf: 7060X5 x8 (shallow, low-latency, high radix 32x400G; OCA-to-leaf is same-speed, so buffer is not the constraint; cost/power efficient). Variant: 7050X4 x2 for 100G OCAs.
+- DX/WAN/DCI edge (AWS control plane + studio DCI): 7280R3A x2 (MACsec option, 400G WAN/DCI, deep buffer).
+- Studio spine: 7060X5 x2 (low latency, high radix).
+- Studio leaf: 7050X4 x2 (feature-rich leaf, 25/100G hosts, EVPN-VXLAN).
+- Studio media/low-latency: 7130 x2 (L1/ultra low latency media).
+- OOB: 720XP x2 (1G management).
+Total about 28 devices (OCAs and servers excluded, shown as "xN").
+
+## 4. Key links
+- External peers to peering edge: eBGP peering, 100G/400G (IXP, transit, PNI).
+- Peering edge to core: 400G physical ECMP, eBGP L3.
+- Core to OCA leaf: 400G physical, eBGP L3LS (leaf-spine underlay, unique ASN per leaf pair).
+- OCA leaf to OCAs: LACP LAG, 2x100G or 2x400G per OCA, active/active.
+- Core/peering edge to DX edge: physical 100G; DX edge to AWS: Direct Connect (dedicated 10/100G, LAG) in a separate VRF.
+- Studio spine to leaf: 400G physical; EVPN-VXLAN overlay for studio tenants.
+- Studio to PoP/cloud: DCI 400G (MACsec option).
+- Mgmt: 1G OOB to all devices; CloudVision gNMI telemetry streaming.
+- Replication: fill/ingest from origin to OCAs off-peak via same fabric, QoS-marked.
+
+## 5. Flows
+Control-plane request to video stream:
+1. Client/ISP app request -> AWS control plane (playback API) over the Internet/AWS.
+2. AWS returns steering decision (best OCA) via Direct Connect -> DX edge (7280R3A) into the control-plane VRF.
+3. Control-plane service signals/manifests to the OCA fleet management over the isolated mgmt/control path.
+4. OCA selected; client requests video from OCA.
+5. OCA -> LACP LAG -> OCA leaf (7060X5) -> core (7800R3) -> peering edge (7280R3 / 7800R3, deep-buffer VOQ absorbs burst/speed mismatch) -> IXP/transit/PNI -> ISP -> subscriber.
+
+## 6. BoM, risks, Day-2, routing
+BoM rows: 7800R3 x4 (2 edge + 2 core), 7280R3 x4, 7280R3A x2, 7060X5 x10 (8 OCA leaf + 2 studio spine), 7050X4 x4, 7130 x2, 720XP x2; optics 400G/100G, CloudVision (CVaaS or on-prem), EOS licences.
+Top risks:
+- Egress microbursts/speed mismatch at peering edge: deep buffer VOQ R-series plus ECN/PFC-free QoS; microburst telemetry (LANZ) to detect.
+- Route leak/hijack or bad peering: RPKI ROV, max-prefix, GSHUT before maintenance, BGP communities, FlexRoute for full tables.
+- Control plane shared fate with video plane: separate VRFs/devices (DX edge), no route leaking, independent failure domains, EOS hitless upgrade, no SPOF (dual everything, ECMP).
+Day-2: CloudVision for inventory, change control, compliance; AVD GitOps (YAML to configs, CI validation with ANTA/Batfish, staged rollout); gNMI/OpenConfig streaming for LANZ, queue drops, interface errors, BGP state, path health; alert on degraded paths.
+Routing: eBGP L3LS underlay, BFD, ECMP; Segment Routing (SR-TE) optional on core/peering for traffic engineering; EVPN-VXLAN only in studio; LACP for OCAs; hitless upgrades via GSHUT drain and ISSU/SSU on modular 7800R3.

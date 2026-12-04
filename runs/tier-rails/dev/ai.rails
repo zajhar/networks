@@ -1,0 +1,58 @@
+%% PLAN: WAN/Internet on top; two AI pods side by side (training pod A, inference pod B) sharing tier rails;
+%% each pod: DCI pair, spine (4 spines as 2 pairs), 6 leaf pairs (GPU/storage) -> bus mesh; services below.
+%% Ops band at bottom. Flows: checkpoint write (GPU -> storage -> replica), inference request.
+title "AI cluster: training + inference pods" sub="Arista 400G/800G RoCEv2 fabric, eBGP, EVPN DCI"
+tiers ext:"WAN" edge:"DCI / border" spine:"Spine" leaf:"Leaf" svc:"Workloads"
+site wan "WAN & users" at=0,0 span=2 kind=zone tone=slate
+  ext: svc res "Researchers" user | svc inet "Internet" internet | svc api "API clients" user
+end
+site pa "Pod A — training" at=0,1 tone=purple
+  edge:  pair bd "Border / DCI" 7280R3A
+  spine: pair s1 "Spine" 7800R4 | pair s2 "Spine" 7800R4
+  leaf:  pair g1 "GPU leaf" 7060X6 | pair g2 "GPU leaf" 7060X6 | pair g3 "GPU leaf" 7060X6 | pair st "Storage leaf" 7280R3 badge=deep-buffer
+  svc:   [gpu "GPU racks" tone=purple cols=2: svc h1 "H100 nodes" gpu x256 !, svc h2 "H100 nodes" gpu x256] | [stor "Storage" tone=teal: svc fs "Parallel FS" storage badge=10PB, svc ck "Checkpoint" storage]
+  bd == s1 "2x400G"
+  bd == s2 "2x400G"
+  mesh spine -- leaf "RoCE 4x400G"
+  g1 == h1 "8x400G"
+  g3 == h2 "8x400G"
+  st == stor "4x400G"
+end
+site pb "Pod B — inference" at=1,1 tone=blue
+  edge:  pair bd "Border / DCI" 7280R3A
+  spine: pair sp "Spine" 7060X5
+  leaf:  pair il "Inference leaf" 7060X5 | pair fl "Frontend leaf" 7050X4
+  svc:   svc inf "Inference GPUs" gpu x64 | svc fe "API gateway" service x8 | svc rep "Ckpt replica" storage
+  bd == sp "2x400G"
+  mesh spine -- leaf "2x400G"
+  il == inf "4x100G"
+  fl == fe "2x100G"
+  fl -- rep "2x100G"
+end
+site ops "Operations" at=0,2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc tel "Telemetry / LANZ" database | svc sched "Slurm / K8s" service | dev oob "OOB" 720XP x4
+end
+wan.res -p- pa.bd "VPN 10G"
+wan.inet -p- pb.bd "Transit 2x100G"
+wan.api -- pb.bd "Anycast"
+pa.bd -w- pb.bd "DCI 4x400G"
+pa.ck >> pb.rep "Ckpt replication"
+ops.cvp .. pa "gNMI"
+ops.tel .. pb.sp "LANZ"
+flow ckpt "Checkpoint write" tone=red: pa.h1 > pa.g1 > pa.s1 > pa.st > pa.ck > pb.rep
+flow infer "Inference request" tone=purple: wan.api > pb.bd > pb.sp > pb.fl > pb.fe > pb.inf
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Spine A | 7800R4 | 4 | 800G, deep buffer for RoCE
+  row: GPU leaf | 7060X6 | 6 | 64x800G Tomahawk5
+  row: Storage leaf | 7280R3 | 2 | incast
+  row: Border/DCI | 7280R3A | 4 | MACsec DCI
+  row: Spine B / inf leaf | 7060X5 | 4 | 400G
+  row: Frontend leaf | 7050X4 | 2 | services
+  row: OOB | 720XP | 4 | mgmt
+panel risks "Top 3 risks"
+  - "PFC storms on GPU leaves without ECN tuning" @pa.g1
+  - "Checkpoint replication saturates DCI" @pa.bd
+  - "Single scheduler domain" @ops.sched
+panel day2 "Day-2"
+  - "CloudVision + LANZ congestion telemetry"
+  - "AVD-generated configs, staged upgrades per pod"

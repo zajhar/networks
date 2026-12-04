@@ -1,0 +1,65 @@
+%% Split-plane design: Internet/peers on top, one Open Connect PoP as the reference site, AWS control plane as a separate plane beside it.
+%% Peering edge = 7280R3 pair (FlexRoute full tables, deep buffer, AlgoMatch ACLs); spine = 7800R3 (VOQ absorbs 400G-to-100G speed mismatch and egress microbursts).
+%% OCA leaf = 7280R3 (incast-heavy, LACP LAG to OCAs); studio fabric = X-series 7060X5 spine + 7050X4 leaf (low latency, shallow buffer is fine).
+%% Underlay eBGP L3LS with EVPN-VXLAN in studio; SR optional in the PoP core; RPKI ROV and graceful shutdown on all peering sessions.
+%% AWS control plane is reached only via Direct Connect on a dedicated 7280R3A, never through the video egress path.
+%% Flow 1: AWS control request to OCA; flow 2: OCA video stream out to the ISP. Ops band runs CloudVision, AVD GitOps and gNMI telemetry.
+title "Netflix Open Connect on Arista" sub="Split-plane: video egress PoP, AWS control plane via Direct Connect, optional studio fabric"
+tiers ext:"Internet" edge:"Peering / DX edge" spine:"Core / Spine" leaf:"Leaf" svc:"OCA / Services"
+site net "Internet and peers" at=0,0 span=2 kind=zone tone=slate
+  ext: svc isp "ISP subscribers" user x1000 | svc ixp "IXPs" cloud | svc transit "Transit" internet
+end
+site pop "Open Connect PoP" at=0,1
+  edge: pair pe "Peering edge" 7280R3
+  spine: pair sp "PoP core" 7800R3
+  leaf: pair lf "OCA leaf" 7280R3
+  svc: svc oca "Open Connect Appliances" server x200 tone=teal badge=LACP
+  mesh edge -- spine "400G eBGP"
+  mesh spine -- leaf "400G eBGP"
+  lf == oca "LACP 2x100G"
+end
+site aws "AWS control plane" at=1,1 kind=plane tone=amber
+  edge: dev dx "Direct Connect edge" 7280R3A
+  svc: svc ctl "Control plane" cloud tone=amber
+  dx -- ctl "DX private VIF"
+end
+site studio "Studio media fabric" at=0,2 tone=purple
+  spine: pair ssp "Studio spine" 7060X5
+  leaf: pair slf "Studio leaf" 7050X4
+  svc: svc ws "Edit and render" gpu x50 tone=purple
+  mesh spine -- leaf "100G eBGP"
+  slf -- ws "25G"
+  ssp ~~ slf "EVPN-VXLAN"
+end
+site ops "Operations" at=0,3 span=2 kind=band tone=teal
+  svc: svc cvp "CloudVision" controller | svc avd "AVD GitOps" service | svc tel "gNMI telemetry" database
+end
+net.ixp -p- pop.pe "IXP eBGP+RPKI"
+net.transit -p- pop.pe "Transit eBGP"
+pop.pe -p- net.isp "ISP eBGP"
+aws.dx -w- pop.pe "DX eBGP"
+pop.sp -w- studio.ssp "Studio uplink"
+ops.cvp .. pop "gNMI"
+ops.tel .. studio "gNMI"
+ops.avd .. aws "AVD push"
+flow req "AWS request to OCA" tone=amber: aws.ctl > aws.dx > pop.pe > pop.sp > pop.lf > pop.oca
+flow vid "OCA video to ISP" tone=teal: pop.oca > pop.lf > pop.sp > pop.pe > net.isp
+panel bom "Hardware BoM" table: Tier | Model | Qty | Why
+  row: Peering edge | 7280R3 | 2 | FlexRoute, deep buffer, AlgoMatch
+  row: PoP core | 7800R3 | 2 | VOQ, 400G to 100G mismatch
+  row: OCA leaf | 7280R3 | 2 | Egress microburst, LACP
+  row: DX edge | 7280R3A | 1 | MACsec option, WAN
+  row: Studio spine | 7060X5 | 2 | Low latency, high radix
+  row: Studio leaf | 7050X4 | 2 | 25G/100G, feature-rich
+panel risks "Top 3 risks"
+  - "Egress microbursts drop video: deep-buffer VOQ on R-series" @pop.sp
+  - "Route leak or hijack at peering: RPKI ROV, max-prefix, graceful shutdown" @pop.pe
+  - "Control-plane coupling to AWS: dedicated DX edge, no shared path" @aws.dx
+panel day2 "Day-2 operations"
+  - "CloudVision change control with AVD GitOps pipeline"
+  - "gNMI/OpenConfig streaming telemetry for microbursts and degraded paths"
+  - "Hitless EOS upgrades via SSU on pairs, one member at a time"
+panel notes "Design notes"
+  - "eBGP L3LS underlay; EVPN-VXLAN only in studio fabric"
+  - "Segment Routing optional in PoP core for traffic engineering"
+  - "OCAs dual-homed with LACP to the leaf pair"
