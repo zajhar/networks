@@ -7,10 +7,14 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "agent": "tsx agent/cli.ts",
+    "test:agent": "tsx --test agent/*.test.ts",
+    "typecheck:agent": "tsc -p tsconfig.agent.json"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.132",
+    "@ai-sdk/google-vertex": "^5.0.154",
     "@xyflow/react": "^13.0.3",
     "ai": "^7.1.0",
     "elkjs": "^0.12.2",

@@ -208,3 +208,26 @@ const { object } = await generateObject({
    - font scale vs canvas size;
    - more site layout modes (`ring`, `hub`, `geo`, `rack`, `free`/ELK) for non-tiered networks.
 4. Views for 100+ device diagrams (overview + drill-down).
+
+---
+
+## Reference implementation: `app/agent/`
+
+A Node-side library implements this recipe with Vercel AI SDK 7 and Gemini on Vertex AI (`@ai-sdk/google-vertex`). See
+`app/agent/README.md` for the architecture, setup and per-step costs, and `app/agent/KNOWLEDGE.md` for plugging in
+company catalogs, rules and reference designs.
+
+| Recipe step | File | AI SDK API |
+|---|---|---|
+| 0 | `prompt.ts`, `knowledge.ts` | `embed` / `embedMany` / `cosineSimilarity` (keyword fallback) |
+| 1 | `generate.ts` | `streamText`, DSL with `%% R1..Rn` + `%% PLAN`, line callback |
+| 2 | `validate.ts` | code auto-fix; `generateText` repair ×0–1 |
+| 3 | `coverage.ts`, `ops.ts` | `generateText` + `Output.object` (check, then IR ops); fixed loop, ≤2 rounds, no delete |
+| 5 | `compose.ts` | `generateText` + `Output.object` delta (≤60) → engine re-route, gated |
+| 4, 6, 7 | engine + `src/concepts/tier-rails/analysis.ts` | code |
+| edit | `pipeline.ts` `editDiagram` | `Output.object` IR ops |
+
+Status:
+- Offline tests (`npm run test:agent`, AI SDK mock models) pass.
+- **No live Gemini run yet.** Open items 1–2 above still apply.
+- The R1..Rn checklist in the prompt and the generated family table are untested prompt changes.

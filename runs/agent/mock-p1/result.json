@@ -1,0 +1,502 @@
+{
+ "requestId": "diag-mx91kqyb-g25tt",
+ "ir": "%% R1: Open Connect PoP with peering edge to ISPs and IXPs\n%% R2: AWS control plane reached over Direct Connect\n%% R3: optional studio media fabric\n%% R4: DDoS scrubbing at the PoP edge\n%% R5: BoM table, top risks and Day-2 operations\n%% PLAN: Split-plane design. Row 0: Internet/IXP/ISP zone beside the AWS control-plane plane; row 1: Open Connect PoP beside the Direct Connect edge; row 2: studio fabric under the DX edge; ops band last.\n%% Peering edge = 7800R3 (full tables via FlexRoute, AlgoMatch ACLs, VOQ deep buffer for egress microbursts and 400G-to-100G ISP speed mismatch).\n%% OCA leaves = 7280R3 (deep buffer for incast/egress bursts toward LACP-bundled OCAs); PoP spine = 7060X5 (shallow, low latency, high radix, eBGP L3LS).\n%% Control plane is isolated: AWS Direct Connect lands on a dedicated 7280R3A pair and reaches the PoP only via a separate control VRF.\n%% Studio fabric is X-series (7060X5 spine, 7050X4 leaf) for low-latency east-west EVPN-VXLAN; optional and kept apart from video egress.\n%% Flow: AWS control request -> Direct Connect -> PoP -> OCA -> video stream egress to the ISP. Ops band: CloudVision, AVD, gNMI.\ntitle \"Netflix: Open Connect PoP on Arista\" sub=\"Split-plane: eBGP L3LS, EVPN-VXLAN for studio, RPKI + graceful shutdown at peering, LACP to OCAs\"\ntiers ext:\"Internet / AWS\" edge:\"Peering / DX edge\" spine:\"Spine\" leaf:\"Leaf\" svc:\"OCA / studio\"\nsite net \"ISPs, IXPs & transit\" at=0,0 kind=zone tone=slate\n  ext: svc isp \"Eyeball ISP\" internet | svc ixp \"IXP\" cloud | svc tr \"Transit\" internet\nend\nsite aws \"AWS control plane\" at=1,0 kind=plane tone=amber\n  ext: svc api \"Control APIs\" cloud | svc dx \"Direct Connect\" cloud\n  api -- dx \"private VIF\"\nend\nsite pop \"Open Connect PoP\" at=0,1 tone=blue\n  edge:  pair pe \"Peering edge\" 7800R3 badge=FlexRoute,AlgoMatch,VOQ\n  spine: pair sp \"PoP spine\" 7060X5\n  leaf:  pair ol \"OCA leaf\" 7280R3\n  svc:   svc oca \"Open Connect Appliances\" server x400\n  pe == sp \"4x400G\"\n  mesh spine -- leaf \"eBGP 2x400G\"\n  ol == oca \"LACP 2x100G\"\n  svc: svc ddos \"DDoS scrubbing\" firewall\n  pe -- ddos \"scrub 2x100G\"\nend\nsite cp \"Control-plane edge\" at=1,1 tone=amber\n  edge: pair dxe \"DX edge\" 7280R3A badge=MACsec\nend\nsite studio \"Studio media fabric (optional)\" at=1,2 tone=purple\n  spine: pair ssp \"Studio spine\" 7060X5\n  leaf:  pair sl \"Studio leaf\" 7050X4\n  svc:   svc ed \"Edit / render\" gpu x60 | svc ms \"Media storage\" storage\n  mesh spine -- leaf \"EVPN-VXLAN\"\n  sl == ed \"2x100G\"\n  sl == ms \"4x100G\"\nend\nsite ops \"Management & telemetry\" at=0,3 span=2 kind=band tone=amber\n  svc: svc cvp \"CloudVision\" controller | svc avd \"AVD + GitOps\" service | svc tel \"gNMI / OpenConfig\" database | dev oob \"OOB mgmt\" 720XP x8\nend\nnet.isp -p- pop.pe \"IXP / PNI 100G\"\nnet.ixp -p- pop.pe \"IXP eBGP\"\nnet.tr -p- pop.pe \"Transit 2x100G\"\naws.dx -- cp.dxe \"DX 2x10G\"\ncp.dxe -w- pop.sp \"Control VRF\"\ncp.dxe -- studio.ssp \"Studio sync\"\nops.cvp .. pop \"gNMI\"\nops.cvp .. cp \"gNMI\"\nops.cvp .. studio \"gNMI\"\nflow ctl \"AWS request to ISP stream\" tone=red: aws.api > aws.dx > cp.dxe > pop.sp > pop.ol > pop.oca > pop.ol > pop.sp > pop.pe > net.isp\npanel bom \"Bill of materials\" table: Role | Model | Qty | Why\n  row: Peering edge | 7800R3 | 2 | full tables, VOQ, AlgoMatch\n  row: OCA leaf | 7280R3 | 8 | deep buffer, 400G to 100G\n  row: PoP spine | 7060X5 | 4 | low latency, high radix\n  row: DX edge | 7280R3A | 2 | MACsec, control isolation\n  row: Studio spine | 7060X5 | 2 | EVPN-VXLAN fabric\n  row: Studio leaf | 7050X4 | 4 | 100G media hosts\n  row: OOB | 720XP | 8 | management\npanel risks \"Top 3 risks\"\n  - \"Egress microbursts overflow shallow buffers\" @pop.ol\n  - \"Full-table or leak event at peering edge\" @pop.pe\n  - \"Control-plane path couples DX to PoP\" @cp.dxe\n  - \"Scrubbing capacity below attack peak\" @pop.ddos\npanel day2 \"Day-2 operations\"\n  - \"CloudVision change control, hitless EOS upgrades (SSU)\"\n  - \"AVD + Git CI renders configs; gNMI/OpenConfig streaming\"\n  - \"Telemetry alerts on microbursts and degraded paths\"\npanel notes \"Design notes\"\n  - \"R-series: peering, OCA leaf, DX edge; X-series: spine, studio\"\n  - \"RPKI origin validation and graceful shutdown on all peers\"\n  - \"Mitigations: VOQ buffers, max-prefix and RPKI, separate control VRF\"\n",
+ "plan": [
+  "Split-plane design. Row 0: Internet/IXP/ISP zone beside the AWS control-plane plane; row 1: Open Connect PoP beside the Direct Connect edge; row 2: studio fabric under the DX edge; ops band last.",
+  "Peering edge = 7800R3 (full tables via FlexRoute, AlgoMatch ACLs, VOQ deep buffer for egress microbursts and 400G-to-100G ISP speed mismatch).",
+  "OCA leaves = 7280R3 (deep buffer for incast/egress bursts toward LACP-bundled OCAs); PoP spine = 7060X5 (shallow, low latency, high radix, eBGP L3LS).",
+  "Control plane is isolated: AWS Direct Connect lands on a dedicated 7280R3A pair and reaches the PoP only via a separate control VRF.",
+  "Studio fabric is X-series (7060X5 spine, 7050X4 leaf) for low-latency east-west EVPN-VXLAN; optional and kept apart from video egress.",
+  "Flow: AWS control request -> Direct Connect -> PoP -> OCA -> video stream egress to the ISP. Ops band: CloudVision, AVD, gNMI."
+ ],
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Open Connect PoP with peering edge to ISPs and IXPs"
+  },
+  {
+   "id": "R2",
+   "text": "AWS control plane reached over Direct Connect"
+  },
+  {
+   "id": "R3",
+   "text": "optional studio media fabric"
+  },
+  {
+   "id": "R4",
+   "text": "DDoS scrubbing at the PoP edge"
+  },
+  {
+   "id": "R5",
+   "text": "BoM table, top risks and Day-2 operations"
+  }
+ ],
+ "coverage": [
+  {
+   "id": "R1",
+   "text": "Open Connect PoP with peering edge to ISPs and IXPs",
+   "covered": true,
+   "evidence": "present"
+  },
+  {
+   "id": "R2",
+   "text": "AWS control plane reached over Direct Connect",
+   "covered": true,
+   "evidence": "present"
+  },
+  {
+   "id": "R3",
+   "text": "optional studio media fabric",
+   "covered": true,
+   "evidence": "present"
+  },
+  {
+   "id": "R4",
+   "text": "DDoS scrubbing at the PoP edge",
+   "covered": true,
+   "evidence": "present"
+  },
+  {
+   "id": "R5",
+   "text": "BoM table, top risks and Day-2 operations",
+   "covered": true,
+   "evidence": "present"
+  }
+ ],
+ "coverageRounds": [
+  {
+   "round": 1,
+   "missing": [
+    "R4"
+   ],
+   "ops": [
+    {
+     "i": 0,
+     "op": "add_row",
+     "ok": true
+    },
+    {
+     "i": 1,
+     "op": "add_link",
+     "ok": true
+    },
+    {
+     "i": 2,
+     "op": "add_panel_row",
+     "ok": true
+    },
+    {
+     "i": 3,
+     "op": "delete_line",
+     "ok": false,
+     "reason": "REJECTED: delete ops are not allowed here"
+    },
+    {
+     "i": 4,
+     "op": "add_link",
+     "ok": false,
+     "reason": "rolled back: UNKNOWN_REF pop.nope"
+    }
+   ]
+  }
+ ],
+ "retrieval": {
+  "method": "keyword",
+  "score": 0,
+  "ranking": [
+   {
+    "file": "campus.txt",
+    "score": 0
+   },
+   {
+    "file": "dc-evpn.txt",
+    "score": 0
+   },
+   {
+    "file": "hpc-storage.txt",
+    "score": 0
+   },
+   {
+    "file": "multicloud.txt",
+    "score": 0
+   },
+   {
+    "file": "sp-edge.txt",
+    "score": 0
+   }
+  ]
+ },
+ "validation": {
+  "lints": [],
+  "hard": [],
+  "repairs": [],
+  "dropped": [],
+  "repairCall": false
+ },
+ "compose": {
+  "delta": {
+   "items": {
+    "studio": {
+     "y": 1024
+    },
+    "ops": {
+     "y": 1608
+    }
+   }
+  },
+  "override": {
+   "net": {
+    "x": 0,
+    "y": 0,
+    "w": 648,
+    "h": 168
+   },
+   "aws": {
+    "x": 744,
+    "y": 0,
+    "w": 568,
+    "h": 168
+   },
+   "pop": {
+    "x": 0,
+    "y": 272,
+    "w": 648,
+    "h": 696
+   },
+   "cp": {
+    "x": 744,
+    "y": 272,
+    "w": 568,
+    "h": 696
+   },
+   "studio": {
+    "x": 744,
+    "y": 1024,
+    "w": 568,
+    "h": 520
+   },
+   "ops": {
+    "x": 0,
+    "y": 1608,
+    "w": 1312,
+    "h": 168
+   },
+   "net.isp": {
+    "x": 32,
+    "y": 64
+   },
+   "net.ixp": {
+    "x": 240,
+    "y": 64
+   },
+   "net.tr": {
+    "x": 448,
+    "y": 64
+   },
+   "aws.api": {
+    "x": 776,
+    "y": 64
+   },
+   "aws.dx": {
+    "x": 984,
+    "y": 64
+   },
+   "pop.pe.1": {
+    "x": 128,
+    "y": 336
+   },
+   "pop.pe.2": {
+    "x": 384,
+    "y": 336
+   },
+   "pop.sp.1": {
+    "x": 32,
+    "y": 512
+   },
+   "pop.sp.2": {
+    "x": 248,
+    "y": 512
+   },
+   "pop.ol.1": {
+    "x": 40,
+    "y": 688
+   },
+   "pop.ol.2": {
+    "x": 248,
+    "y": 688
+   },
+   "pop.oca": {
+    "x": 112,
+    "y": 864
+   },
+   "pop.ddos": {
+    "x": 384,
+    "y": 864
+   },
+   "cp.dxe.1": {
+    "x": 800,
+    "y": 336
+   },
+   "cp.dxe.2": {
+    "x": 1056,
+    "y": 336
+   },
+   "studio.ssp.1": {
+    "x": 840,
+    "y": 1088
+   },
+   "studio.ssp.2": {
+    "x": 1056,
+    "y": 1088
+   },
+   "studio.sl.1": {
+    "x": 848,
+    "y": 1264
+   },
+   "studio.sl.2": {
+    "x": 1056,
+    "y": 1264
+   },
+   "studio.ed": {
+    "x": 776,
+    "y": 1440
+   },
+   "studio.ms": {
+    "x": 1048,
+    "y": 1440
+   },
+   "ops.cvp": {
+    "x": 136,
+    "y": 1672
+   },
+   "ops.avd": {
+    "x": 408,
+    "y": 1672
+   },
+   "ops.tel": {
+    "x": 680,
+    "y": 1672
+   },
+   "ops.oob": {
+    "x": 952,
+    "y": 1672
+   },
+   "legend": {
+    "x": 1408,
+    "y": 0
+   },
+   "flownote0": {
+    "x": 1408,
+    "y": 264
+   },
+   "panel0": {
+    "x": 1408,
+    "y": 512
+   },
+   "panel1": {
+    "x": 1408,
+    "y": 848
+   },
+   "panel2": {
+    "x": 1408,
+    "y": 1000
+   },
+   "panel3": {
+    "x": 1408,
+    "y": 1136
+   },
+   "title": {
+    "x": 0,
+    "y": -112
+   }
+  },
+  "accepted": true,
+  "unknownIds": [],
+  "before": {
+   "name": "engine",
+   "overlaps": 0,
+   "overlapArea": 0,
+   "outOfParent": 0,
+   "edgesThruBoxes": 0,
+   "flowsThruBoxes": 0,
+   "linksThruForeignContainers": 0,
+   "crossLinks": 6,
+   "crossAll": 8,
+   "W": 1958,
+   "H": 1976,
+   "aspect": 0.991,
+   "fill": 0.548,
+   "scale1600": 0.817,
+   "scaleFit1600x1000": 0.506
+  },
+  "after": {
+   "name": "composed",
+   "overlaps": 0,
+   "overlapArea": 0,
+   "outOfParent": 0,
+   "edgesThruBoxes": 0,
+   "flowsThruBoxes": 0,
+   "linksThruForeignContainers": 0,
+   "crossLinks": 6,
+   "crossAll": 8,
+   "W": 1958,
+   "H": 1888,
+   "aspect": 1.037,
+   "fill": 0.574,
+   "scale1600": 0.817,
+   "scaleFit1600x1000": 0.53
+  }
+ },
+ "metrics": {
+  "name": "Netflix: Open Connect PoP on Arista",
+  "overlaps": 0,
+  "overlapArea": 0,
+  "outOfParent": 0,
+  "edgesThruBoxes": 0,
+  "flowsThruBoxes": 0,
+  "linksThruForeignContainers": 0,
+  "crossLinks": 6,
+  "crossAll": 8,
+  "W": 1958,
+  "H": 1888,
+  "aspect": 1.037,
+  "fill": 0.574,
+  "scale1600": 0.817,
+  "scaleFit1600x1000": 0.53
+ },
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "usage": [
+  {
+   "step": "generate",
+   "model": "mock-gemini-pro",
+   "calls": 1,
+   "inputTokens": 6000,
+   "cachedInputTokens": 0,
+   "outputTokens": 2400,
+   "reasoningTokens": 0,
+   "ms": 181
+  },
+  {
+   "step": "coverage.check",
+   "model": "mock-gemini-flash-lite",
+   "calls": 2,
+   "inputTokens": 200,
+   "cachedInputTokens": 0,
+   "outputTokens": 100,
+   "reasoningTokens": 0,
+   "ms": 38
+  },
+  {
+   "step": "coverage.ops",
+   "model": "mock-gemini-pro",
+   "calls": 1,
+   "inputTokens": 100,
+   "cachedInputTokens": 0,
+   "outputTokens": 50,
+   "reasoningTokens": 0,
+   "ms": 6
+  },
+  {
+   "step": "compose",
+   "model": "mock-gemini-pro",
+   "calls": 1,
+   "inputTokens": 100,
+   "cachedInputTokens": 0,
+   "outputTokens": 50,
+   "reasoningTokens": 0,
+   "ms": 2
+  }
+ ],
+ "totals": {
+  "calls": 5,
+  "inputTokens": 6400,
+  "cachedInputTokens": 0,
+  "outputTokens": 2600,
+  "ms": 227
+ },
+ "logs": [
+  {
+   "t": 181,
+   "step": "knowledge",
+   "level": "info",
+   "msg": "builtin: Arista catalog app mock DB (src/catalog/arista.ts) (12 SKUs), 5 examples"
+  },
+  {
+   "t": 183,
+   "step": "retrieve",
+   "level": "info",
+   "msg": "keyword: best campus.txt 0 hits (too few, no example)"
+  },
+  {
+   "t": 364,
+   "step": "generate",
+   "level": "info",
+   "msg": "73 lines, 5 requirements, finish=stop"
+  },
+  {
+   "t": 413,
+   "step": "validate",
+   "level": "info",
+   "msg": "0 repairs, 0 lints (0 hard)",
+   "data": {
+    "repairs": [],
+    "lints": []
+   }
+  },
+  {
+   "t": 662,
+   "step": "coverage",
+   "level": "info",
+   "msg": "round 1: 1 missing, 3 ops applied, 2 rejected",
+   "data": [
+    {
+     "i": 3,
+     "op": "delete_line",
+     "ok": false,
+     "reason": "REJECTED: delete ops are not allowed here"
+    },
+    {
+     "i": 4,
+     "op": "add_link",
+     "ok": false,
+     "reason": "rolled back: UNKNOWN_REF pop.nope"
+    }
+   ]
+  },
+  {
+   "t": 804,
+   "step": "compose",
+   "level": "info",
+   "msg": "2 moves; crossLinks 6->6, aspect 0.991->1.037; accepted",
+   "data": {
+    "reportTokens": 988
+   }
+  },
+  {
+   "t": 846,
+   "step": "check",
+   "level": "info",
+   "msg": "all gates pass",
+   "data": {
+    "name": "Netflix: Open Connect PoP on Arista",
+    "overlaps": 0,
+    "overlapArea": 0,
+    "outOfParent": 0,
+    "edgesThruBoxes": 0,
+    "flowsThruBoxes": 0,
+    "linksThruForeignContainers": 0,
+    "crossLinks": 6,
+    "crossAll": 8,
+    "W": 1958,
+    "H": 1888,
+    "aspect": 1.037,
+    "fill": 0.574,
+    "scale1600": 0.817,
+    "scaleFit1600x1000": 0.53
+   }
+  }
+ ]
+}

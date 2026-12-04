@@ -1,0 +1,50 @@
+%% PLAN: Peering/transit zone on top; two metro PoPs side by side (PoP East is a like= clone of PoP West) so tiers align.
+%% Peering routers 7280R3 (FlexRoute full table, deep buffer); core P routers 7800R3 modular; aggregation 7280R3 (QoS, VOQ).
+%% Content cache cluster sits in the core row next to the P router, fed by its own 7050X4 cache leaf: video stays inside the PoP.
+%% BNG is a vendor-neutral service node (svc); OLTs and subscribers use xN. Route reflectors + CloudVision in the bottom band.
+%% Flows: subscriber video from the local cache; subscriber Internet via BNG > core > peering edge > IXP.
+title "Regional ISP: peering edge, core, aggregation, BNG + edge cache" sub="SR-MPLS core, BGP-free core, iBGP RRs, 2 metro PoPs, ~350k FTTH subs"
+tiers ext:"Peers & transit" peer:"Peering edge" core:"Core" bng:"Subscriber edge" agg:"Aggregation" acc:"Access" svc:"Operations"
+site net "Peering & transit" at=0,0 span=2 kind=zone tone=slate
+  ext: svc ix "IXP fabric" internet | svc tr "Transit A + B" internet | svc pni "Content PNIs" cloud
+end
+site w "PoP West" at=0,1 tone=blue
+  peer: pair pe "Peering router" 7280R3 badge=FlexRoute,VOQ
+  core: pair cr "Core P router" 7800R3 | [cache "Edge cache cluster" tone=purple: dev cl "Cache leaf" 7050X4, svc oca "Content caches" cdn x16]
+  bng:  svc bng "BNG cluster" router x4 badge=IPoE,CGNAT
+  agg:  pair ag "Metro aggregation" 7280R3 x3
+  acc:  svc olt "OLT shelves" switch x40 | svc sub "FTTH subscribers" user sub="~175k homes"
+  pe == cr "4x400G"
+  cr == cl "2x400G"
+  cl -- oca "100G each"
+  cr == bng "4x100G"
+  bng == ag "4x100G"
+  ag -- olt "10G/100G"
+  olt -- sub "XGS-PON"
+end
+site e "PoP East" at=1,1 like=w
+site ops "Control & operations" at=0,2 span=2 kind=band tone=amber
+  svc: svc rr "BGP route reflectors" controller x2 | svc cvp "CloudVision" controller | svc ddos "DDoS detection" service | svc rad "RADIUS / AAA" database
+end
+net.ix -p- w.pe "4x100G"
+net.tr -p- w.pe "2x400G"
+net.tr -p- e.pe "2x400G"
+net.pni -p- e.pe "4x100G"
+w.cr -w- e.cr "SR-MPLS 4x400G"
+ops.rr ~~ w "iBGP RR"
+ops.rr ~~ e "iBGP RR"
+ops.cvp .. w "gNMI"
+flow vid "Video from edge cache" tone=purple: w.sub > w.olt > w.ag > w.bng > w.cr > w.cl > w.oca
+flow inet "Subscriber to Internet" tone=red: e.sub > e.olt > e.ag > e.bng > e.cr > e.pe > net.pni
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Peering edge | 7280R3 | 4 | FlexRoute full table
+  row: Core P | 7800R3 | 4 | modular 400G, VOQ
+  row: Aggregation | 7280R3 | 12 | deep buffer, H-QoS
+  row: Cache leaf | 7050X4 | 4 | dense 100G to caches
+panel risks "Top 3 risks"
+  - "Cache miss storms on big live events hit transit" @w.oca
+  - "CGNAT state on BNG limits failover" @w.bng
+  - "Single IXP port per PoP" @w.pe
+panel day2 "Day-2 operations"
+  - "SR-TE policies and flow telemetry (sFlow/IPFIX) for peering decisions"
+  - "RPKI ROV on peering routers; CloudVision for upgrades"
