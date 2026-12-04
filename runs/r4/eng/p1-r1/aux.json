@@ -1,0 +1,69 @@
+{
+ "flows": [
+  {
+   "id": "ctl",
+   "tone": "red",
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   }
+  }
+ ],
+ "siteRow": {
+  "net": 0,
+  "aws": 0,
+  "pop": 1,
+  "cp": 1,
+  "studio": 2,
+  "ops": 3
+ },
+ "tierNodes": [
+  {
+   "id": "tier-0-ext",
+   "row": 0,
+   "tier": "ext"
+  },
+  {
+   "id": "tier-1-edge",
+   "row": 1,
+   "tier": "edge"
+  },
+  {
+   "id": "tier-1-spine",
+   "row": 1,
+   "tier": "spine"
+  },
+  {
+   "id": "tier-1-leaf",
+   "row": 1,
+   "tier": "leaf"
+  },
+  {
+   "id": "tier-1-svc",
+   "row": 1,
+   "tier": "svc"
+  },
+  {
+   "id": "tier-2-spine",
+   "row": 2,
+   "tier": "spine"
+  },
+  {
+   "id": "tier-2-leaf",
+   "row": 2,
+   "tier": "leaf"
+  },
+  {
+   "id": "tier-2-svc",
+   "row": 2,
+   "tier": "svc"
+  },
+  {
+   "id": "tier-3-svc",
+   "row": 3,
+   "tier": "svc"
+  }
+ ]
+}

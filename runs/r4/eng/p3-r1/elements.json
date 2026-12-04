@@ -1,0 +1,72 @@
+{
+"canvas":{"aspect":"16:10","approxW":2200,"approxH":1400,"units":"px, absolute, top-left origin"},
+"tiers":{"spine":"Spine","leaf":"Leaf","comp":"GPU servers","svc":"Services / storage"},
+"title":{"id":"title","text":"2,048-GPU AI training cluster","w":878,"h":67,"note":"subtitle is drawn inside this box"},
+"containers":[
+{"id":"be","label":"Backend scale-out fabric","kind":"plane","parent":null,"tiers":["spine","leaf"],"children":["be.sp","be.bl"]},
+{"id":"fe","label":"Frontend network","kind":"site","parent":null,"tiers":["spine","leaf","svc"],"children":["fe.fsp.1","fe.fsp.2","fe.fl.1","fe.fl.2","fe.sch"]},
+{"id":"gpu","label":"GPU compute","kind":"zone","parent":null,"tiers":["comp"],"children":["gpu.srv"]},
+{"id":"st","label":"Storage network","kind":"site","parent":null,"tiers":["spine","leaf","svc"],"children":["st.ssp.1","st.ssp.2","st.sl.1","st.sl.2","st.pfs","st.meta"]},
+{"id":"ops","label":"OOB management & telemetry","kind":"band","parent":null,"tiers":["svc"],"children":["ops.cvp","ops.tel","ops.avd","ops.oob"]}
+],
+"nodes":[
+{"id":"be.sp","label":"Backend spine","parent":"be","tier":"spine","w":176,"h":72},
+{"id":"be.bl","label":"Rail leaf","parent":"be","tier":"leaf","w":176,"h":72},
+{"id":"fe.fsp.1","label":"Frontend spine 1","parent":"fe","tier":"spine","w":176,"h":72},
+{"id":"fe.fsp.2","label":"Frontend spine 2","parent":"fe","tier":"spine","w":176,"h":72},
+{"id":"fe.fl.1","label":"Frontend leaf 1","parent":"fe","tier":"leaf","w":176,"h":72},
+{"id":"fe.fl.2","label":"Frontend leaf 2","parent":"fe","tier":"leaf","w":176,"h":72},
+{"id":"fe.sch","label":"Scheduler","parent":"fe","tier":"svc","w":208,"h":64},
+{"id":"gpu.srv","label":"GPU servers 256 x 8 GPU","parent":"gpu","tier":"comp","w":232,"h":64},
+{"id":"st.ssp.1","label":"Storage spine 1","parent":"st","tier":"spine","w":176,"h":72},
+{"id":"st.ssp.2","label":"Storage spine 2","parent":"st","tier":"spine","w":176,"h":72},
+{"id":"st.sl.1","label":"Storage leaf 1","parent":"st","tier":"leaf","w":176,"h":72},
+{"id":"st.sl.2","label":"Storage leaf 2","parent":"st","tier":"leaf","w":176,"h":72},
+{"id":"st.pfs","label":"Parallel FS nodes","parent":"st","tier":"svc","w":208,"h":64},
+{"id":"st.meta","label":"FS metadata","parent":"st","tier":"svc","w":208,"h":64},
+{"id":"ops.cvp","label":"CloudVision","parent":"ops","tier":"svc","w":208,"h":64},
+{"id":"ops.tel","label":"gNMI / INT telemetry","parent":"ops","tier":"svc","w":208,"h":64},
+{"id":"ops.avd","label":"AVD + GitOps","parent":"ops","tier":"svc","w":208,"h":64},
+{"id":"ops.oob","label":"OOB mgmt","parent":"ops","tier":"svc","w":208,"h":64}
+],
+"panels":[
+{"id":"legend","title":"Legend","w":400,"h":216},
+{"id":"flownote0","title":"Flow: GPU-to-GPU collective","w":400,"h":136},
+{"id":"flownote1","title":"Flow: Checkpoint to storage","w":400,"h":160},
+{"id":"panel0","title":"Bill of materials","w":400,"h":288},
+{"id":"panel1","title":"Top 3 risks","w":400,"h":120},
+{"id":"panel2","title":"Day-2 operations","w":400,"h":136},
+{"id":"panel3","title":"Design notes","w":400,"h":160}
+],
+"edges":[
+{"id":"e0","source":"fe.fsp.1","target":"fe.fsp.2","kind":"lag","label":"MLAG"},
+{"id":"e1","source":"fe.fl.1","target":"fe.fl.2","kind":"lag","label":"MLAG"},
+{"id":"e2","source":"st.ssp.1","target":"st.ssp.2","kind":"lag","label":"MLAG"},
+{"id":"e3","source":"st.sl.1","target":"st.sl.2","kind":"lag","label":"MLAG"},
+{"id":"e4","source":"be.sp","target":"be.bl","kind":"physical","label":"800G ECMP"},
+{"id":"e5","source":"fe.fsp.1","target":"fe.fl.1","kind":"physical"},
+{"id":"e6","source":"fe.fsp.1","target":"fe.fl.2","kind":"physical"},
+{"id":"e7","source":"fe.fsp.2","target":"fe.fl.1","kind":"physical"},
+{"id":"e8","source":"fe.fsp.2","target":"fe.fl.2","kind":"physical","label":"eBGP 2x400G"},
+{"id":"e9","source":"st.ssp.1","target":"st.sl.1","kind":"physical"},
+{"id":"e10","source":"st.ssp.1","target":"st.sl.2","kind":"physical"},
+{"id":"e11","source":"st.ssp.2","target":"st.sl.1","kind":"physical"},
+{"id":"e12","source":"st.ssp.2","target":"st.sl.2","kind":"physical","label":"eBGP 2x400G"},
+{"id":"e13","source":"fe.fl.1","target":"fe.sch","kind":"lag","label":"2x100G"},
+{"id":"e14","source":"fe.fl.2","target":"fe.sch","kind":"lag"},
+{"id":"e15","source":"st.sl.1","target":"st.meta","kind":"lag","label":"2x100G"},
+{"id":"e16","source":"st.sl.2","target":"st.meta","kind":"lag"},
+{"id":"e17","source":"st.sl.1","target":"st.pfs","kind":"lag","label":"2x400G"},
+{"id":"e18","source":"st.sl.2","target":"st.pfs","kind":"lag"},
+{"id":"e19","source":"gpu.srv","target":"fe.fl.1","kind":"lag","label":"2x200G"},
+{"id":"e20","source":"gpu.srv","target":"be.bl","kind":"physical","label":"8 rails x 400G"},
+{"id":"e23","source":"fe.fsp.1","target":"st.ssp.1","kind":"physical","label":"Frontend to storage"},
+{"id":"e24","source":"ops.cvp","target":"st.ssp.1","kind":"mgmt","label":"gNMI"},
+{"id":"e25","source":"ops.cvp","target":"be.sp","kind":"mgmt","label":"gNMI"},
+{"id":"e26","source":"ops.cvp","target":"fe.fsp.1","kind":"mgmt","label":"gNMI"}
+],
+"flows":[
+{"id":"coll","label":"GPU-to-GPU collective","hops":["gpu.srv","be.bl","be.sp","be.bl","gpu.srv"]},
+{"id":"ckpt","label":"Checkpoint to storage","hops":["gpu.srv","fe.fl.1","fe.fsp.1","st.ssp.1","st.sl.1","st.pfs"]}
+]
+}

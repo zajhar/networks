@@ -1,0 +1,58 @@
+{
+ "flows": [
+  {
+   "id": "coll",
+   "tone": "purple",
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#7e22ce",
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "id": "ckpt",
+   "tone": "amber",
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b45309",
+    "width": 16,
+    "height": 16
+   }
+  }
+ ],
+ "siteRow": {
+  "srv": 0,
+  "bk": 1,
+  "fe": 1,
+  "st": 1,
+  "ops": 2
+ },
+ "tierNodes": [
+  {
+   "id": "tier-0-ext",
+   "row": 0,
+   "tier": "ext"
+  },
+  {
+   "id": "tier-1-spine",
+   "row": 1,
+   "tier": "spine"
+  },
+  {
+   "id": "tier-1-leaf",
+   "row": 1,
+   "tier": "leaf"
+  },
+  {
+   "id": "tier-1-svc",
+   "row": 1,
+   "tier": "svc"
+  },
+  {
+   "id": "tier-2-svc",
+   "row": 2,
+   "tier": "svc"
+  }
+ ]
+}

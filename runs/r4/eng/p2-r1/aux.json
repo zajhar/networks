@@ -1,0 +1,94 @@
+{
+ "flows": [
+  {
+   "id": "up",
+   "tone": "purple",
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#7e22ce",
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "id": "play",
+   "tone": "green",
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#15803d",
+    "width": 16,
+    "height": 16
+   }
+  },
+  {
+   "id": "fill",
+   "tone": "amber",
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b45309",
+    "width": 16,
+    "height": 16
+   }
+  }
+ ],
+ "siteRow": {
+  "net": 0,
+  "pop1": 1,
+  "pop2": 1,
+  "dc1": 2,
+  "dc2": 2,
+  "ops": 3
+ },
+ "tierNodes": [
+  {
+   "id": "tier-0-ext",
+   "row": 0,
+   "tier": "ext"
+  },
+  {
+   "id": "tier-1-edge",
+   "row": 1,
+   "tier": "edge"
+  },
+  {
+   "id": "tier-1-leaf",
+   "row": 1,
+   "tier": "leaf"
+  },
+  {
+   "id": "tier-1-app",
+   "row": 1,
+   "tier": "app"
+  },
+  {
+   "id": "tier-2-edge",
+   "row": 2,
+   "tier": "edge"
+  },
+  {
+   "id": "tier-2-spine",
+   "row": 2,
+   "tier": "spine"
+  },
+  {
+   "id": "tier-2-leaf",
+   "row": 2,
+   "tier": "leaf"
+  },
+  {
+   "id": "tier-2-app",
+   "row": 2,
+   "tier": "app"
+  },
+  {
+   "id": "tier-2-store",
+   "row": 2,
+   "tier": "store"
+  },
+  {
+   "id": "tier-3-svc",
+   "row": 3,
+   "tier": "svc"
+  }
+ ]
+}

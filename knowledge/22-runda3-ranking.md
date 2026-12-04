@@ -118,3 +118,17 @@ prompt ─► [LLM] ekstrakcja checklisty R1..Rn z promptu (lub w PLAN tej samej
   - `app/scripts/orch3.ts` (agent ops, `NOCOV=1`), `app/scripts/flowcheck.ts`, `app/scripts/r3-batch.sh`;
   - silniki `app/src/concepts/{tier-rails,area-map}/`.
 - **Ocena:** `runs/r3/build-judge.py`, `runs/r3/agg.py`, `runs/r3/judge/summary.txt`.
+
+## Dopisek — runda 4: LLM jako silnik geometrii (szczegóły: `23-llm-jako-silnik.md`)
+
+Ta sama treść (A-dsl3), różna geometria; skala r4 (nieporównywalna bezpośrednio z r3):
+
+| Wariant | Overall r4 | vs pełny kod (pary) |
+|---|---|---|
+| HYB: kod + 1 LLM-vision poprawka rozmieszczenia | 5.42 | +0.50 (4/6) |
+| L3: 3 wywołania LLM (makro → wnętrza → vision fix) | 5.25 | +0.33 |
+| CODE: pełny silnik (rozmieszczenie + routing) | 4.92 | — |
+| L1: 1 wywołanie LLM | 4.67 | −0.25 |
+| NOROUTE: kod bez routingu | 4.00 | −0.92 |
+
+Wniosek: LLM nadaje się do **rozmieszczenia** (zwłaszcza z pętlą vision), a **routing** krawędzi powinien zostać w kodzie.
