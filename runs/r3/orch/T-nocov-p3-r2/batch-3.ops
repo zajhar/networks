@@ -1,0 +1,16 @@
+{"op":"add_panel","kind":"bom","title":"Bill of materials","columns":["Role","Model","Qty","Why"]}
+{"op":"add_panel_row","panel":"bom","cells":["Backend rail leaf","7060X5","64","32x400G down/32 up, low latency, 1:1"]}
+{"op":"add_panel_row","panel":"bom","cells":["Backend spine","7800R4","4 chassis","800G radix, VOQ, deep buffer absorbs incast"]}
+{"op":"add_panel_row","panel":"bom","cells":["Frontend leaf","7060X5","16","400G, shallow buffer ok"]}
+{"op":"add_panel_row","panel":"bom","cells":["Frontend spine","7060X6","4","64x800G radix, low cost"]}
+{"op":"add_panel_row","panel":"bom","cells":["Storage leaf","7060X6","8","800G to PFS nodes"]}
+{"op":"add_panel_row","panel":"bom","cells":["OOB","720XP","40","1G mgmt per server/switch"]}
+{"op":"add_panel_row","panel":"bom","cells":["Mgmt","CloudVision","1","telemetry, change control"]}
+{"op":"add_panel","kind":"risks","title":"Top 3 risks"}
+{"op":"add_panel_row","panel":"risks","text":"Elephant-flow hash collisions create hot links and tail latency","ref":"be.sp"}
+{"op":"add_panel_row","panel":"risks","text":"PFC storm or deadlock pauses a whole rail","ref":"be.lfa"}
+{"op":"add_panel_row","panel":"risks","text":"Storage checkpoint bursts congest frontend uplinks","ref":"fe.sp"}
+{"op":"add_panel","kind":"notes","title":"Design notes"}
+{"op":"add_panel_row","panel":"notes","rows":["RoCEv2: PFC on lossless priority 3/4 with watchdog; ECN marking (WRED) on queues; DCQCN at NICs; dedicated CNP priority","Load balancing: dynamic load balancing (flowlet) and RSHP/cluster packet spraying on rail leaves; per-flow ECMP with entropy, adaptive routing on spines for elephant flows","Buffer/radix: 7800R4 spines give deep VOQ buffer and 576x800G radix; 7060X5/X6 shallow buffer minimizes latency, Tomahawk radix for leaf and frontend","Rail optimized: GPU rail i connects to rail leaf i, so same-rail traffic is 1 hop; 8 leaves per rail group","Failure domains: one rail leaf loss degrades one rail of 32 servers; spine chassis loss removes 25% bandwidth; frontend/storage/OOB isolated from backend"]}
+{"op":"add_panel","kind":"day2","title":"Day-2 operations"}
+{"op":"add_panel_row","panel":"day2","rows":["CloudVision streams gNMI telemetry: per-queue depth, PFC pause counters, ECN marks, CRC errors, optics DOM","Congested links flagged by ECN/pause rate and queue-depth thresholds; flapping links by link-state/BER trend alerts and auto-quarantine","Latency Analyzer and flow tracking for hot spots; change control with hitless upgrades and AVD/GitOps config"]}

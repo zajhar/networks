@@ -1,0 +1,20 @@
+{"op":"title","text":"Video platform: 2 regions + 2 edge PoPs","sub":"10M uploads/day, 5M concurrent viewers; L3LS eBGP, EVPN-VXLAN, VRF per traffic class"}
+{"op":"tiers","tiers":{"ext":"Internet","pop":"Edge PoP","edge":"DC edge / DCI","spine":"Spine","leaf":"Leaf","svc":"Services"}}
+{"op":"plan","text":"PLAN: Internet zone on top (uploaders, viewers); PoP1/PoP2 under it; Region1/Region2 mirrored below with like=."}
+{"op":"plan","text":"R-series (deep buffer) for PoP edge, DC border/DCI, storage and origin leaves; X-series for spines, ingest and GPU leaves."}
+{"op":"plan","text":"VRFs: APP (latency-sensitive metadata), BULK (upload/transcode), STORE (replication), EGRESS (streaming). CloudVision band at bottom."}
+{"op":"add_site","id":"net","label":"Internet and users","at":"0,0","span":2,"kind":"zone","tone":"slate"}
+{"op":"add_row","site":"net","tier":"ext","items":["svc up \"Creators (uploads)\" user x400","svc isp \"Transit / IXP\" internet","svc vw \"Viewers\" user x5M"]}
+{"op":"add_site","id":"pop1","label":"Edge PoP 1","at":"0,1","tone":"teal"}
+{"op":"add_row","site":"pop1","tier":"pop","items":["pair pr \"PoP router\" 7280R3","dev ce \"Cache leaf\" 7050X4","svc cdn \"CDN cache nodes\" cdn x200"]}
+{"op":"add_link","site":"pop1","a":"pr","type":"==","b":"ce","label":"2x100G"}
+{"op":"add_link","site":"pop1","a":"ce","type":"--","b":"cdn","label":"100G"}
+{"op":"add_site","id":"pop2","label":"Edge PoP 2","at":"1,1","like":"pop1"}
+{"op":"add_site","id":"dc1","label":"Region 1 DC","at":"0,2","tone":"blue"}
+{"op":"add_row","site":"dc1","tier":"edge","items":"pair be \"Border / DCI\" 7280R3 badge=MACsec,VOQ"}
+{"op":"add_row","site":"dc1","tier":"spine","items":"pair sp \"Spine\" 7060X5"}
+{"op":"add_row","site":"dc1","tier":"leaf","items":["pair il \"Ingest leaf\" 7050X4","pair gl \"GPU leaf\" 7060X5","pair sl \"Storage leaf\" 7280R3","pair ol \"Origin leaf\" 7280R3"]}
+{"op":"add_row","site":"dc1","tier":"svc","items":["[ing \"Ingest + queues\" tone=amber: svc gw \"Upload gateway\" service x20, svc q \"Processing queues\" queue]","[prc \"Transcode + metadata\" tone=purple: svc tc \"Transcode GPU\" gpu x500, svc md \"Metadata DB\" database]","[sto \"Object storage\" tone=green: svc os \"Object store\" storage x40]","[org \"Origin delivery\" tone=red: svc og \"Origin cache\" cdn x30]"]}
+{"op":"add_site","id":"dc2","label":"Region 2 DC","at":"1,2","like":"dc1"}
+{"op":"add_site","id":"ops","label":"Management and telemetry","at":"0,3","span":2,"kind":"band","tone":"amber"}
+{"op":"add_row","site":"ops","tier":"svc","items":["svc cvp \"CloudVision\" controller","svc avd \"AVD + GitOps\" service","svc tel \"gNMI / sFlow / INT\" database","dev oob \"OOB mgmt\" 720XP x6"]}

@@ -1,14 +1,24 @@
 import json,glob,re,collections,statistics as st
 J='runs/r3/judge'; key=json.load(open(f'{J}/key.json'))
-per=collections.defaultdict(dict)
+per=collections.defaultdict(dict); refs=collections.defaultdict(dict)
 for f in glob.glob(f'{J}/p?-b?.*.json'):
   judge=f.split('.')[-2]
   try: d=json.load(open(f))
   except Exception as e: print('bad',f,e); continue
   for code,s in d.items():
-    if code in key: per[key[code]][judge]=s
+    if code in key:
+      n=key[code]
+      if n.startswith('REF:'): refs[n[4:]][judge]=s
+      else: per[n][judge]=s
 ov=lambda n: st.mean(s['overall'] for s in per[n].values())
 dimv=lambda n,dim: st.mean(s[dim] for s in per[n].values())
+# calibrate the separately judged T-nocov batch (b5) with re-scored reference items
+if refs:
+  rov=lambda n: st.mean(x['overall'] for x in refs[n].values())
+  off5=st.mean(rov(n)-st.mean(x['overall'] for x in per[n].values()) for n in refs)
+  print(f'b5 calibration: refs scored {off5:+.2f} vs main batches (n={len(refs)}); T-nocov adjusted by {-off5:+.2f}')
+  for n in [n for n in per if n.startswith('T-nocov')]:
+    for j in per[n]: per[n][j]=dict(per[n][j],overall=per[n][j]['overall']-off5)
 arm=lambda n: re.sub(r'-p\d-r\d$','',n)
 arms=collections.defaultdict(list)
 for n in per: arms[arm(n)].append(n)

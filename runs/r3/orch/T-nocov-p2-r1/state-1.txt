@@ -1,0 +1,21 @@
+title "Video platform: 2 regional DCs + 2 edge PoPs" sub="10M uploads/day, 5M concurrent viewers; Arista L3LS, eBGP underlay, EVPN-VXLAN, VRFs APP/BULK/STORAGE"
+tiers ext:"Internet / users" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+%% PLAN: Users zone on top; two PoPs (row 1) above their regional DCs (row 2, mirrored with like=); CloudVision band at bottom.
+%% R-series (deep buffer) for PoP/DC edge, DCI and storage/origin leaves; X-series for spines, app and GPU leaves (low latency, high radix).
+%% Traffic classes: latency-sensitive app (VRF APP), bulk video transfer (VRF BULK), storage replication (VRF STORAGE, DCI), streaming egress via PoPs.
+site pop1 "Edge PoP 1" at=0,1 kind=zone tone=teal
+  pop: dev pr "PoP router" 7280R3 | svc cache "Edge cache" cdn x40
+end
+site pop2 "Edge PoP 2" at=1,1 like=pop1
+end
+site dc1 "Region DC1" at=0,2 tone=blue
+  edge: pair be "Border / DCI" 7280R3 badge=MACsec,VOQ
+  spine: pair sp "Spine" 7060X5
+  leaf: pair al "App leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair sl "Storage/origin leaf" 7280R3
+  svc: [app "VRF APP" tone=green: svc ing "Upload ingress" service x20, svc q "Processing queues" queue, svc md "Metadata svc" database] | [gpuz "VRF BULK" tone=purple: svc gpu "Transcode GPU workers" gpu x400] | [stor "VRF STORAGE" tone=amber: svc os "Object storage" storage, svc org "Origin delivery" cdn x30]
+end
+site dc2 "Region DC2" at=1,2 like=dc1
+end
+site ops "Management, automation and telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI + INT/LANZ collector" database | dev oob "OOB mgmt" 720XP x8
+end

@@ -1,0 +1,20 @@
+b5 calibration: refs scored -0.36 vs main batches (n=9); T-nocov adjusted by +0.36
+arm          | ALL  | P1   | P2   | P3   | layout compl corr style | n
+T-ops        | 6.46 | 6.25 | 6.25 | 6.88 | 6.33 7.92 6.67 6.50 | 6
+N-oracle     | 5.92 | 5.50 | 7.00 | 5.25 | 5.67 7.00 6.33 5.83 | 3
+ENG          | 5.90 | 7.00 | 5.75 | 5.50 | 6.60 6.80 5.70 6.40 | 5
+R-few        | 5.71 | 4.75 | 6.50 | 5.88 | 5.50 7.42 5.83 5.83 | 6
+T-nocov      | 5.69 | 6.36 | 4.86 | 5.86 | 5.50 7.17 5.50 5.58 | 6
+PAR          | 5.67 | 6.00 | 5.00 | 6.00 | 5.50 7.33 6.00 5.83 | 3
+A-dsl        | 5.45 | 6.00 | 5.25 | 5.38 | 5.90 6.70 5.40 5.90 | 5
+A-dsl3       | 5.44 | 5.17 | 6.17 | 5.00 | 5.28 6.83 6.06 5.61 | 9
+C-critic     | 5.38 | 5.25 | 6.25 | 4.62 | 4.83 7.50 6.25 5.42 | 6
+N-select     | 5.25 | 5.00 | 5.50 | 5.25 | 5.17 6.67 6.00 5.50 | 3
+AM           | 4.54 | 4.25 | 4.25 | 5.12 | 4.00 6.58 5.83 4.75 | 6
+PARbroken    | 3.33 | 4.00 | 2.50 | 3.50 | 4.67 3.17 5.17 4.83 | 3
+paired critic+patch vs its base (A-dsl3 same rep): mean -0.08 n=6 wins 1 ties 2 losses 3
+paired same r2 A-dsl output: new engine vs old engine: mean +0.45 n=5 wins 4 ties 1 losses 0
+A-dsl3 rep noise mean|ri-rj| 0.61
+opus-vs-sonnet spearman 0.43 n 55
+calibration offset r3-r2 on 5 shared items: -0.35
+r2 arms calibrated: {'C-vision': 5.82, 'C-patch': 5.69, 'A-yaml': 5.57, 'A-json': 5.57, 'A-dsl': 5.45, 'C-agent': 5.23, 'C-2stage': 5.07, 'A-mermaid': 4.73, 'B-noplan': 4.65, 'B-noexample': 4.4, 'B-lean': 4.15}

@@ -1,0 +1,38 @@
+title "2,048-GPU AI training cluster on Arista" sub="256 servers x 8 GPUs, 400G/GPU; rail-optimized lossless RoCEv2 backend, separate frontend, storage and OOB"
+tiers srv:"GPU servers" spine:"Spine" leaf:"Leaf" svc:"Services / storage"
+%% Row 0 GPU server zone; row 1 backend (scale-out), frontend, storage fabrics side by side; OOB/CloudVision band at bottom.
+%% Backend: 8 rails, 64 rail leaves 7060X5 (32 down/32 up), 7800R4 spines (deep buffer, VOQ, 800G radix) for non-blocking 1:1.
+%% Frontend 7060X5 leaf + 7060X6 spine; storage 7060X6 leaf for 800G to PFS nodes; flows: collective path and checkpoint path.
+site gpu "GPU compute pod" at=0,0 span=3 kind=zone tone=green
+  srv: svc nodes "GPU servers 8x400G NIC" gpu x256 | svc sched "Slurm / job scheduler" service
+end
+site be "Backend fabric (RoCEv2, lossless)" at=0,1 tone=blue
+  spine: pair sp "AI spine" 7800R4 x4 badge=VOQ,deep-buffer
+  leaf: dev lfa "Rail leaf rails 0-3" 7060X5 x32 | dev lfb "Rail leaf rails 4-7" 7060X5 x32
+  lfa -- sp "32x400G ECMP"
+  lfb -- sp "32x400G ECMP"
+end
+site fe "Frontend network" at=1,1 tone=teal
+  spine: dev sp "Frontend spine" 7060X6 x4
+  leaf: dev lf "Frontend leaf" 7060X5 x16
+  lf -- sp "eBGP 2x400G"
+end
+site st "Storage network" at=2,1 tone=amber
+  leaf: dev lf "Storage leaf" 7060X6 x8
+  svc: svc pfs "Parallel FS nodes" storage x64 badge=NVMe,2x400G
+  lf == pfs "2x400G"
+end
+site ops "OOB management & telemetry" at=0,2 span=3 kind=band tone=slate
+  svc: svc cvp "CloudVision" controller | svc tel "gNMI telemetry / streaming" database | dev oob "OOB mgmt" 720XP x40
+end
+gpu.nodes -- be.lfa "rails 0-3 400G"
+gpu.nodes -- be.lfb "rails 4-7 400G"
+gpu.nodes -- fe.lf "2x200G FE NIC"
+gpu.sched -- fe.lf "job control"
+fe.sp -- st.lf "8x800G"
+ops.cvp .. be "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+ops.tel .. ops.cvp "streaming"
+flow coll "GPU-to-GPU collective (AllReduce)" tone=red: gpu.nodes > be.lfa > be.sp > be.lfb > gpu.nodes
+flow ckpt "Checkpoint to storage" tone=purple: gpu.nodes > fe.lf > fe.sp > st.lf > st.pfs

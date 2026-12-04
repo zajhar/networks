@@ -1,0 +1,48 @@
+title "Netflix on Arista: Open Connect split-plane network" sub="eBGP L3LS underlay, EVPN-VXLAN studio fabric, SR-MPLS backbone, CloudVision + AVD, AWS control plane isolated via Direct Connect"
+tiers ext:"External" edge:"Edge / peering" spine:"Core / spine" leaf:"Leaf" svc:"Services"
+%% Internet zone (ISPs, IXPs, transit) top-left above the Open Connect PoP; AWS control plane plane top-middle above the backbone/DX edge.
+%% R-series (7800R3/7280R3, VOQ deep buffer, FlexRoute, AlgoMatch) at peering edge, DX edge and OCA leaf for egress microbursts, 100G/400G to 10G/25G speed mismatch, full tables.
+%% X-series (7060X5/7050X4) for PoP spine and studio east-west low-latency fabric. Flow: AWS control request -> OCA -> ISP stream.
+site net "Internet, IXPs & ISPs" at=0,0 kind=zone tone=slate
+  ext: svc isp "ISP subscribers" user x1000 | svc ixp "IXPs" internet | svc tr "Transit" cloud
+end
+site aws "AWS control plane" at=1,0 kind=plane tone=amber
+  ext: svc cp "AWS control plane" cloud | svc dx "Direct Connect" cloud
+end
+site pop "Open Connect PoP" at=0,1 tone=blue
+  edge: pair pe "Peering edge" 7800R3 badge=VOQ,FlexRoute,AlgoMatch
+  spine: pair sp "PoP spine" 7060X5
+  leaf: pair ol "OCA leaf" 7280R3
+  svc: svc oca "Open Connect appliances" cdn x400 badge=LACP
+  pe == sp "4x400G"
+  mesh spine -- leaf "eBGP 400G"
+  ol == oca "LACP 2x100G"
+end
+site core "Backbone & AWS edge" at=1,1 tone=purple
+  edge: pair dxe "DX edge" 7280R3A badge=MACsec
+  spine: pair bb "Backbone core" 7800R3 badge=SR-MPLS
+  dxe == bb "2x400G"
+end
+site stu "Studio media fabric (optional)" at=2,1 tone=teal
+  spine: pair ssp "Studio spine" 7060X5
+  leaf: pair sl "Media leaf" 7050X4
+  svc: svc ws "Edit/render workstations" user x200 | svc stor "Studio storage" storage
+  mesh spine -- leaf "eBGP 400G"
+  sl == ws "2x25G"
+  sl == stor "2x100G"
+end
+site ops "Management & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + Git CI/CD" service | svc tel "gNMI/OpenConfig collector" database | dev oob "OOB mgmt" 720XP x6
+end
+net.isp -p- pop.pe "PNI/IXP eBGP"
+net.ixp -p- pop.pe "IXP + RPKI"
+net.tr -p- pop.pe "Transit"
+aws.cp -- aws.dx "DX"
+aws.dx -p- core.dxe "DX 2x10G/100G"
+core.bb -w- pop.pe "SR-MPLS 4x400G"
+core.bb ~~ stu.ssp "EVPN-VXLAN"
+ops.cvp .. pop "gNMI"
+ops.cvp .. core "gNMI"
+ops.cvp .. stu "gNMI"
+ops.avd .. ops.cvp "GitOps"
+flow f1 "AWS request to OCA stream" tone=red: aws.cp > aws.dx > core.dxe > core.bb > pop.pe > pop.sp > pop.ol > pop.oca > pop.ol > pop.sp > pop.pe > net.isp

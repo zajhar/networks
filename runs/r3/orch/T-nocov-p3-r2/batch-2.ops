@@ -1,0 +1,15 @@
+{"op":"add_link","site":"be","a":"lfa","type":"--","b":"sp","label":"32x400G ECMP"}
+{"op":"add_link","site":"be","a":"lfb","type":"--","b":"sp","label":"32x400G ECMP"}
+{"op":"add_link","site":"fe","a":"lf","type":"--","b":"sp","label":"eBGP 2x400G"}
+{"op":"add_link","site":"st","a":"lf","type":"==","b":"pfs","label":"2x400G"}
+{"op":"add_link","a":"gpu.nodes","type":"--","b":"be.lfa","label":"rails 0-3 400G"}
+{"op":"add_link","a":"gpu.nodes","type":"--","b":"be.lfb","label":"rails 4-7 400G"}
+{"op":"add_link","a":"gpu.nodes","type":"--","b":"fe.lf","label":"2x200G FE NIC"}
+{"op":"add_link","a":"gpu.sched","type":"--","b":"fe.lf","label":"job control"}
+{"op":"add_link","a":"fe.sp","type":"--","b":"st.lf","label":"8x800G"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"be","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"fe","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"st","label":"gNMI"}
+{"op":"add_link","a":"ops.tel","type":"..","b":"ops.cvp","label":"streaming"}
+{"op":"add_flow","id":"coll","label":"GPU-to-GPU collective (AllReduce)","tone":"red","hops":["gpu.nodes","be.lfa","be.sp","be.lfb","gpu.nodes"]}
+{"op":"add_flow","id":"ckpt","label":"Checkpoint to storage","tone":"purple","hops":["gpu.nodes","fe.lf","fe.sp","st.lf","st.pfs"]}

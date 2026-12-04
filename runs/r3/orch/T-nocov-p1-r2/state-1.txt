@@ -1,0 +1,25 @@
+title "Netflix on Arista: Open Connect PoP, peering edge, AWS control plane, studio fabric" sub="Split-plane design: eBGP L3LS underlay, EVPN-VXLAN in studio, SR option in core, EOS + CloudVision"
+tiers ext:"External" edge:"Peering / DX edge" spine:"Core / spine" leaf:"Leaf" svc:"Services"
+%% Internet zone (ISPs, IXPs, transit) and isolated AWS control plane on top; OCA PoP and studio fabric below; ops band last.
+%% R-series (7800R3, 7280R3) for peering, DX edge and OCA leaf: deep buffer VOQ for microbursts and speed mismatch, FlexRoute full tables, AlgoMatch ACLs.
+%% X-series (7060X5 spine, 7050X4 studio leaf) for low-latency shallow-buffer fabrics.
+site net "Internet, IXPs, ISPs" at=0,0 kind=zone tone=slate
+  ext: svc subs "ISP subscribers" user x1000 | svc isp "Eyeball ISPs" internet | svc ixp "IXPs" internet | svc tr "Transit" cloud
+end
+site aws "AWS control plane (separate plane)" at=1,0 kind=plane tone=amber
+  ext: svc cp "AWS control plane" cloud | svc dxc "Direct Connect" cloud
+end
+site pop "Open Connect PoP" at=0,1 tone=blue
+  edge: pair pe "Peering edge" 7800R3 | pair dxe "DX edge (control only)" 7280R3A badge=MACsec,VRF
+  spine: pair sp "Core/spine" 7060X5
+  leaf: pair ol "OCA leaf" 7280R3
+  svc: svc oca "Open Connect appliances" storage x200 | svc ctl "OCA control agent" service
+end
+site stu "Studio media fabric (optional)" at=1,1 tone=purple
+  spine: pair sp "Studio spine" 7060X5
+  leaf: pair lf "Studio leaf" 7050X4
+  svc: svc edit "Edit / grading" gpu x40 | svc stor "Media storage" storage
+end
+site ops "Day-2: CloudVision, AVD, telemetry" at=0,2 span=2 kind=band tone=teal
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + Git CI" service | svc tel "gNMI / OpenConfig" database | dev oob "OOB mgmt" 720XP x8
+end

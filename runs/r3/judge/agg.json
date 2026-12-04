@@ -702,6 +702,42 @@
     "problem": "A single border and spine per region leaves no redundancy, and the CDN cache is attached directly to the PoP router."
    }
   },
+  "T-nocov-p3-r2": {
+   "opus": {
+    "layout": 5,
+    "completeness": 8,
+    "correctness": 5,
+    "style": 6,
+    "overall": 6.361111111111111,
+    "problem": "The backend 7800R4 spines are drawn as an MLAG pair in an L3 rail fabric, and the collective path loops around the outside of the fabric box, which muddles the topology."
+   },
+   "sonnet": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 4,
+    "style": 5,
+    "overall": 5.361111111111111,
+    "problem": "Backend uses only 2 deep-buffer 7800R4 spine pairs for a non-blocking 2,048x400G fabric, which does not add up on radix and is not needed on buffers, and the flow lines wrap messily around the page."
+   }
+  },
+  "T-nocov-p3-r1": {
+   "opus": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 6,
+    "style": 6,
+    "overall": 5.361111111111111,
+    "problem": "The storage tier is inverted (spines drawn below the leaf) and the checkpoint arrows bounce leaf-spine-leaf confusingly, with an off-list 7280R3 storage leaf."
+   },
+   "sonnet": {
+    "layout": 6,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 6,
+    "overall": 6.361111111111111,
+    "problem": "Diagonal flow lines cut across group borders and the storage fabric has a dated 7280R3 leaf with overlapping line crossings through the storage spines."
+   }
+  },
   "PAR-p1-r1": {
    "sonnet": {
     "layout": 6,
@@ -718,6 +754,42 @@
     "style": 6,
     "overall": 6,
     "problem": "No 7800R3 backbone/core tier: the PoP core is shallow-buffer 7060X5, steering-to-OCA fill is drawn as a direct cross-zone link, and the DX edge oddly uplinks to the studio spine, while small text and large empty margins weaken readability."
+   }
+  },
+  "T-nocov-p2-r1": {
+   "opus": {
+    "layout": 5,
+    "completeness": 6,
+    "correctness": 5,
+    "style": 4,
+    "overall": 4.361111111111111,
+    "problem": "Each edge PoP has a single PoP router, which is a SPOF. Text is tiny on a canvas whose top third is empty, and the playback flow is only 3 steps."
+   },
+   "sonnet": {
+    "layout": 6,
+    "completeness": 6,
+    "correctness": 6,
+    "style": 5,
+    "overall": 5.361111111111111,
+    "problem": "Single PoP router per PoP (no redundancy), the viewer playback flow is a 3-step stub, and text is very small."
+   }
+  },
+  "T-nocov-p2-r2": {
+   "opus": {
+    "layout": 4,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 4,
+    "overall": 4.361111111111111,
+    "problem": "Flow lines from Transit/Viewers criss-cross diagonally across both PoPs and DCs, and a stray last-mile line plus overlapping badges make the flows hard to follow."
+   },
+   "sonnet": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 5,
+    "overall": 5.361111111111111,
+    "problem": "PoP and transit links cut diagonally across the page and overlap the edge PoP, with crowded badges and labels around the PoP routers."
    }
   },
   "A-dsl3-p3-r3": {
@@ -881,6 +953,42 @@
     "overall": 5,
     "problem": "The control-plane-edge box is empty apart from two DX edges that inexplicably run long 'studio sync' links into the studio fabric, and the risk card gives no mitigations."
    }
+  },
+  "T-nocov-p1-r1": {
+   "opus": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7.361111111111111,
+    "problem": "Large empty region on the right and between the side panels makes the canvas feel unbalanced, though content is complete."
+   },
+   "sonnet": {
+    "layout": 7,
+    "completeness": 8,
+    "correctness": 7,
+    "style": 7,
+    "overall": 7.361111111111111,
+    "problem": "Dense crossing meshes and an 11-step flow with overlapping numbered badges make the path hard to trace; no 7130 low-latency tier."
+   }
+  },
+  "T-nocov-p1-r2": {
+   "opus": {
+    "layout": 6,
+    "completeness": 7,
+    "correctness": 5,
+    "style": 6,
+    "overall": 5.361111111111111,
+    "problem": "Peering edge 1 has no uplinks to the core, and the core/spine is shallow-buffer 7060X5 between 7800R3 peering and 7280R3 leaves, which weakens the silicon story."
+   },
+   "sonnet": {
+    "layout": 5,
+    "completeness": 7,
+    "correctness": 4,
+    "style": 6,
+    "overall": 5.361111111111111,
+    "problem": "Shallow-buffer 7060X5 is used as PoP core/spine for video egress and the DX edge is hung off it, which undermines the deep-buffer justification."
+   }
   }
  },
  "rows": [
@@ -945,6 +1053,22 @@
     7.416666666666667,
     5.833333333333333,
     5.833333333333333
+   ],
+   6
+  ],
+  [
+   "T-nocov",
+   5.694444444444444,
+   [
+    6.361111111111111,
+    4.861111111111111,
+    5.861111111111111
+   ],
+   [
+    5.5,
+    7.166666666666667,
+    5.5,
+    5.583333333333333
    ],
    6
   ],

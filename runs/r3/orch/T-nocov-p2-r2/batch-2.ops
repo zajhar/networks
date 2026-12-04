@@ -1,0 +1,49 @@
+{"op":"add_row","site":"net","tier":"ext","items":["svc up \"Creators (uploads)\" user x400","svc isp \"Transit / IXP\" internet","svc vw \"Viewers (5M)\" user x500"]}
+{"op":"add_link","site":"net","a":"up","type":"--","b":"isp","label":"HTTPS/QUIC"}
+{"op":"add_mesh","site":"dc1","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_link","site":"dc1","a":"be","type":"==","b":"sp","label":"2x400G"}
+{"op":"add_link","site":"dc1","a":"il","type":"--","b":"ing","label":"BULK 100G"}
+{"op":"add_link","site":"dc1","a":"gl","type":"--","b":"prc","label":"BULK 2x100G"}
+{"op":"add_link","site":"dc1","a":"sl","type":"--","b":"sto","label":"STORE 4x100G"}
+{"op":"add_link","site":"dc1","a":"ol","type":"--","b":"org","label":"EGRESS 4x100G"}
+{"op":"add_link","site":"dc1","a":"gw","type":"--","b":"q","label":"queue"}
+{"op":"add_link","site":"dc1","a":"q","type":"--","b":"tc","label":"jobs"}
+{"op":"add_link","site":"dc1","a":"tc","type":"--","b":"os","label":"BULK"}
+{"op":"add_link","site":"dc1","a":"os","type":"--","b":"md","label":"APP RPC"}
+{"op":"add_link","site":"dc1","a":"os","type":"--","b":"og","label":"EGRESS"}
+{"op":"add_link","a":"net.isp","type":"-p-","b":"dc1.be","label":"transit"}
+{"op":"add_link","a":"net.isp","type":"-p-","b":"dc2.be","label":"transit"}
+{"op":"add_link","a":"net.isp","type":"-p-","b":"pop1.pr","label":"peering"}
+{"op":"add_link","a":"net.isp","type":"-p-","b":"pop2.pr","label":"peering"}
+{"op":"add_link","a":"net.vw","type":"--","b":"pop1.pr","label":"last mile"}
+{"op":"add_link","a":"net.vw","type":"--","b":"pop2.pr","label":"last mile"}
+{"op":"add_link","a":"pop1.pr","type":"-w-","b":"dc1.be","label":"backbone 2x100G"}
+{"op":"add_link","a":"pop2.pr","type":"-w-","b":"dc2.be","label":"backbone 2x100G"}
+{"op":"add_link","a":"dc1.be","type":"-w-","b":"dc2.be","label":"DCI EVPN 4x400G"}
+{"op":"add_link","a":"dc1.os","type":">>","b":"dc2.os","label":"Async replication"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"dc1","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"dc2","label":"gNMI"}
+{"op":"add_link","a":"ops.tel","type":"..","b":"pop1","label":"sFlow"}
+{"op":"add_link","a":"ops.tel","type":"..","b":"pop2","label":"sFlow"}
+{"op":"add_flow","id":"upl","label":"Upload to publish","tone":"amber","hops":["net.up","net.isp","dc1.be","dc1.sp","dc1.il","dc1.ing","dc1.gw","dc1.q","dc1.tc","dc1.os","dc1.md"]}
+{"op":"add_flow","id":"play","label":"Viewer playback","tone":"red","hops":["net.vw","pop1.pr","pop1.ce","pop1.cdn"]}
+{"op":"add_flow","id":"miss","label":"Cache-miss fill","tone":"teal","hops":["pop1.cdn","pop1.ce","pop1.pr","dc1.be","dc1.sp","dc1.ol","dc1.og"]}
+{"op":"add_panel","kind":"bom","title":"Network BoM (sizing: 5M x 6 Mbps = 30 Tbps egress, 10M uploads x 50 MB/day = 5 Gbps avg ingest)","columns":["Role","Model","Qty","Why"]}
+{"op":"add_panel_row","panel":"bom","cells":["PoP router / DC border","7280R3","12","deep buffer, FlexRoute full tables"]}
+{"op":"add_panel_row","panel":"bom","cells":["Spine","7060X5","8","400G radix, low latency"]}
+{"op":"add_panel_row","panel":"bom","cells":["Ingest / PoP cache leaf","7050X4","8","25/100G hosts"]}
+{"op":"add_panel_row","panel":"bom","cells":["GPU leaf","7060X5","8","400G, non-blocking"]}
+{"op":"add_panel_row","panel":"bom","cells":["Storage / origin leaf","7280R3","16","incast, replication bursts"]}
+{"op":"add_panel_row","panel":"bom","cells":["OOB","720XP","6","management"]}
+{"op":"add_panel","kind":"risks","title":"Top 3 risks"}
+{"op":"add_panel_row","panel":"risks","text":"Origin/storage incast on cache-miss storms","ref":"dc1.ol"}
+{"op":"add_panel_row","panel":"risks","text":"Replication starves APP traffic without QoS","ref":"dc1.os"}
+{"op":"add_panel_row","panel":"risks","text":"PoP uplink loss shifts load to remaining PoP","ref":"pop1.pr"}
+{"op":"add_panel","kind":"notes","title":"Routing, segmentation, recovery"}
+{"op":"add_panel_row","panel":"notes","text":"eBGP L3LS underlay, EVPN-VXLAN overlay; VRFs APP, BULK, STORE, EGRESS with separate DSCP queues"}
+{"op":"add_panel_row","panel":"notes","text":"R-series where buffers/tables matter (edge, storage, origin); X-series for spine, ingest, GPU fabric"}
+{"op":"add_panel_row","panel":"notes","text":"Failure containment: per-pod fault domains, BGP max-prefix, anycast PoPs; regional recovery via DCI + async replication, DNS/anycast failover"}
+{"op":"add_panel","kind":"day2","title":"Day-2 operations"}
+{"op":"add_panel_row","panel":"day2","text":"CloudVision change control, hitless upgrades"}
+{"op":"add_panel_row","panel":"day2","text":"AVD + Git CI renders configs"}
+{"op":"add_panel_row","panel":"day2","text":"Congestion visibility: gNMI streaming, sFlow, LANZ microburst, INT"}

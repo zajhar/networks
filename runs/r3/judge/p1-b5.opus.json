@@ -1,0 +1,5 @@
+{"P15A": {"layout":7,"completeness":8,"correctness":7,"style":7,"overall":7,"problem":"Large empty region on the right and between the side panels makes the canvas feel unbalanced, though content is complete."},
+"P15B": {"layout":5,"completeness":8,"correctness":7,"style":6,"overall":6,"problem":"AWS control-plane box is mostly empty and the Direct Connect path loops awkwardly around it, while the Subscribers-ISP label overlaps."},
+"P15C": {"layout":6,"completeness":7,"correctness":5,"style":6,"overall":5,"problem":"Peering edge 1 has no uplinks to the core, and the core/spine is shallow-buffer 7060X5 between 7800R3 peering and 7280R3 leaves, which weakens the silicon story."},
+"P15D": {"layout":6,"completeness":7,"correctness":5,"style":6,"overall":6,"problem":"A single Direct Connect edge is a SPOF that contradicts the redundancy brief, and OCA leaves on shallow 7060X5 undercut the microburst rationale."},
+"P15E": {"layout":3,"completeness":6,"correctness":5,"style":4,"overall":4,"problem":"Studio fabric is stranded at the bottom with long 'studio sync' lines from DX edges, tier labels are mismatched, and the risks list no mitigations."}}

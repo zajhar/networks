@@ -1,0 +1,11 @@
+{"op":"title","text":"Netflix on Arista: Open Connect split-plane network","sub":"eBGP L3LS underlay, EVPN-VXLAN studio fabric, SR-MPLS backbone, CloudVision + AVD, AWS control plane isolated via Direct Connect"}
+{"op":"tiers","tiers":{"ext":"External","edge":"Edge / peering","spine":"Core / spine","leaf":"Leaf","svc":"Services"}}
+{"op":"plan","text":"Internet zone (ISPs, IXPs, transit) top-left above the Open Connect PoP; AWS control plane plane top-middle above the backbone/DX edge."}
+{"op":"plan","text":"R-series (7800R3/7280R3, VOQ deep buffer, FlexRoute, AlgoMatch) at peering edge, DX edge and OCA leaf for egress microbursts, 100G/400G to 10G/25G speed mismatch, full tables."}
+{"op":"plan","text":"X-series (7060X5/7050X4) for PoP spine and studio east-west low-latency fabric. Flow: AWS control request -> OCA -> ISP stream."}
+{"op":"add_site","id":"net","label":"Internet, IXPs & ISPs","at":"0,0","kind":"zone","tone":"slate","rows":["ext: svc isp \"ISP subscribers\" user x1000 | svc ixp \"IXPs\" internet | svc tr \"Transit\" cloud"]}
+{"op":"add_site","id":"aws","label":"AWS control plane","at":"1,0","kind":"plane","tone":"amber","rows":["ext: svc cp \"AWS control plane\" cloud | svc dx \"Direct Connect\" cloud"]}
+{"op":"add_site","id":"pop","label":"Open Connect PoP","at":"0,1","tone":"blue","rows":["edge: pair pe \"Peering edge\" 7800R3 badge=VOQ,FlexRoute,AlgoMatch","spine: pair sp \"PoP spine\" 7060X5","leaf: pair ol \"OCA leaf\" 7280R3","svc: svc oca \"Open Connect appliances\" cdn x400 badge=LACP"]}
+{"op":"add_site","id":"core","label":"Backbone & AWS edge","at":"1,1","tone":"purple","rows":["edge: pair dxe \"DX edge\" 7280R3A badge=MACsec","spine: pair bb \"Backbone core\" 7800R3 badge=SR-MPLS"]}
+{"op":"add_site","id":"stu","label":"Studio media fabric (optional)","at":"2,1","tone":"teal","rows":["spine: pair ssp \"Studio spine\" 7060X5","leaf: pair sl \"Media leaf\" 7050X4","svc: svc ws \"Edit/render workstations\" user x200 | svc stor \"Studio storage\" storage"]}
+{"op":"add_site","id":"ops","label":"Management & telemetry","at":"0,2","span":3,"kind":"band","tone":"amber","rows":["svc: svc cvp \"CloudVision\" controller | svc avd \"AVD + Git CI/CD\" service | svc tel \"gNMI/OpenConfig collector\" database | dev oob \"OOB mgmt\" 720XP x6"]}

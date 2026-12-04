@@ -1,0 +1,30 @@
+{"op":"add_mesh","site":"bk","from":"leaf","to":"spine","label":"800G, ECMP/spray"}
+{"op":"add_link","site":"fe","a":"fl","type":"==","b":"fsp","label":"2x400G"}
+{"op":"add_link","site":"fe","a":"fl","type":"--","b":"sch","label":"mgmt/API"}
+{"op":"add_link","site":"st","a":"ss","type":"==","b":"sl","label":"2x800G"}
+{"op":"add_link","site":"st","a":"sl","type":"--","b":"pfs","label":"400G NVMe-oF"}
+{"op":"add_link","a":"gpu.srv","type":"--","b":"bk.rl","label":"8x400G rails"}
+{"op":"add_link","a":"gpu.peer","type":"--","b":"bk.rl2","label":"8x400G rails"}
+{"op":"add_link","a":"gpu.srv","type":"--","b":"fe.fl","label":"2x200G FE"}
+{"op":"add_link","a":"fe.fsp","type":"--","b":"st.ss","label":"4x400G"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"bk","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"fe","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"st","label":"gNMI"}
+{"op":"add_link","a":"ops.tel","type":"..","b":"ops.cvp","label":"streaming"}
+{"op":"add_flow","id":"coll","label":"GPU-to-GPU collective (all-reduce)","tone":"blue","hops":["gpu.srv","bk.rl","bk.sp","bk.rl2","gpu.peer"]}
+{"op":"add_flow","id":"ckpt","label":"Checkpoint to storage","tone":"amber","hops":["gpu.srv","fe.fl","fe.fsp","st.ss","st.sl","st.pfs"]}
+{"op":"add_panel","kind":"bom","title":"Bill of materials","columns":["Role","Model","Qty","Why"]}
+{"op":"add_panel_row","panel":"bom","cells":["Backend rail leaf","7060X6","32","64x400G down, lowest latency, 800G up"]}
+{"op":"add_panel_row","panel":"bom","cells":["Backend spine","7060X6","16","non-blocking 2-tier, high radix; ECN/PFC not buffer"]}
+{"op":"add_panel_row","panel":"bom","cells":["Frontend leaf/spine","7060X5","8+2","400G radix for scheduler/storage access"]}
+{"op":"add_panel_row","panel":"bom","cells":["Storage spine","7800R4","2","deep buffer + VOQ for checkpoint incast"]}
+{"op":"add_panel_row","panel":"bom","cells":["Storage leaf","7280R3","8","deep buffer fixed, FS node aggregation"]}
+{"op":"add_panel_row","panel":"bom","cells":["OOB","720XP","16","management"]}
+{"op":"add_panel","kind":"risks","title":"Top 3 risks"}
+{"op":"add_panel_row","panel":"risks","text":"PFC storms/deadlock on lossless backend","ref":"bk.sp"}
+{"op":"add_panel_row","panel":"risks","text":"Elephant-flow hash collisions cut all-reduce throughput","ref":"bk.rl"}
+{"op":"add_panel_row","panel":"risks","text":"Checkpoint incast overruns storage spine","ref":"st.ss"}
+{"op":"add_panel","kind":"day2","title":"Day-2 operations"}
+{"op":"add_panel_row","panel":"day2","rows":["CloudVision gNMI streaming: queue depth, ECN marks, PFC pause counters detect congestion","Flap detection: link state and optic DOM/FEC trends, auto-alert and drain","AVD + Git CI for configs, hitless upgrades per rail"]}
+{"op":"add_panel","kind":"notes","title":"Design notes"}
+{"op":"add_panel_row","panel":"notes","rows":["RoCEv2: PFC on priority 3, ECN marking (WRED) first, DCQCN at NICs, CNP on separate queue","Elephant flows: dynamic load balancing / flowlet + packet spray, rail-optimized so rail traffic stays one leaf hop","Failure domains: one rail leaf loses 1 of 8 GPU rails per server; spine loss = 1/16 capacity","Backend 2,048x400G non-blocking: 32 leaves x 64 down, 32x800G up each","Frontend, storage and OOB are separate from backend so checkpoints never share backend queues"]}

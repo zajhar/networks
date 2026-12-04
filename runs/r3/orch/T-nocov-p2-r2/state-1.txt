@@ -1,0 +1,25 @@
+title "Video platform: 2 regions + 2 edge PoPs" sub="10M uploads/day, 5M concurrent viewers; L3LS eBGP, EVPN-VXLAN, VRF per traffic class"
+tiers ext:"Internet" pop:"Edge PoP" edge:"DC edge / DCI" spine:"Spine" leaf:"Leaf" svc:"Services"
+%% PLAN: Internet zone on top (uploaders, viewers); PoP1/PoP2 under it; Region1/Region2 mirrored below with like=.
+%% R-series (deep buffer) for PoP edge, DC border/DCI, storage and origin leaves; X-series for spines, ingest and GPU leaves.
+%% VRFs: APP (latency-sensitive metadata), BULK (upload/transcode), STORE (replication), EGRESS (streaming). CloudVision band at bottom.
+site net "Internet and users" at=0,0 span=2 kind=zone tone=slate
+end
+site pop1 "Edge PoP 1" at=0,1 tone=teal
+  pop: pair pr "PoP router" 7280R3 | dev ce "Cache leaf" 7050X4 | svc cdn "CDN cache nodes" cdn x200
+  pr == ce "2x100G"
+  ce -- cdn "100G"
+end
+site pop2 "Edge PoP 2" at=1,1 like=pop1
+end
+site dc1 "Region 1 DC" at=0,2 tone=blue
+  edge: pair be "Border / DCI" 7280R3 badge=MACsec,VOQ
+  spine: pair sp "Spine" 7060X5
+  leaf: pair il "Ingest leaf" 7050X4 | pair gl "GPU leaf" 7060X5 | pair sl "Storage leaf" 7280R3 | pair ol "Origin leaf" 7280R3
+  svc: [ing "Ingest + queues" tone=amber: svc gw "Upload gateway" service x20, svc q "Processing queues" queue] | [prc "Transcode + metadata" tone=purple: svc tc "Transcode GPU" gpu x500, svc md "Metadata DB" database] | [sto "Object storage" tone=green: svc os "Object store" storage x40] | [org "Origin delivery" tone=red: svc og "Origin cache" cdn x30]
+end
+site dc2 "Region 2 DC" at=1,2 like=dc1
+end
+site ops "Management and telemetry" at=0,3 span=2 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / sFlow / INT" database | dev oob "OOB mgmt" 720XP x6
+end

@@ -1,0 +1,9 @@
+{"op":"add_panel","kind":"bom","title":"Hardware BoM","columns":["Role","Model","Qty","Why"],"rows":[["Peering edge","7800R3","2","VOQ deep buffer, FlexRoute full tables, AlgoMatch ACLs"],["OCA leaf","7280R3","8","Absorb egress microbursts, 400G to 25G/100G speed mismatch"],["DX edge","7280R3A","2","MACsec, deep buffer, AWS isolation"],["Backbone core","7800R3","2","SR-MPLS, high-radix VOQ"],["PoP spine","7060X5","2","Low latency 400G, shallow buffer"],["Studio spine","7060X5","2","East-west low latency"],["Studio leaf","7050X4","2","EVPN-VXLAN, 25G hosts"],["OOB","720XP","6","Out-of-band management"]]}
+{"op":"add_panel","kind":"risks","title":"Top 3 risks"}
+{"op":"add_panel_row","panel":"risks","text":"Peering edge route leak or hijack; mitigated by RPKI ROV, max-prefix, graceful shutdown","ref":"pop.pe"}
+{"op":"add_panel_row","panel":"risks","text":"Egress microbursts drop video at OCA leaf; mitigated by VOQ deep buffer + LANZ streaming","ref":"pop.ol"}
+{"op":"add_panel_row","panel":"risks","text":"AWS control plane dependency over Direct Connect; mitigated by dual DX, MACsec, isolated plane","ref":"core.dxe"}
+{"op":"add_panel","kind":"day2","title":"Day-2 operations"}
+{"op":"add_panel_row","panel":"day2","rows":["CloudVision change control, hitless EOS upgrades (SSU/ISSU), rollback","AVD + Git CI/CD renders and validates configs (GitOps)","gNMI/OpenConfig streaming telemetry + LANZ for microbursts and degraded paths"]}
+{"op":"add_panel","kind":"notes","title":"Design notes"}
+{"op":"add_panel_row","panel":"notes","rows":["eBGP L3LS underlay, ECMP; EVPN-VXLAN in studio, SR-MPLS on backbone","LACP LAGs to OCAs; MLAG pairs everywhere, no single point of failure","R-series where tables/buffers matter; X-series where latency and radix matter","AWS control plane kept separate; only DX carries control traffic"]}

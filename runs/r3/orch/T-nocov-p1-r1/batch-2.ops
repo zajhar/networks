@@ -1,0 +1,19 @@
+{"op":"add_link","site":"pop","a":"pe","type":"==","b":"sp","label":"4x400G"}
+{"op":"add_mesh","site":"pop","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_link","site":"pop","a":"ol","type":"==","b":"oca","label":"LACP 2x100G"}
+{"op":"add_link","site":"core","a":"dxe","type":"==","b":"bb","label":"2x400G"}
+{"op":"add_mesh","site":"stu","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_link","site":"stu","a":"sl","type":"==","b":"ws","label":"2x25G"}
+{"op":"add_link","site":"stu","a":"sl","type":"==","b":"stor","label":"2x100G"}
+{"op":"add_link","a":"net.isp","type":"-p-","b":"pop.pe","label":"PNI/IXP eBGP"}
+{"op":"add_link","a":"net.ixp","type":"-p-","b":"pop.pe","label":"IXP + RPKI"}
+{"op":"add_link","a":"net.tr","type":"-p-","b":"pop.pe","label":"Transit"}
+{"op":"add_link","a":"aws.cp","type":"--","b":"aws.dx","label":"DX"}
+{"op":"add_link","a":"aws.dx","type":"-p-","b":"core.dxe","label":"DX 2x10G/100G"}
+{"op":"add_link","a":"core.bb","type":"-w-","b":"pop.pe","label":"SR-MPLS 4x400G"}
+{"op":"add_link","a":"core.bb","type":"~~","b":"stu.ssp","label":"EVPN-VXLAN"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"pop","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"core","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"stu","label":"gNMI"}
+{"op":"add_link","a":"ops.avd","type":"..","b":"ops.cvp","label":"GitOps"}
+{"op":"add_flow","id":"f1","label":"AWS request to OCA stream","tone":"red","hops":["aws.cp","aws.dx","core.dxe","core.bb","pop.pe","pop.sp","pop.ol","pop.oca","pop.ol","pop.sp","pop.pe","net.isp"]}

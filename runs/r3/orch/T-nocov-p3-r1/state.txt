@@ -1,0 +1,60 @@
+title "2,048-GPU AI training cluster" sub="256 servers x 8 GPU x 400G; rail-optimized RoCEv2 backend, separate frontend, storage and OOB"
+tiers gpu:"GPU servers" leaf:"Leaf" spine:"Spine" svc:"Services"
+%% Backend: 7060X6 rail leaves (32) + 16 7060X6 spines, non-blocking 2-tier, X-series for low latency; shallow buffer handled by ECN/PFC/DCQCN.
+%% Frontend 7060X5 for scheduler/storage access; storage spine 7800R4 deep buffer for checkpoint incast, storage leaf 7280R3.
+site gpu "GPU compute pod" at=0,0 span=3 kind=zone tone=slate
+  gpu: svc srv "GPU servers 8x400G" gpu x256 | svc peer "Peer GPU servers" gpu x256
+end
+site bk "Backend fabric (RoCEv2, scale-out)" at=0,1 tone=blue
+  leaf: dev rl "Rail leaf (src)" 7060X6 x32 sub="8 rails, 64x400G down" | dev rl2 "Rail leaf (dst)" 7060X6 x32
+  spine: dev sp "Backend spine" 7060X6 x16 sub="ECN+PFC, packet spray"
+  mesh leaf -- spine "800G, ECMP/spray"
+end
+site fe "Frontend network" at=1,1 tone=green
+  leaf: dev fl "Frontend leaf" 7060X5 x8
+  spine: pair fsp "Frontend spine" 7060X5
+  svc: svc sch "Job scheduler" service
+  fl == fsp "2x400G"
+  fl -- sch "mgmt/API"
+end
+site st "Storage network" at=2,1 tone=amber
+  leaf: dev sl "Storage leaf" 7280R3 x8
+  spine: pair ss "Storage spine" 7800R4 badge=VOQ,deep-buffer
+  svc: svc pfs "Parallel FS nodes" storage x32
+  ss == sl "2x800G"
+  sl -- pfs "400G NVMe-oF"
+end
+site ops "Management and telemetry (OOB)" at=0,2 span=3 kind=band tone=purple
+  svc: svc cvp "CloudVision" controller | svc tel "gNMI telemetry" database | dev oob "OOB switches" 720XP x16
+end
+gpu.srv -- bk.rl "8x400G rails"
+gpu.peer -- bk.rl2 "8x400G rails"
+gpu.srv -- fe.fl "2x200G FE"
+fe.fsp -- st.ss "4x400G"
+ops.cvp .. bk "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+ops.tel .. ops.cvp "streaming"
+flow coll "GPU-to-GPU collective (all-reduce)" tone=blue: gpu.srv > bk.rl > bk.sp > bk.rl2 > gpu.peer
+flow ckpt "Checkpoint to storage" tone=amber: gpu.srv > fe.fl > fe.fsp > st.ss > st.sl > st.pfs
+panel bom "Bill of materials" table: Role | Model | Qty | Why
+  row: Backend rail leaf | 7060X6 | 32 | 64x400G down, lowest latency, 800G up
+  row: Backend spine | 7060X6 | 16 | non-blocking 2-tier, high radix; ECN/PFC not buffer
+  row: Frontend leaf/spine | 7060X5 | 8+2 | 400G radix for scheduler/storage access
+  row: Storage spine | 7800R4 | 2 | deep buffer + VOQ for checkpoint incast
+  row: Storage leaf | 7280R3 | 8 | deep buffer fixed, FS node aggregation
+  row: OOB | 720XP | 16 | management
+panel risks "Top 3 risks"
+  - "PFC storms/deadlock on lossless backend" @bk.sp
+  - "Elephant-flow hash collisions cut all-reduce throughput" @bk.rl
+  - "Checkpoint incast overruns storage spine" @st.ss
+panel day2 "Day-2 operations"
+  - "CloudVision gNMI streaming: queue depth, ECN marks, PFC pause counters detect congestion"
+  - "Flap detection: link state and optic DOM/FEC trends, auto-alert and drain"
+  - "AVD + Git CI for configs, hitless upgrades per rail"
+panel notes "Design notes"
+  - "RoCEv2: PFC on priority 3, ECN marking (WRED) first, DCQCN at NICs, CNP on separate queue"
+  - "Elephant flows: dynamic load balancing / flowlet + packet spray, rail-optimized so rail traffic stays one leaf hop"
+  - "Failure domains: one rail leaf loses 1 of 8 GPU rails per server; spine loss = 1/16 capacity"
+  - "Backend 2,048x400G non-blocking: 32 leaves x 64 down, 32x800G up each"
+  - "Frontend, storage and OOB are separate from backend so checkpoints never share backend queues"

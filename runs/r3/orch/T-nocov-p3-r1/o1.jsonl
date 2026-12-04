@@ -1,0 +1,19 @@
+{"op":"title","text":"2,048-GPU AI training cluster","sub":"256 servers x 8 GPU x 400G; rail-optimized RoCEv2 backend, separate frontend, storage and OOB"}
+{"op":"tiers","tiers":{"gpu":"GPU servers","leaf":"Leaf","spine":"Spine","svc":"Services"}}
+{"op":"plan","text":"Backend: 7060X6 rail leaves (32) + 16 7060X6 spines, non-blocking 2-tier, X-series for low latency; shallow buffer handled by ECN/PFC/DCQCN."}
+{"op":"plan","text":"Frontend 7060X5 for scheduler/storage access; storage spine 7800R4 deep buffer for checkpoint incast, storage leaf 7280R3."}
+{"op":"add_site","id":"gpu","label":"GPU compute pod","at":"0,0","span":3,"kind":"zone","tone":"slate"}
+{"op":"add_site","id":"bk","label":"Backend fabric (RoCEv2, scale-out)","at":"0,1","tone":"blue"}
+{"op":"add_site","id":"fe","label":"Frontend network","at":"1,1","tone":"green"}
+{"op":"add_site","id":"st","label":"Storage network","at":"2,1","tone":"amber"}
+{"op":"add_site","id":"ops","label":"Management and telemetry (OOB)","at":"0,2","span":3,"kind":"band","tone":"purple"}
+{"op":"add_row","site":"gpu","tier":"gpu","items":["svc srv \"GPU servers 8x400G\" gpu x256","svc peer \"Peer GPU servers\" gpu x256"]}
+{"op":"add_row","site":"bk","tier":"leaf","items":["dev rl \"Rail leaf (src)\" 7060X6 x32 sub=\"8 rails, 64x400G down\"","dev rl2 \"Rail leaf (dst)\" 7060X6 x32"]}
+{"op":"add_row","site":"bk","tier":"spine","items":["dev sp \"Backend spine\" 7060X6 x16 sub=\"ECN+PFC, packet spray\""]}
+{"op":"add_row","site":"fe","tier":"leaf","items":["dev fl \"Frontend leaf\" 7060X5 x8"]}
+{"op":"add_row","site":"fe","tier":"spine","items":["pair fsp \"Frontend spine\" 7060X5"]}
+{"op":"add_row","site":"fe","tier":"svc","items":["svc sch \"Job scheduler\" service"]}
+{"op":"add_row","site":"st","tier":"leaf","items":["dev sl \"Storage leaf\" 7280R3 x8"]}
+{"op":"add_row","site":"st","tier":"spine","items":["pair ss \"Storage spine\" 7800R4 badge=VOQ,deep-buffer"]}
+{"op":"add_row","site":"st","tier":"svc","items":["svc pfs \"Parallel FS nodes\" storage x32"]}
+{"op":"add_row","site":"ops","tier":"svc","items":["svc cvp \"CloudVision\" controller","svc tel \"gNMI telemetry\" database","dev oob \"OOB switches\" 720XP x16"]}

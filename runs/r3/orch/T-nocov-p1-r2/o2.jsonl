@@ -1,0 +1,38 @@
+{"op":"add_link","site":"pop","a":"pe","type":"==","b":"sp","label":"4x400G"}
+{"op":"add_link","site":"pop","a":"dxe","type":"==","b":"sp","label":"2x100G"}
+{"op":"add_mesh","site":"pop","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_link","site":"pop","a":"ol","type":"==","b":"oca","label":"LACP 2x100G"}
+{"op":"add_link","site":"pop","a":"ol","type":"--","b":"ctl","label":"mgmt"}
+{"op":"add_link","site":"stu","a":"sp","type":"--","b":"lf","label":"EVPN 400G"}
+{"op":"add_mesh","site":"stu","from":"spine","to":"leaf","label":"eBGP 400G"}
+{"op":"add_link","site":"stu","a":"lf","type":"==","b":"edit","label":"2x100G"}
+{"op":"add_link","site":"stu","a":"lf","type":"==","b":"stor","label":"2x100G"}
+{"op":"add_link","a":"net.isp","type":"-p-","b":"pop.pe","label":"PNI 100G"}
+{"op":"add_link","a":"net.ixp","type":"-p-","b":"pop.pe","label":"IXP BGP+RPKI"}
+{"op":"add_link","a":"net.tr","type":"-p-","b":"pop.pe","label":"Transit"}
+{"op":"add_link","a":"net.subs","type":"--","b":"net.isp","label":"last mile"}
+{"op":"add_link","a":"aws.cp","type":"--","b":"aws.dxc","label":"DX"}
+{"op":"add_link","a":"aws.dxc","type":"-w-","b":"pop.dxe","label":"Direct Connect"}
+{"op":"add_link","a":"pop.sp","type":"-w-","b":"stu.sp","label":"SR / EVPN DCI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"pop","label":"gNMI"}
+{"op":"add_link","a":"ops.cvp","type":"..","b":"stu","label":"gNMI"}
+{"op":"add_link","a":"ops.avd","type":"..","b":"ops.cvp","label":"GitOps"}
+{"op":"add_flow","id":"f1","label":"AWS request to OCA stream","tone":"red","hops":["aws.cp","aws.dxc","pop.dxe","pop.sp","pop.ol","pop.oca","pop.ol","pop.sp","pop.pe","net.isp","net.subs"]}
+{"op":"add_panel","kind":"bom","title":"Bill of materials","columns":["Tier","Model","Qty","Why"]}
+{"op":"add_panel_row","panel":"bom","cells":["Peering edge","7800R3","4","VOQ, FlexRoute full tables, AlgoMatch ACL"]}
+{"op":"add_panel_row","panel":"bom","cells":["DX edge","7280R3A","2","MACsec, VRF split from video plane"]}
+{"op":"add_panel_row","panel":"bom","cells":["PoP spine","7060X5","4","400G radix, low latency"]}
+{"op":"add_panel_row","panel":"bom","cells":["OCA leaf","7280R3","8","deep buffer: microbursts, 100G/25G mismatch"]}
+{"op":"add_panel_row","panel":"bom","cells":["Studio spine/leaf","7060X5 / 7050X4","4 / 8","shallow buffer, EVPN-VXLAN"]}
+{"op":"add_panel_row","panel":"bom","cells":["OOB","720XP","8","management"]}
+{"op":"add_panel","kind":"risks","title":"Top 3 risks"}
+{"op":"add_panel_row","panel":"risks","text":"Egress microbursts and speed mismatch drop video; mitigated by 7280R3 VOQ deep buffers and LANZ telemetry","ref":"pop.ol"}
+{"op":"add_panel_row","panel":"risks","text":"Route leaks / hijacks and peering failures; mitigated by RPKI, graceful shutdown, FlexRoute capacity","ref":"pop.pe"}
+{"op":"add_panel_row","panel":"risks","text":"Control plane coupling to AWS; mitigated by isolated VRF and DX edge, no video transit","ref":"pop.dxe"}
+{"op":"add_panel","kind":"day2","title":"Day-2 operations"}
+{"op":"add_panel_row","panel":"day2","text":"CloudVision change control, hitless EOS upgrades (SSU, MLAG ISSU), no single point of failure"}
+{"op":"add_panel_row","panel":"day2","text":"AVD + Git CI renders and validates configs (GitOps)"}
+{"op":"add_panel_row","panel":"day2","text":"gNMI/OpenConfig streaming telemetry detects microbursts and degraded paths in real time"}
+{"op":"add_panel","kind":"notes","title":"Design notes"}
+{"op":"add_panel_row","panel":"notes","text":"eBGP L3LS underlay; EVPN-VXLAN in studio; Segment Routing in core where TE needed"}
+{"op":"add_panel_row","panel":"notes","text":"LACP LAGs to OCAs; R-series where buffers and tables matter, X-series elsewhere"}
