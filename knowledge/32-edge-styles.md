@@ -262,3 +262,5 @@ Further guidance:
   - `runs/r6/holdout/*.txt`, `runs/r6/metrics-holdout.*`;
   - `runs/r6/judge{,2,3,-holdout,-confirm}/scores*.txt` and `runs/r6/judge*-key.json` (the blind PNG copies are gitignored);
   - screenshots `screens/r6-*.png`.
+
+Decision record: `knowledge/adr/0001-structure-aware-edge-styles.md`.
