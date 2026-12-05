@@ -1,0 +1,21 @@
+title "School campus: single core, four buildings" sub="Collapsed core, building distribution, floor access"
+tiers core:"Core" dist:"Building" acc:"Floor access" svc:"Clients"
+site sch "School campus" at=0,0 tone=green
+  core: dev core "Core switch" 7280R3
+  dist: dev b1 "Building A" 7050X4 | dev b2 "Building B" 7050X4 | dev b3 "Building C" 7050X4 | dev b4 "Library" 7050X4
+  acc: dev f1 "A floor 1" 720XP | dev f2 "A floor 2" 720XP | dev f3 "B floor 1" 720XP | dev f4 "B floor 2" 720XP | dev f5 "C floors" 720XP | dev f6 "Library floor" 720XP
+  svc: svc st "Students" user x900 | svc wf "Wi-Fi" service x120 | svc lab "Labs" server x40
+  core -- b1 "10G"
+  core -- b2 "10G"
+  core -- b3 "10G"
+  core -- b4 "10G"
+  b1 -- f1
+  b1 -- f2
+  b2 -- f3
+  b2 -- f4
+  b3 -- f5
+  b4 -- f6
+  f2 -- st
+  f4 -- wf
+  f5 -- lab
+end

@@ -1,0 +1,16 @@
+# round 2: auto v2 (no pair combs, mesh>=8 as bus, hybrid collapse) vs hybrid; letters decoded with ../judge2-key.json
+opus   big A=4 B=6      (A=auto)    winner hybrid  - auto merged internet->PoP links into one band
+opus   live-p2 A=7 B=5  (A=hybrid)  winner hybrid  - auto packed user->edge flows on one row
+opus   p1 A=5 B=7       (B=auto)    winner auto    - orthogonal gNMI paths instead of stray diagonal / shared trunk
+opus   p2 A=6 B=5       (A=auto)    winner auto    - hybrid's DC2 renditions line runs along the replication line
+opus   p3 A=7 B=6       (A=hybrid)  winner hybrid  - direct rail-leaf->GPU diagonal beats a dog-leg hugging a border
+opus   small A=8 B=6    (A=auto)    winner auto    - labelled bus instead of 8 crossing mesh diagonals
+opus   tree A=7 B=8     (B=auto)    winner auto    - org-chart comb suits the tree
+sonnet big A=4 B=6      (A=auto)    winner hybrid
+sonnet live-p2 A=5 B=6  (B=auto)    winner auto
+sonnet p1 A=5 B=7       (B=auto)    winner auto
+sonnet p2 A=5 B=7       (B=hybrid)  winner hybrid
+sonnet p3 A=5 B=7       (B=auto)    winner auto
+sonnet small A=8 B=5    (A=auto)    winner auto
+sonnet tree A=7 B=7     (B=auto)    tie
+# sums auto vs hybrid: big 8-12, live-p2 11-12, p1 14-10, p2 11-12, p3 13-12, small 16-11, tree 15-14 -> auto 4 W / hybrid 3 W

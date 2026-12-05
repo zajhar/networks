@@ -1,0 +1,24 @@
+title "Small company: DC + DR" sub="2 spines, 2 MLAG leaf pairs, firewall pair, two ISPs, DR over WAN"
+tiers ext:"Internet" edge:"Edge" spine:"Spine" leaf:"Leaf" svc:"Servers"
+site inet "Internet" at=0,0 span=2 kind=zone tone=slate
+  ext: svc isp1 "ISP A" internet | svc isp2 "ISP B" internet
+end
+site dc "Primary DC" at=0,1 tone=blue
+  edge: pair fw "Firewall" firewall
+  spine: dev s1 "Spine 1" 7050X4 | dev s2 "Spine 2" 7050X4
+  leaf: pair l1 "Leaf pair 1" 7050X4 | pair l2 "Leaf pair 2" 7050X4
+  svc: svc app "App servers" server x20 | svc db "Databases" database x4
+  fw -- s1 "10G"
+  fw -- s2 "10G"
+  mesh spine -- leaf "100G"
+  l1 == app "2x25G"
+  l2 == db "2x25G"
+end
+site dr "DR site" at=1,1 tone=amber
+  leaf: pair dl "DR leaf pair" 7050X4
+  svc: svc drs "DR servers" server x6
+  dl == drs "2x25G"
+end
+inet.isp1 -p- dc.fw "1G"
+inet.isp2 -p- dc.fw "1G"
+dc.s2 -w- dr.dl "WAN 10G"

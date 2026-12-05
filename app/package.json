@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "agent": "tsx agent/cli.ts",
-    "test:agent": "tsx --test agent/*.test.ts agent/canvas/*.test.ts",
+    "test:agent": "tsx --test agent/*.test.ts agent/canvas/*.test.ts src/concepts/tier-rails/*.test.ts",
     "typecheck:agent": "tsc -p tsconfig.agent.json"
   },
   "dependencies": {

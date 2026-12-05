@@ -1,0 +1,18 @@
+# held-out (7 cases never used for tuning, auto as of round 3) - pairwise blind, decoded with ../judge-holdout-key.json
+#                         auto hybrid winner  note
+opus   h1 A-dsl3-p1-r2      8   5   auto    mgmt lines in one tidy orthogonal bus vs a diagonal across regions
+opus   h2 A-dsl3-p2-r2      7   6   auto    hybrid's gNMI merges with the async line
+opus   h3 A-dsl3-p3-r2      8   5   auto    collapsed storage-mesh bus vs 8 crossing diagonals
+opus   h4 C-critic-p2-r1    5   6   hybrid  auto packed mgmt lines into the narrow gap between regions
+opus   h5 fabric2           8   7   auto    firewall->3 spines comb (Visio-like tree)
+opus   h6 live-p1           6   7   hybrid  label sits on the gNMI T-junction
+opus   h7 tree2             8   4   auto    consistent org-chart tree vs mixed elbow+diagonals
+sonnet h1                   7   5   auto
+sonnet h2                   5   5   tie
+sonnet h3                   5   6   hybrid  flow arrows riding on the bus rail are ambiguous
+sonnet h4                   5   6   hybrid  mgmt verticals slice through the central gap
+sonnet h5/h6                -   -   excluded: its h5/h6 descriptions match the other folder's content (likely swapped); by description both favour auto
+sonnet h7                   8   6   auto
+# totals (excluding sonnet h5/h6): auto 7 W / 4 L / 1 T
+# fixes after this round (not re-judged as a held-out set): elbows between sites need a >= 64 px gap; container anchors land on the
+# site centre instead of the nearest edge (h4). Confirmation round on the changed cases: ../judge-confirm/scores.txt

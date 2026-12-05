@@ -1,0 +1,691 @@
+{
+ "meta": {
+  "title": "Retail WAN: hub and spoke",
+  "concept": "tier-rails edges=ortho",
+  "prompt": "",
+  "notes": "L9 UNKNOWN_MODEL 7020R kept as text"
+ },
+ "nodes": [
+  {
+   "id": "hq",
+   "type": "group",
+   "position": {
+    "x": 320,
+    "y": 0
+   },
+   "width": 864,
+   "height": 344,
+   "zIndex": -2,
+   "data": {
+    "label": "HQ data centre",
+    "tone": "blue",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "b1",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 448
+   },
+   "width": 224,
+   "height": 344,
+   "zIndex": -2,
+   "data": {
+    "label": "Branch 1",
+    "tone": "slate",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "b2",
+   "type": "group",
+   "position": {
+    "x": 320,
+    "y": 448
+   },
+   "width": 224,
+   "height": 344,
+   "zIndex": -2,
+   "data": {
+    "label": "Branch 2",
+    "tone": "slate",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "b3",
+   "type": "group",
+   "position": {
+    "x": 640,
+    "y": 448
+   },
+   "width": 224,
+   "height": 344,
+   "zIndex": -2,
+   "data": {
+    "label": "Branch 3",
+    "tone": "slate",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "b4",
+   "type": "group",
+   "position": {
+    "x": 960,
+    "y": 448
+   },
+   "width": 224,
+   "height": 344,
+   "zIndex": -2,
+   "data": {
+    "label": "Branch 4",
+    "tone": "slate",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "b5",
+   "type": "group",
+   "position": {
+    "x": 1280,
+    "y": 448
+   },
+   "width": 224,
+   "height": 344,
+   "zIndex": -2,
+   "data": {
+    "label": "Branch 5",
+    "tone": "slate",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "hq.saas",
+   "type": "device",
+   "parentId": "hq",
+   "position": {
+    "x": 360,
+    "y": 64
+   },
+   "data": {
+    "label": "SaaS / cloud",
+    "icon": "cloud",
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "hq.hub.1",
+   "type": "device",
+   "parentId": "hq",
+   "position": {
+    "x": 248,
+    "y": 240
+   },
+   "data": {
+    "label": "WAN hub 1",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "VXLAN"
+    ],
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "hq.hub.2",
+   "type": "device",
+   "parentId": "hq",
+   "position": {
+    "x": 456,
+    "y": 240
+   },
+   "data": {
+    "label": "WAN hub 2",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "VXLAN"
+    ],
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "b1.r",
+   "type": "device",
+   "parentId": "b1",
+   "position": {
+    "x": 32,
+    "y": 64
+   },
+   "data": {
+    "label": "Branch router",
+    "model": "7020R",
+    "icon": "router",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "b1.s",
+   "type": "device",
+   "parentId": "b1",
+   "position": {
+    "x": 32,
+    "y": 240
+   },
+   "data": {
+    "label": "Branch switch",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "b2.r",
+   "type": "device",
+   "parentId": "b2",
+   "position": {
+    "x": 32,
+    "y": 64
+   },
+   "data": {
+    "label": "Branch router",
+    "model": "7020R",
+    "icon": "router",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "b2.s",
+   "type": "device",
+   "parentId": "b2",
+   "position": {
+    "x": 32,
+    "y": 240
+   },
+   "data": {
+    "label": "Branch switch",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "b3.r",
+   "type": "device",
+   "parentId": "b3",
+   "position": {
+    "x": 32,
+    "y": 64
+   },
+   "data": {
+    "label": "Branch router",
+    "model": "7020R",
+    "icon": "router",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "b3.s",
+   "type": "device",
+   "parentId": "b3",
+   "position": {
+    "x": 32,
+    "y": 240
+   },
+   "data": {
+    "label": "Branch switch",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "b4.r",
+   "type": "device",
+   "parentId": "b4",
+   "position": {
+    "x": 32,
+    "y": 64
+   },
+   "data": {
+    "label": "Branch router",
+    "model": "7020R",
+    "icon": "router",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "b4.s",
+   "type": "device",
+   "parentId": "b4",
+   "position": {
+    "x": 32,
+    "y": 240
+   },
+   "data": {
+    "label": "Branch switch",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "b5.r",
+   "type": "device",
+   "parentId": "b5",
+   "position": {
+    "x": 32,
+    "y": 64
+   },
+   "data": {
+    "label": "Branch router",
+    "model": "7020R",
+    "icon": "router",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "b5.s",
+   "type": "device",
+   "parentId": "b5",
+   "position": {
+    "x": 32,
+    "y": 240
+   },
+   "data": {
+    "label": "Branch switch",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "tier-0-ext",
+   "type": "text",
+   "position": {
+    "x": 259,
+    "y": 88
+   },
+   "selectable": false,
+   "data": {
+    "text": "CLOUD",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-0-edge",
+   "type": "text",
+   "position": {
+    "x": 236,
+    "y": 264
+   },
+   "selectable": false,
+   "data": {
+    "text": "WAN EDGE",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-edge",
+   "type": "text",
+   "position": {
+    "x": -84,
+    "y": 536
+   },
+   "selectable": false,
+   "data": {
+    "text": "WAN EDGE",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-acc",
+   "type": "text",
+   "position": {
+    "x": -98,
+    "y": 712
+   },
+   "selectable": false,
+   "data": {
+    "text": "BRANCH LAN",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "title",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -112
+   },
+   "data": {
+    "text": "Retail WAN: hub and spoke",
+    "size": "xl"
+   }
+  },
+  {
+   "id": "subtitle",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -64
+   },
+   "data": {
+    "text": "HQ hub with five branch sites over SD-WAN",
+    "size": "md",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "legend",
+   "type": "note",
+   "position": {
+    "x": 1600,
+    "y": 0
+   },
+   "width": 400,
+   "data": {
+    "title": "Legend",
+    "lines": [
+     "thick dark solid — LAG / MLAG peer-link",
+     "thin grey solid — physical link",
+     "slate long-dash — WAN / DCI / backbone",
+     "amber device — R-series, deep buffer / VOQ",
+     "×N — representative node for N instances"
+    ],
+    "tone": "slate"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "source": "hq.hub.1",
+   "target": "hq.hub.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "HA",
+    "width": 2
+   }
+  },
+  {
+   "id": "e1",
+   "source": "b1.r",
+   "target": "b1.s",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e2",
+   "source": "b2.r",
+   "target": "b2.s",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e3",
+   "source": "b3.r",
+   "target": "b3.s",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e4",
+   "source": "b4.r",
+   "target": "b4.s",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e5",
+   "source": "b5.r",
+   "target": "b5.s",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e6",
+   "source": "hq.saas",
+   "target": "hq.hub.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "DIA",
+    "points": [
+     {
+      "x": 756,
+      "y": 128
+     },
+     {
+      "x": 756,
+      "y": 184
+     },
+     {
+      "x": 648,
+      "y": 184
+     },
+     {
+      "x": 648,
+      "y": 240
+     }
+    ]
+   }
+  },
+  {
+   "id": "e7",
+   "source": "hq.saas",
+   "target": "hq.hub.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 756,
+      "y": 128
+     },
+     {
+      "x": 756,
+      "y": 184
+     },
+     {
+      "x": 856,
+      "y": 184
+     },
+     {
+      "x": 856,
+      "y": 240
+     }
+    ]
+   }
+  },
+  {
+   "id": "e8",
+   "source": "hq.hub.1",
+   "target": "b3.r",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "wan",
+    "points": [
+     {
+      "x": 648,
+      "y": 304
+     },
+     {
+      "x": 648,
+      "y": 408
+     },
+     {
+      "x": 721,
+      "y": 408
+     },
+     {
+      "x": 721,
+      "y": 512
+     }
+    ]
+   }
+  },
+  {
+   "id": "e9",
+   "source": "hq.hub.1",
+   "target": "b2.r",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "wan",
+    "label": "SD-WAN",
+    "points": [
+     {
+      "x": 648,
+      "y": 304
+     },
+     {
+      "x": 648,
+      "y": 408
+     },
+     {
+      "x": 497,
+      "y": 408
+     },
+     {
+      "x": 497,
+      "y": 512
+     }
+    ]
+   }
+  },
+  {
+   "id": "e10",
+   "source": "hq.hub.2",
+   "target": "b4.r",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "wan",
+    "label": "SD-WAN",
+    "points": [
+     {
+      "x": 856,
+      "y": 304
+     },
+     {
+      "x": 856,
+      "y": 408
+     },
+     {
+      "x": 1007,
+      "y": 408
+     },
+     {
+      "x": 1007,
+      "y": 512
+     }
+    ]
+   }
+  },
+  {
+   "id": "e11",
+   "source": "hq.hub.1",
+   "target": "b1.r",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "wan",
+    "points": [
+     {
+      "x": 648,
+      "y": 304
+     },
+     {
+      "x": 648,
+      "y": 408
+     },
+     {
+      "x": 180,
+      "y": 408
+     },
+     {
+      "x": 180,
+      "y": 512
+     }
+    ]
+   }
+  },
+  {
+   "id": "e12",
+   "source": "hq.hub.2",
+   "target": "b5.r",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "wan",
+    "label": "SD-WAN",
+    "points": [
+     {
+      "x": 856,
+      "y": 304
+     },
+     {
+      "x": 856,
+      "y": 408
+     },
+     {
+      "x": 1324,
+      "y": 408
+     },
+     {
+      "x": 1324,
+      "y": 512
+     }
+    ]
+   }
+  }
+ ]
+}

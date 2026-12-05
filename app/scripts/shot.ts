@@ -22,8 +22,12 @@ if (native) {
 }
 const page = await browser.newPage({ viewport: { width: 2200, height: 1400 }, deviceScaleFactor: 1.5 });
 for (const n of names) {
-  await page.goto(`http://localhost:5173/?d=${n}&shot=1`);
-  await page.waitForSelector('.react-flow__node', { timeout: 15000 });
+  let ok = false;
+  for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+    try { await page.goto(`http://localhost:5173/?d=${n}&shot=1`); await page.waitForSelector('.react-flow__node', { timeout: 20000 }); ok = true; }
+    catch { console.error(`${n}: load timeout, retry ${attempt + 1}`); }
+  }
+  if (!ok) { console.error(`${n}: FAILED`); continue; }
   await page.waitForTimeout(900);
   await page.screenshot({ path: `../screens/${n}.png` });
   // metrics from DOM

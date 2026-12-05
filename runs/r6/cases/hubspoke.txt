@@ -1,0 +1,21 @@
+title "Retail WAN: hub and spoke" sub="HQ hub with five branch sites over SD-WAN"
+tiers ext:"Cloud" edge:"WAN edge" acc:"Branch LAN"
+site hq "HQ data centre" at=1,0 span=3 tone=blue
+  ext: svc saas "SaaS / cloud" cloud
+  edge: pair hub "WAN hub" 7280R3 badge=VXLAN
+  saas -- hub "DIA"
+end
+site b1 "Branch 1" at=0,1 tone=slate
+  edge: dev r "Branch router" 7020R
+  acc: dev s "Branch switch" 720XP
+  r -- s
+end
+site b2 "Branch 2" at=1,1 like=b1
+site b3 "Branch 3" at=2,1 like=b1
+site b4 "Branch 4" at=3,1 like=b1
+site b5 "Branch 5" at=4,1 like=b1
+hq.hub -w- b1.r "SD-WAN"
+hq.hub -w- b2.r "SD-WAN"
+hq.hub -w- b3.r "SD-WAN"
+hq.hub -w- b4.r "SD-WAN"
+hq.hub -w- b5.r "SD-WAN"

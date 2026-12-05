@@ -1,0 +1,17 @@
+title "Leaf-spine fabric with services" sub="4 spines, 6 leaves, border leaf pair"
+tiers ext:"WAN" border:"Border" spine:"Spine" leaf:"Leaf" svc:"Workloads"
+site dc "DC fabric" at=0,0 tone=blue
+  border: pair bl "Border leaf" 7280R3
+  spine: dev s1 "Spine 1" 7800R3 | dev s2 "Spine 2" 7800R3 | dev s3 "Spine 3" 7800R3 | dev s4 "Spine 4" 7800R3
+  leaf: dev l1 "Leaf 1" 7050X4 | dev l2 "Leaf 2" 7050X4 | dev l3 "Leaf 3" 7050X4 | dev l4 "Leaf 4" 7050X4
+  svc: svc web "Web" server x40 | svc app "App" server x40 | svc dbs "DB" database x8 | svc sto "Storage" storage x12
+  bl -- s1 "400G"
+  bl -- s2 "400G"
+  bl -- s3 "400G"
+  bl -- s4 "400G"
+  mesh spine -- leaf "eBGP 400G"
+  l1 -- web "25G"
+  l2 -- app "25G"
+  l3 -- dbs "25G"
+  l4 -- sto "100G"
+end

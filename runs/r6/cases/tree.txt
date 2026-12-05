@@ -1,0 +1,23 @@
+title "Campus: 3-tier core / distribution / access" sub="Hierarchical tree, each access switch single-homed"
+tiers ext:"Internet" core:"Core" dist:"Distribution" acc:"Access" svc:"Endpoints"
+site inet "Internet" at=0,0 kind=zone tone=slate
+  ext: svc isp "ISP" internet
+end
+site camp "Campus HQ" at=0,1 tone=blue
+  core: pair core "Core" 7280R3
+  dist: dev da "Dist A" 7050X4 | dev db "Dist B" 7050X4
+  acc: dev a1 "Access 1" 720XP | dev a2 "Access 2" 720XP | dev a3 "Access 3" 720XP | dev a4 "Access 4" 720XP | dev a5 "Access 5" 720XP | dev a6 "Access 6" 720XP
+  svc: svc u1 "Floor 1-2 users" user x200 | svc ap "Wi-Fi APs" service x60 | svc u2 "Floor 3-4 users" user x200
+  core -- da "2x100G"
+  core -- db "2x100G"
+  da -- a1 "40G"
+  da -- a2 "40G"
+  da -- a3 "40G"
+  db -- a4 "40G"
+  db -- a5 "40G"
+  db -- a6 "40G"
+  a2 -- u1
+  a3 -- ap
+  a5 -- u2
+end
+inet.isp -p- camp.core "1G"

@@ -7,9 +7,16 @@ Engine (`parse.ts` → `layout.ts` → `index.ts`, `geom.ts` router), determinis
 3. Per site: widest row = anchor, other rows centred on linked neighbours via order-preserving PAV (LLM order kept).
 4. Tier rails: one y per (macro row, tier) shared by all sites in that row => cross-site tier alignment; tier labels in left gutter.
 5. Macro grid (column widths, spans, bottom band), then cross-site alignment: upper sites slide so linked units sit above partners.
-6. Links: straight when clear and ≤70° from vertical; else orthogonal visibility-grid Dijkstra (bend + shared-track penalties,
-   soft penalty for crossing site interiors) emitted as data.points. Pair V/2×2 collapse to one route if any leg detours.
-7. Mesh: ≤16 straight fan, 17–48 bus rail with drops, >48 bundle edge.
+6. Links, style `edges` (default `auto`; `DIAGRAM_EDGES` / `?edges=` / `compile(ir, { edges })`, see knowledge/32-edge-styles.md):
+   - auto: a single device fanning out to >= 3 partners in one site -> orthogonal comb (shared trunk, one label); pair legs
+     and small meshes straight; same-site drops straight when <= 35 deg, else elbows for the whole tier pair; device links
+     between sites straight when clear and <= 70 deg, else the router; links to a whole site/group as elbows (gap >= 64 px,
+     ports spread from the container centre); a clear diagonal beats a detour > 1.3x + 80 px.
+   - hybrid (previous engine): straight when clear and <= 70 deg from vertical, else the router.
+   - router: orthogonal visibility-grid Dijkstra (bend + shared-track penalties, soft penalty for crossing site interiors),
+     emitted as data.points. Pair V/2x2 collapse to one route if any leg detours. Bends render with 7 px rounded corners.
+   - ortho / straight / octi exist as test baselines (round 6); do not expose them to users.
+7. Mesh: <= 16 straight fan (auto: >= 8 links as a bus), 17–48 bus rail with drops, > 48 bundle edge.
    Flows (max 4 flows × 14 hops, distinct tones, arrowheads in the flow tone): each hop pair u>v is one numbered step that
    follows the LINK GRAPH (links, mesh fans, bus/bundle drops as virtual routes, pair members, grp↔member and site↔unit
    membership). Direct link if any, else Dijkstra shortest linked path (mgmt links never used, overlay/replication slightly,

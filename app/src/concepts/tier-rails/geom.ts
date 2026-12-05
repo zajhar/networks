@@ -83,14 +83,18 @@ export class Channels {
       if (!m.has(k)) m.set(k, []); m.get(k)!.push({ a, b, g });
     }
   }
+  // g may hold several space-separated tokens (link group + endpoint ids): segments that share a token may share a track
+  // (siblings of one parent share its trunk, like an org-chart bus); everything else must keep its own track.
   busy(a: P, b: P, g: string): boolean {
     const horiz = Math.abs(a.y - b.y) < 0.5;
     const m = horiz ? this.h : this.v; const lo = horiz ? Math.min(a.x, b.x) : Math.min(a.y, b.y), hi = horiz ? Math.max(a.x, b.x) : Math.max(a.y, b.y);
-    const k = Math.round(horiz ? a.y : a.x);
-    for (let d = -5; d <= 5; d++) for (const s of m.get(k + d) ?? []) if (s.g !== g && s.a < hi - 1 && s.b > lo + 1) return true;
+    const k = Math.round(horiz ? a.y : a.x); const mine = g.split(' ');
+    for (let d = -5; d <= 5; d++) for (const s of m.get(k + d) ?? []) if (s.a < hi - 1 && s.b > lo + 1 && !shares(s.g, mine)) return true;
     return false;
   }
 }
+
+const shares = (g: string, mine: string[]) => g === mine.join(' ') || g.split(' ').some(t => mine.includes(t));
 
 type RouteOpts = { srcRect?: Rect; tgtRect?: Rect; obstacles: Obstacle[]; channels: Channels; group: string; extraX?: number[]; extraY?: number[]; soft?: Rect[] };
 // Orthogonal route from s to t (s/t may lie inside their own rects which are NOT obstacles).

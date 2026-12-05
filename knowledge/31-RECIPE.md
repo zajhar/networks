@@ -141,7 +141,7 @@ const { object } = await generateObject({
 
 ## Step 6: routing (code, never LLM)
 
-- **Edges:** straight if clear, otherwise orthogonal obstacle-aware routing (sparse visibility grid + Dijkstra with bend and busy-channel costs).
+- **Edges:** chosen by structure (see the line-style bullet below). The obstacle-aware orthogonal router (sparse visibility grid + Dijkstra with bend and busy-channel costs) stays the fallback for blocked, long and inter-site links.
 - **Mesh:**
   - fan if ≤16 links and no fan segment hits a box;
   - otherwise a bus rail;
@@ -153,6 +153,18 @@ const { object } = await generateObject({
   - one arrow and one step badge per step;
   - flow colour on the arrowheads.
 - **Evidence:** **[PROVEN]** routing is worth +0.92 (code with vs without routing). Engine v3 flow/mesh fixes gave +0.45 paired, 4/0. LLM routing still had 4–7 links through boxes.
+- **Line style per structure (round 6, `knowledge/32-edge-styles.md`).** `auto` is the engine default. Override it
+  with `compile(ir, { edges })`, `DIAGRAM_EDGES`, or `?edges=`; `hybrid` is the previous engine.
+  - **Trees** (one device fanning out to ≥3 children in one site): orthogonal **comb** with a shared trunk and one label.
+  - **Pair dual-homing** (K2,2) and **small meshes**: straight X / fan.
+  - **Meshes of ≥8 links**: labelled **bus**.
+  - **Device links between sites**: straight if clear and ≤70°, otherwise the obstacle router, each link on its own track.
+  - **Management links to a whole site or group**: orthogonal.
+  - **A clear diagonal** beats a detour longer than 1.3× + 80 px.
+  - **Never** let two different links share a segment.
+  - **[PROVEN]** auto vs hybrid, blind and paired: 12 W / 2 T / 0 L judge-cases (+1.86) on the tuning set, and
+    7 W / 4 L / 1 T on held-out real generations. Both loss patterns were fixed afterwards.
+  - **[PROVEN]** pure orthogonal (−1.3) and octilinear (−1.0, loses links) are worse than the mix.
 
 ## Step 7: render
 

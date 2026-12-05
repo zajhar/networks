@@ -1,0 +1,15 @@
+title "Private cloud pod" sub="3 spines, 6 leaves (3 MLAG pairs), edge firewall"
+tiers edge:"Edge" spine:"Spine" leaf:"Leaf" svc:"Hosts"
+site pod "Pod 1" at=0,0 tone=blue
+  edge: dev fw "Edge firewall" firewall
+  spine: dev s1 "Spine 1" 7060X5 | dev s2 "Spine 2" 7060X5 | dev s3 "Spine 3" 7060X5
+  leaf: pair la "Compute A" 7050X4 | pair lb "Compute B" 7050X4 | pair lc "Storage" 7280R3
+  svc: svc ha "Hypervisors A" server x32 | svc hb "Hypervisors B" server x32 | svc ss "Ceph" storage x12
+  fw -- s1 "100G"
+  fw -- s2 "100G"
+  fw -- s3 "100G"
+  mesh spine -- leaf "eBGP 100G"
+  la == ha "2x25G"
+  lb == hb "2x25G"
+  lc == ss "2x100G"
+end

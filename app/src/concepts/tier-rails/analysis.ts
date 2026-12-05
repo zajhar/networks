@@ -165,6 +165,8 @@ export type CheckMetrics = {
   name: string; overlaps: number; overlapArea: number; outOfParent: number; edgesThruBoxes: number; flowsThruBoxes: number;
   linksThruForeignContainers: number; crossLinks: number; crossAll: number; W: number; H: number; aspect: number; fill: number;
   scale1600: number; scaleFit1600x1000: number;
+  // edge-style metrics (links only, flows excluded): bends, diagonal segments, crossings at < 30 deg, total link length
+  bends: number; diagSegs: number; acuteX: number; linkLen: number; linkEdges: number;
 };
 export function checkDoc(doc: any, name = ''): CheckMetrics {
   const { byId, abs } = absMap(doc);
@@ -189,11 +191,17 @@ export function checkDoc(doc: any, name = ''): CheckMetrics {
     if (flow) thruFlow += hit; else thruLink += hit;
     if (!flow) thruCont += conts.filter((o: any) => !ancs.has(o.id) && p.slice(1).some((q: any, i: number) => segRect(p[i], q, o.b))).length;
   }
-  let xLinks = 0, xAll = 0;
+  let xLinks = 0, xAll = 0, acuteX = 0;
+  const ang = (a: Pt, b: Pt, c: Pt, d: Pt) => { const u = Math.atan2(b.y - a.y, b.x - a.x), v = Math.atan2(d.y - c.y, d.x - c.x); let t = Math.abs(u - v) % Math.PI; if (t > Math.PI / 2) t = Math.PI - t; return t * 180 / Math.PI; };
   for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) {
-    let c = 0; const P = E[i].p, Q = E[j].p;
-    for (let a = 0; a + 1 < P.length; a++) for (let b = 0; b + 1 < Q.length; b++) if (segX(P[a], P[a + 1], Q[b], Q[b + 1])) c++;
-    xAll += c; if (!E[i].flow && !E[j].flow) xLinks += c;
+    let c = 0; const P = E[i].p, Q = E[j].p; const links = !E[i].flow && !E[j].flow;
+    for (let a = 0; a + 1 < P.length; a++) for (let b = 0; b + 1 < Q.length; b++) if (segX(P[a], P[a + 1], Q[b], Q[b + 1])) { c++; if (links && ang(P[a], P[a + 1], Q[b], Q[b + 1]) < 30) acuteX++; }
+    xAll += c; if (links) xLinks += c;
+  }
+  let bends = 0, diagSegs = 0, linkLen = 0;
+  for (const { p, flow } of E) if (!flow) {
+    for (let i = 0; i + 1 < p.length; i++) { const dx = Math.abs(p[i + 1].x - p[i].x), dy = Math.abs(p[i + 1].y - p[i].y); linkLen += Math.hypot(dx, dy); if (dx > 3 && dy > 3 && Math.hypot(dx, dy) > 20) diagSegs++; }
+    for (let i = 1; i + 1 < p.length; i++) { const a = p[i - 1], b = p[i], c = p[i + 1]; if (Math.hypot(b.x - a.x, b.y - a.y) > 3 && Math.hypot(c.x - b.x, c.y - b.y) > 3 && ang(a, b, b, c) > 8) bends++; }
   }
   // canvas
   const all = [...abs.values()]; const x0 = Math.min(...all.map(b => b.x)), y0 = Math.min(...all.map(b => b.y));
@@ -204,7 +212,8 @@ export function checkDoc(doc: any, name = ''): CheckMetrics {
   const fill = grid.reduce((a, v) => a + v, 0) / (gw * gh);
   const r2 = (v: number) => Math.round(v * 1000) / 1000;
   return { name, overlaps, overlapArea: Math.round(overlapArea), outOfParent, edgesThruBoxes: thruLink, flowsThruBoxes: thruFlow, linksThruForeignContainers: thruCont,
-    crossLinks: xLinks, crossAll: xAll, W: Math.round(W), H: Math.round(H), aspect: r2(W / H), fill: r2(fill), scale1600: r2(1600 / W), scaleFit1600x1000: r2(Math.min(1600 / W, 1000 / H)) };
+    crossLinks: xLinks, crossAll: xAll, W: Math.round(W), H: Math.round(H), aspect: r2(W / H), fill: r2(fill), scale1600: r2(1600 / W), scaleFit1600x1000: r2(Math.min(1600 / W, 1000 / H)),
+    bends, diagSegs, acuteX, linkLen: Math.round(linkLen), linkEdges: E.filter((x: any) => !x.flow).length };
 }
 
 // ================= analysis for the composition corrector (problems with ids + positions)

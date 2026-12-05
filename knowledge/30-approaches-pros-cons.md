@@ -222,6 +222,27 @@ This file consolidates 5 experiment rounds (2026-12-04). Detailed reports: `20-�
   - Every mode wrapped the 8:1 strip into a ~1.4:1 grid: 2.0 → 4.0–4.5 overall, text 2.3× larger.
   - Still mediocre: one screen with 100+ devices needs **views** (overview of sites as blocks + per-site expansion).
 
+## 7b. Line style: straight vs orthogonal vs mixed (R6)
+
+Same boxes and positions in every variant; only the edges change. Scores are blind, Opus + Sonnet. Details:
+`32-edge-styles.md`.
+
+| Style | Round 1 mean (9 cases) | Paired vs hybrid | Notes |
+|---|---|---|---|
+| hybrid: straight if clear, else orthogonal (previous engine) | 6.50 | — | strong baseline |
+| **auto: structure-aware mix (now the default)** | 6.11 (v1) → final | **12 W / 2 T / 0 L, +1.86** (tuning); **7 W / 4 L / 1 T** (held-out) | comb for trees, bus for ≥8-link meshes, orthogonal management links, straight for pairs and small meshes |
+| ortho: elbows everywhere, meshes as a bus | 5.17 | — | wins only on `small` (bus); tangled shared tracks elsewhere |
+| octi: vertical / 45° / vertical | 5.50 | — | **loses links** (dual-homing collapses when 45° does not fit) |
+| straight: any angle when clear | ≈ hybrid | — | not judged separately |
+
+- **auto**
+  - ➕ Matches the structure: org-chart combs, labelled buses, and right-angle management lines read as "Visio-like".
+  - ➕ Never worse on the geometry gates; same or fewer crossings than hybrid in 15 of 17 cases.
+  - ➖ More rules to maintain. A shared trunk is safe only from a single device in one site; from an HA pair, or between
+    sites, it becomes ambiguous (both were found and fixed).
+- **Shared segments** between different links are the worst readability problem in every round. Steep crossings are
+  cheap.
+
 ---
 
 ## 8. Editing an existing diagram (R2)

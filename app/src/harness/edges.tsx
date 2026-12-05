@@ -16,6 +16,21 @@ function border(n: InternalNode, tx: number, ty: number) {
   return { x: c.x + dx * s, y: c.y + dy * s, pos };
 }
 
+// Polyline with small rounded corners at real bends (direction change > ~8 deg); radius shrinks on short segments.
+function roundedPath(pts: { x: number; y: number }[], R: number) {
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    const l1 = Math.hypot(b.x - a.x, b.y - a.y), l2 = Math.hypot(c.x - b.x, c.y - b.y);
+    const cos = l1 && l2 ? ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y)) / (l1 * l2) : 1;
+    const r = Math.min(R, l1 / 2, l2 / 2);
+    if (cos > 0.99 || r < 1) { d += ` L${b.x},${b.y}`; continue; }
+    const p1 = { x: b.x - ((b.x - a.x) / l1) * r, y: b.y - ((b.y - a.y) / l1) * r }, p2 = { x: b.x + ((c.x - b.x) / l2) * r, y: b.y + ((c.y - b.y) / l2) * r };
+    d += ` L${p1.x},${p1.y} Q${b.x},${b.y} ${p2.x},${p2.y}`;
+  }
+  const z = pts[pts.length - 1]; return d + ` L${z.x},${z.y}`;
+}
+
 export function LinkEdge({ id, source, target, data, markerEnd }: EdgeProps<Edge<LinkData, 'link'>>) {
   const s = useInternalNode(source), t = useInternalNode(target);
   if (!s || !t) return null;
@@ -25,7 +40,7 @@ export function LinkEdge({ id, source, target, data, markerEnd }: EdgeProps<Edge
   let path: string, lx: number, ly: number;
   if (data?.points && data.points.length >= 2) {
     const pts = data.points;
-    path = 'M' + pts.map(p => `${p.x},${p.y}`).join(' L');
+    path = roundedPath(pts, 7);
     const m = pts[Math.floor((pts.length - 1) / 2)], m2 = pts[Math.floor((pts.length - 1) / 2) + 1] ?? m;
     lx = (m.x + m2.x) / 2; ly = (m.y + m2.y) / 2;
   } else {

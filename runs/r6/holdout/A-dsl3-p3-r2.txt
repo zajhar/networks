@@ -1,0 +1,63 @@
+%% PLAN: GPU server zone on top (pod A / pod B, 128 servers each = 256 servers, 2,048 GPUs); three separate fabrics side by side in row 1: backend, frontend, storage; OOB/CloudVision band at the bottom.
+%% Backend: rail-optimized, non-blocking 2-tier. 7060X6 (64x800G, shallow buffer, lowest latency) for leaf and spine: 32 leaves x 64x400G down, 32x800G up, 16 spines. Buffers stay small because PFC/ECN/DCQCN keep queues short.
+%% Storage: checkpoint writes are synchronized incast, so 7800R4 (deep buffer VOQ, high radix) as storage spine, 7060X5 leaves. Frontend: 7060X5, modest 2x200G per server.
+%% Flows: GPU-to-GPU all-reduce crosses rail leaf -> spine -> rail leaf; checkpoint goes server -> client leaf -> storage spine -> node leaf -> parallel FS.
+title "AI training cluster: 2,048 GPUs on Arista" sub="256 servers x 8 GPUs x 400G; separate backend, frontend, storage and OOB networks; RoCEv2, eBGP L3"
+tiers ext:"GPU servers" spine:"Spine" leaf:"Leaf" svc:"Services"
+site srv "GPU server pods" at=0,0 span=3 kind=zone tone=slate
+  ext: svc ga "GPU pod A (128 servers)" gpu x128 | svc gb "GPU pod B (128 servers)" gpu x128
+end
+site bk "Backend fabric (RoCEv2)" at=0,1 kind=plane tone=purple
+  spine: dev bsp "Backend spine" 7060X6 x16 badge=ECN,PFC
+  leaf:  dev rla "Rail leaf rails 0-3" 7060X6 x16 | dev rlb "Rail leaf rails 4-7" 7060X6 x16
+  mesh spine -- leaf "2x800G ECMP"
+end
+site fe "Frontend network" at=1,1 tone=blue
+  spine: pair fsp "Frontend spine" 7060X5
+  leaf:  pair fl "Frontend leaf" 7060X5
+  svc:   [ctl "Control services" tone=green: svc sch "Job scheduler" service, svc reg "Registry / data prep" service]
+  mesh spine -- leaf "eBGP 2x400G"
+  fl == sch "2x100G"
+  fl == reg "2x100G"
+end
+site st "Storage network" at=2,1 tone=amber
+  spine: pair ssp "Storage spine" 7800R4 badge=VOQ,Deep buffer
+  leaf:  pair cl "Client leaf" 7060X5 | pair nl "Node leaf" 7060X5
+  svc:   [fs "Parallel filesystem" tone=amber: svc pfs "Storage nodes" storage x64]
+  mesh spine -- leaf "eBGP 2x400G"
+  nl == pfs "2x400G"
+end
+site ops "OOB management & telemetry" at=0,2 span=3 kind=band tone=amber
+  svc: svc cvp "CloudVision" controller | svc avd "AVD + GitOps" service | svc tel "gNMI / LANZ" database | dev oob "OOB mgmt" 720XP x16
+end
+srv.ga -- bk.rla "4x400G rails"
+srv.gb -- bk.rlb "4x400G rails"
+srv.ga -- fe.fl "2x200G"
+srv.gb -- fe.fl "2x200G"
+srv.ga -- st.cl "2x200G"
+srv.gb -- st.cl "2x200G"
+ops.cvp .. bk "gNMI"
+ops.cvp .. fe "gNMI"
+ops.cvp .. st "gNMI"
+flow coll "GPU-to-GPU collective" tone=purple: srv.ga > bk.rla > bk.bsp > bk.rlb > srv.gb
+flow ckpt "Checkpoint to storage" tone=amber: srv.ga > st.cl > st.ssp > st.nl > st.pfs
+panel bom "Network BoM" table: Role | Model | Qty | Why
+  row: Backend leaf | 7060X6 | 32 | 64x400G down, 32x800G up, rail-optimized
+  row: Backend spine | 7060X6 | 16 | non-blocking, lowest latency
+  row: Storage spine | 7800R4 | 2 | deep buffer VOQ for checkpoint incast
+  row: Storage leaf | 7060X5 | 8 | 400G radix
+  row: Frontend leaf/spine | 7060X5 | 12 | 2x200G servers, scheduler
+  row: OOB | 720XP | 16 | management
+panel risks "Top 3 risks"
+  - "PFC storm or deadlock stalls a whole collective job" @bk.bsp
+  - "Checkpoint incast overruns storage fabric and stalls training" @st.ssp
+  - "Flapping optic or degraded link creates straggler GPUs" @bk.rla
+panel day2 "Day-2 operations"
+  - "CloudVision: flap, CRC and optics alerts; LANZ queue-depth streaming"
+  - "gNMI counters for PFC pauses, ECN marks and per-link utilisation"
+  - "AVD + Git CI renders and validates configs; hitless upgrades by rail"
+panel notes "Design notes"
+  - "RoCEv2: PFC on lossless class, ECN marking at low thresholds, DCQCN at NICs"
+  - "Elephant flows: dynamic load balancing / flowlet spraying, rail-aware ECMP"
+  - "Buffer: X-series shallow buffer is enough when ECN keeps queues short; R-series for storage incast"
+  - "Failure domains: per-rail leaf groups, fabrics fully isolated, BFD and fast rehash"

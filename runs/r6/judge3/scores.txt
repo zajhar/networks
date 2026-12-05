@@ -1,0 +1,17 @@
+# round 3: final auto vs hybrid (pairwise, blind; letters decoded with ../judge3-key.json)
+#           auto  hybrid  winner   note
+opus   big      7   6    auto     mgmt (ipam) lines get one clear lane instead of hugging container frames
+opus   live-p2  7   5    auto     gNMI line no longer runs along Async Rep / container edge
+opus   p1       7   4    auto     gNMI studio->OOB orthogonal instead of a long stray diagonal
+opus   p2       6   5    auto     hybrid's DC2 renditions line runs on top of Async replication
+opus   p3       7   4    auto     storage gNMI orthogonal instead of diagonal across a lane label
+opus   small    8   4    auto     labelled bus rail vs 8 crossing diagonals
+opus   tree     8   6    auto     org-chart comb, one label
+sonnet big      6   6    tie      nearly identical at this scale
+sonnet live-p2  7   6    auto     labels separated, gNMI less tangled
+sonnet p1       7   5    auto     orthogonal gNMI matches the rest
+sonnet p2       6   6    tie      hybrid cleaner in DC1 but its DC2 renditions share the Async line; auto has parallel double lines in DC1
+sonnet p3       7   5    auto     no stray diagonal, fewer collisions
+sonnet small    9   5    auto     bus rail reads instantly
+sonnet tree     8   7    auto     classic org-chart tree, less clutter
+# totals: auto 12 W / 2 T / 0 L judge-cases; mean auto 7.14 vs hybrid 5.29 (delta +1.86)
