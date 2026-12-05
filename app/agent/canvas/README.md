@@ -3,11 +3,15 @@
 A conversational agent that works on the diagram open on the canvas, like the assistants in Figma or tldraw. It
 answers questions about the diagram (SPOF, flows, BoM consistency) without changing anything, makes small edits
 (nodes, links, notes, groups, moves, arrangement), and runs bigger actions (generate, tidy, extend a site). It is
-built on AI SDK 7 (`ToolLoopAgent`) and Gemini on Vertex AI (`@ai-sdk/google-vertex`). Model ids, env and
-telemetry come from `../model.ts`.
+built on AI SDK 7 (`ToolLoopAgent`) and Gemini, through either the Developer API (`@ai-sdk/google`) or Vertex AI
+(`@ai-sdk/google-vertex`). Model ids, provider selection, env and telemetry come from `../model.ts`.
 
-**Status: offline only.** There are no GCP credentials on the development machine. Every run so far used the
-scripted mock model. No live Gemini run has been made (see "Unverified").
+**Status: verified live on `gemini-3.8-flash` (Developer API, 2026-12-05).** A 15-scenario suite (17 turns) runs
+headless through the real handler with `scripts/live-copilot.ts`. The final run passed 17/17 turns: questions,
+node/link/annotation/group edits, `extend_site`, a removal with approval (deny and approve), an ambiguous request and
+two prompt injections. It averaged 1–9 s per turn. The first run passed 16/17 and found a `create_group` placement bug
+and a SKU-on-appliance prompt gap, both fixed. Transcripts and screenshots are in `runs/live/copilot/`, and the
+summary is in `runs/live/REPORT.md`.
 
 ## Architecture
 
@@ -111,10 +115,15 @@ npm run test:agent                # offline tests (agent/*.test.ts + agent/canva
   scripted `MockLanguageModelV4` reads the live session and plays fixed request shapes. These are "what's the
   SPOF?", "add a firewall next to the selected node" (3 ops), "remove …" (approval), "add a third PoP like …",
   "tidy the layout", and "generate …" (uses the replayed generator from `../fixtures/mock-models.ts`).
-- **Vertex**: set `GOOGLE_VERTEX_PROJECT` + `GOOGLE_VERTEX_LOCATION` and ADC (or `GOOGLE_VERTEX_API_KEY`), then
-  untick "mock". Optional: `DIAGRAM_COPILOT_MODEL` (default: the generation model from `../model.ts`) and
-  `DIAGRAM_COPILOT_THINKING_LEVEL` (default `low`). Without credentials, the server returns an error instead of
-  pretending.
+- **Live (Gemini Developer API)**: put `DIAGRAM_PROVIDER=google` and `GOOGLE_GENERATIVE_AI_API_KEY` in `app/.env`
+  (gitignored) and start the dev server with the env loaded (`node --env-file=.env node_modules/.bin/vite`), then untick
+  "mock". Headless suite: `npx tsx --env-file=.env scripts/live-copilot.ts [--tag r1] [S04 S09 ...]`.
+- **Live (Vertex)**: set `GOOGLE_VERTEX_PROJECT` + `GOOGLE_VERTEX_LOCATION` and ADC (or `GOOGLE_VERTEX_API_KEY`).
+- Optional: `DIAGRAM_COPILOT_MODEL` (default `gemini-3.8-flash`), `DIAGRAM_COPILOT_THINKING_LEVEL` (default `low`), and
+  **`DIAGRAM_APPROVAL_SECRET`** (signs tool approvals; set it before exposing the endpoint). Without credentials, the
+  server returns an error instead of pretending.
+- **Input limits** (`handler.ts` `LIMITS`): 6 MB body (413), ≤60 messages, ≤4,000 chars in the user turn, node/edge/IR
+  caps, and `safeValidateUIMessages` against the tool schemas. All are checked before any model call.
 - **Next.js / Vercel**: `export const POST = (req: Request) => handleCanvasChat(req);`.
 
 ## AI SDK APIs used
@@ -128,17 +137,18 @@ override, `onStepEnd`, `telemetry`, `runtimeContext`), `tool` + zod `inputSchema
 
 ## Unverified and deferred
 
-1. **No live Gemini run.** These are all unmeasured: tool-choice quality, whether Gemini follows "answer vs edit"
-   and "ask when ambiguous", Vertex acceptance of these 18 tool schemas, latency, cost and cache hits. Next step:
-   a scripted conversation set (questions, 1-op and 3-op edits, ambiguous requests, removals) against Vertex,
-   scored on wrong-tool rate and unrequested changes.
-2. Thinking level `low` and `isStepCount(12)` are guesses.
-3. Approvals are not signed (`experimental_toolApprovalSecret` is unset). The server re-validates every write, but
-   a client could forge an approval. Set the secret before exposing the endpoint.
-4. Plain-doc placement is heuristic. Rows are inferred from y centres (±24 px). `arrange_groups` on plain docs
-   moves whole boxes and re-routes, but does not re-flow other groups.
+1. **Live sample is small.** 15 scenarios, one run each (plus re-runs). Wrong-tool rate is 0 and no unrequested change
+   happened in 17 turns. A larger conversation set and multi-turn chats (history > 1 turn) are still to do.
+2. Thinking `low` and `isStepCount(12)` hold up live: at most 4 steps and ≤1k thinking tokens per turn.
+3. Approvals are signed only when `DIAGRAM_APPROVAL_SECRET` is set. The handler warns when it is unset.
+4. Plain-doc placement is heuristic. Rows are inferred from y centres (±24 px). `arrange_groups` on plain docs moves
+   whole boxes and re-routes, but does not re-flow other groups.
 5. Engine docs: a new top-level group needs at least one member, because the engine does not render empty sites.
    A user drag that creates overlaps is kept as the user's choice, and the gates then report it.
-6. Undo/redo is per turn and client-side only. Manual drags are not on the undo stack. Chat history and canvas are
-   not persisted.
-7. `tidy_layout compose=true` runs `../compose.ts` (one LLM call) and is untested live.
+6. Undo/redo is per turn and client-side only. Chat history and canvas are not persisted. Persisted chats must keep
+   part `providerMetadata`, because Gemini 3+ requires thought signatures on continuations (verified on the approval
+   continuation).
+7. `tidy_layout compose=true` and `generate_diagram` were not exercised in the live suite. The pipeline itself was
+   run live separately.
+8. Implicit caching: about 23% of copilot input tokens were served from cache in the final run (system prompt + tools
+   ≈ 5k tokens, above the 4,096 minimum).

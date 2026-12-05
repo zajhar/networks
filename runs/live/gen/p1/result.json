@@ -1,0 +1,634 @@
+{
+ "requestId": "diag-mxaffb3k-fmj1h",
+ "ir": "%% R1: Open Connect PoPs with massive N-S egress using deep buffer R-Series for microbursts.\n%% R2: Heavy IXP/Transit BGP peering with full routes, RPKI, and graceful shutdown.\n%% R3: Strict separation of AWS control plane via Direct Connect.\n%% R4: Low-latency east-west studio production fabric using X-Series.\n%% R5: Day-2 Ops with CloudVision, AVD (GitOps), and gNMI telemetry.\n%% R6: BoM table, end-to-end traffic flow, and top architectural risks/mitigations.\n%% PLAN: 3-column macro grid. Row 0 has Internet/IXP (span 2) and AWS (span 1).\n%% PLAN: Row 1 has the Open Connect PoP (span 2) featuring massive R-Series buffers (7800R3/7280R3) to handle speed mismatch.\n%% PLAN: Row 1 Col 2 houses the Studio fabric using low-latency X-Series (7060X5/7050X4).\n%% PLAN: Row 2 management band spans all 3 columns for CloudVision, AVD, and telemetry.\n%% PLAN: Flow traces an AWS API call to the OC PoP, which triggers a video stream out to subscribers via IXP.\ntitle \"Netflix Architecture: Open Connect & Studio Production\" sub=\"Arista deep-buffer egress, full routing peering, and low-latency E-W studio fabric\"\ntiers ext:\"External\" edge:\"Peering Edge\" spine:\"Core / Spine\" leaf:\"Leaf\" svc:\"Servers & Services\"\nsite net \"Internet & Peering\" at=0,0 span=2 kind=zone tone=slate\n  ext: svc usr \"Subscribers\" user | svc ixp \"IXP Peering\" internet | svc transit \"IP Transit\" cloud\n  usr -- ixp \"Eyeball ISPs\"\n  usr -- transit \"Global\"\nend\nsite aws \"AWS Cloud\" at=2,0 kind=plane tone=amber\n  ext: svc cp \"Control Plane\" cloud\nend\nsite oc \"Open Connect PoP\" at=0,1 span=2 tone=blue\n  edge:  pair pr \"Peering Edge\" 7800R3 badge=FlexRoute,AlgoMatch | pair dc \"AWS DX Edge\" 7280R3\n  spine: pair sp \"PoP Core Spine\" 7800R3\n  leaf:  pair ocal \"OCA Leaf\" 7280R3 x16 badge=VOQ,Egress\n  svc:   svc oca \"Open Connect Appliances\" server x320 badge=Flash,NVMe\n  pr == sp \"4x400G\"\n  dc == sp \"2x100G\"\n  mesh spine -- leaf \"eBGP 400G\"\n  ocal == oca \"LACP 2x100G\"\nend\nsite studio \"Studio Production\" at=2,1 tone=purple\n  spine: pair ssp \"Media Spine\" 7060X5\n  leaf:  pair slf \"Media Leaf\" 7050X4 x6\n  svc:   svc edit \"Post-Production\" server x50 | svc rnd \"Render Farm\" server x100\n  mesh spine -- leaf \"eBGP 100G\"\n  slf == edit \"2x25G\"\n  slf == rnd \"2x25G\"\nend\nsite ops \"Management, Telemetry & Automation\" at=0,2 span=3 kind=band tone=amber\n  svc: svc cvp \"CloudVision\" controller | svc avd \"AVD & GitOps\" service | svc tel \"gNMI Collector\" database | dev oob \"OOB Mgmt\" 720XP x8\nend\nnet.ixp -p- oc.pr \"BGP Peering\"\nnet.transit -p- oc.pr \"Transit 400G\"\naws.cp -w- oc.dc \"Direct Connect\"\noc.sp -w- studio.ssp \"DCI EVPN 400G\"\nops.cvp .. oc \"gNMI\"\nops.cvp .. studio \"gNMI\"\nflow stream \"AWS API > Video Delivery\" tone=red: aws.cp > oc.dc > oc.sp > oc.ocal > oc.oca > oc.ocal > oc.sp > oc.pr > net.ixp > net.usr\npanel bom \"Bill of materials\" table: Role | Model | Qty | Why\n  row: Peering Edge | 7800R3 | 4 | Internet tables, FlexRoute\n  row: PoP Core / Spine | 7800R3 | 4 | Massive capacity, VOQ routing\n  row: OCA Leaf | 7280R3 | 32 | Speed mismatch, egress microbursts\n  row: Studio Spine | 7060X5 | 2 | Low latency, shallow buffer\n  row: Studio Leaf | 7050X4 | 12 | 25G host access, E-W media\n  row: OOB Mgmt | 720XP | 8 | Management network\npanel risks \"Top 3 risks\"\n  - \"Massive N-S egress microbursts drop frames; mitigated by 7280R3 VOQ deep buffers\" @oc.ocal\n  - \"Global internet route churn & attacks; mitigated by 7800R3 FlexRoute & AlgoMatch\" @oc.pr\n  - \"Spine upgrade outages block video; mitigated by hitless EOS upgrades (ISSU)\" @oc.sp\npanel day2 \"Day-2 operations\"\n  - \"AVD with GitOps CI/CD automates BGP, EVPN, and strict peering policy rendering\"\n  - \"CloudVision catches microbursts & latency via OpenConfig/gNMI streaming telemetry\"\n  - \"RPKI and automated graceful shutdown scripts ensure clean peering maintenance\"\npanel notes \"Design notes\"\n  - \"Strict control plane separation: AWS drives OCA state via Direct Connect, distinct from video egress\"\n  - \"Open Connect runs eBGP L3LS, leveraging LACP LAGs for OCA node resilience\"\n",
+ "plan": [
+  "3-column macro grid. Row 0 has Internet/IXP (span 2) and AWS (span 1).",
+  "Row 1 has the Open Connect PoP (span 2) featuring massive R-Series buffers (7800R3/7280R3) to handle speed mismatch.",
+  "Row 1 Col 2 houses the Studio fabric using low-latency X-Series (7060X5/7050X4).",
+  "Row 2 management band spans all 3 columns for CloudVision, AVD, and telemetry.",
+  "Flow traces an AWS API call to the OC PoP, which triggers a video stream out to subscribers via IXP."
+ ],
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Open Connect PoPs with massive N-S egress using deep buffer R-Series for microbursts."
+  },
+  {
+   "id": "R2",
+   "text": "Heavy IXP/Transit BGP peering with full routes, RPKI, and graceful shutdown."
+  },
+  {
+   "id": "R3",
+   "text": "Strict separation of AWS control plane via Direct Connect."
+  },
+  {
+   "id": "R4",
+   "text": "Low-latency east-west studio production fabric using X-Series."
+  },
+  {
+   "id": "R5",
+   "text": "Day-2 Ops with CloudVision, AVD (GitOps), and gNMI telemetry."
+  },
+  {
+   "id": "R6",
+   "text": "BoM table, end-to-end traffic flow, and top architectural risks/mitigations."
+  }
+ ],
+ "coverage": [
+  {
+   "id": "R1",
+   "text": "Open Connect PoPs with massive N-S egress using deep buffer R-Series for microbursts.",
+   "covered": false,
+   "evidence": "Mentioned only in comments"
+  },
+  {
+   "id": "R2",
+   "text": "Heavy IXP/Transit BGP peering with full routes, RPKI, and graceful shutdown.",
+   "covered": false,
+   "evidence": "Mentioned only in comments"
+  },
+  {
+   "id": "R3",
+   "text": "Strict separation of AWS control plane via Direct Connect.",
+   "covered": false,
+   "evidence": "Mentioned only in comments"
+  },
+  {
+   "id": "R4",
+   "text": "Low-latency east-west studio production fabric using X-Series.",
+   "covered": false,
+   "evidence": "Mentioned only in comments"
+  },
+  {
+   "id": "R5",
+   "text": "Day-2 Ops with CloudVision, AVD (GitOps), and gNMI telemetry.",
+   "covered": false,
+   "evidence": "Mentioned only in comments"
+  },
+  {
+   "id": "R6",
+   "text": "BoM table, end-to-end traffic flow, and top architectural risks/mitigations.",
+   "covered": false,
+   "evidence": "Mentioned only in comments"
+  }
+ ],
+ "coverageRounds": [
+  {
+   "round": 1,
+   "missing": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6"
+   ],
+   "ops": []
+  }
+ ],
+ "retrieval": {
+  "method": "embedding",
+  "score": 0.753,
+  "ranking": [
+   {
+    "file": "dc-evpn.txt",
+    "score": 0.753
+   },
+   {
+    "file": "sp-edge.txt",
+    "score": 0.753
+   },
+   {
+    "file": "multicloud.txt",
+    "score": 0.75
+   },
+   {
+    "file": "campus.txt",
+    "score": 0.745
+   },
+   {
+    "file": "hpc-storage.txt",
+    "score": 0.736
+   }
+  ],
+  "example": "dc-evpn.txt"
+ },
+ "validation": {
+  "lints": [],
+  "hard": [],
+  "repairs": [],
+  "dropped": [],
+  "repairCall": false
+ },
+ "compose": {
+  "delta": {
+   "items": {
+    "net": {
+     "x": 0,
+     "y": 0,
+     "w": 720,
+     "h": 168
+    },
+    "aws": {
+     "x": 720,
+     "y": 0,
+     "w": 240,
+     "h": 168
+    },
+    "oc": {
+     "x": 0,
+     "y": 224,
+     "w": 968,
+     "h": 688
+    },
+    "studio": {
+     "x": 1072,
+     "y": 224,
+     "w": 520,
+     "h": 688
+    },
+    "ops": {
+     "x": 0,
+     "y": 968,
+     "w": 1592,
+     "h": 168
+    },
+    "net.ixp": {
+     "x": 56,
+     "y": 64
+    },
+    "net.usr": {
+     "x": 296,
+     "y": 64
+    },
+    "net.transit": {
+     "x": 536,
+     "y": 64
+    },
+    "aws.cp": {
+     "x": 776,
+     "y": 64
+    },
+    "oc.pr.2": {
+     "x": 48,
+     "y": 288
+    },
+    "oc.pr.1": {
+     "x": 288,
+     "y": 288
+    },
+    "oc.dc.1": {
+     "x": 528,
+     "y": 288
+    },
+    "oc.dc.2": {
+     "x": 768,
+     "y": 288
+    },
+    "oc.sp.1": {
+     "x": 288,
+     "y": 464
+    },
+    "oc.sp.2": {
+     "x": 768,
+     "y": 464
+    },
+    "oc.ocal.1": {
+     "x": 300,
+     "y": 640
+    },
+    "oc.ocal.2": {
+     "x": 780,
+     "y": 640
+    },
+    "oc.oca": {
+     "x": 500,
+     "y": 824
+    },
+    "studio.edit": {
+     "x": 1096,
+     "y": 824
+    },
+    "studio.ssp.1": {
+     "x": 1124,
+     "y": 464
+    },
+    "studio.slf.1": {
+     "x": 1136,
+     "y": 640
+    },
+    "studio.rnd": {
+     "x": 1336,
+     "y": 824
+    },
+    "studio.ssp.2": {
+     "x": 1364,
+     "y": 464
+    },
+    "studio.slf.2": {
+     "x": 1376,
+     "y": 640
+    },
+    "ops.avd": {
+     "x": 136,
+     "y": 1032
+    },
+    "ops.tel": {
+     "x": 432,
+     "y": 1032
+    },
+    "ops.cvp": {
+     "x": 1020,
+     "y": 1032
+    },
+    "ops.oob": {
+     "x": 1336,
+     "y": 1032
+    },
+    "legend": {
+     "x": 1640,
+     "y": 0
+    },
+    "flownote0": {
+     "x": 1640,
+     "y": 272
+    },
+    "panel0": {
+     "x": 1640,
+     "y": 528
+    },
+    "panel1": {
+     "x": 1640,
+     "y": 864
+    },
+    "panel2": {
+     "x": 1640,
+     "y": 1048
+    },
+    "panel3": {
+     "x": 1640,
+     "y": 1232
+    }
+   }
+  },
+  "override": {
+   "net": {
+    "x": 0,
+    "y": 0,
+    "w": 720,
+    "h": 168
+   },
+   "aws": {
+    "x": 720,
+    "y": 0,
+    "w": 240,
+    "h": 168
+   },
+   "oc": {
+    "x": 0,
+    "y": 224,
+    "w": 968,
+    "h": 688
+   },
+   "studio": {
+    "x": 1072,
+    "y": 224,
+    "w": 520,
+    "h": 688
+   },
+   "ops": {
+    "x": 0,
+    "y": 968,
+    "w": 1592,
+    "h": 168
+   },
+   "net.usr": {
+    "x": 296,
+    "y": 64
+   },
+   "net.ixp": {
+    "x": 56,
+    "y": 64
+   },
+   "net.transit": {
+    "x": 536,
+    "y": 64
+   },
+   "aws.cp": {
+    "x": 776,
+    "y": 64
+   },
+   "oc.pr.1": {
+    "x": 288,
+    "y": 288
+   },
+   "oc.pr.2": {
+    "x": 48,
+    "y": 288
+   },
+   "oc.dc.1": {
+    "x": 528,
+    "y": 288
+   },
+   "oc.dc.2": {
+    "x": 768,
+    "y": 288
+   },
+   "oc.sp.1": {
+    "x": 288,
+    "y": 464
+   },
+   "oc.sp.2": {
+    "x": 768,
+    "y": 464
+   },
+   "oc.ocal.1": {
+    "x": 300,
+    "y": 640
+   },
+   "oc.ocal.2": {
+    "x": 780,
+    "y": 640
+   },
+   "oc.oca": {
+    "x": 500,
+    "y": 824
+   },
+   "studio.ssp.1": {
+    "x": 1124,
+    "y": 464
+   },
+   "studio.ssp.2": {
+    "x": 1364,
+    "y": 464
+   },
+   "studio.slf.1": {
+    "x": 1136,
+    "y": 640
+   },
+   "studio.slf.2": {
+    "x": 1376,
+    "y": 640
+   },
+   "studio.edit": {
+    "x": 1096,
+    "y": 824
+   },
+   "studio.rnd": {
+    "x": 1336,
+    "y": 824
+   },
+   "ops.cvp": {
+    "x": 1020,
+    "y": 1032
+   },
+   "ops.avd": {
+    "x": 136,
+    "y": 1032
+   },
+   "ops.tel": {
+    "x": 432,
+    "y": 1032
+   },
+   "ops.oob": {
+    "x": 1336,
+    "y": 1032
+   },
+   "legend": {
+    "x": 1640,
+    "y": 0
+   },
+   "flownote0": {
+    "x": 1640,
+    "y": 272
+   },
+   "panel0": {
+    "x": 1640,
+    "y": 528
+   },
+   "panel1": {
+    "x": 1640,
+    "y": 864
+   },
+   "panel2": {
+    "x": 1640,
+    "y": 1048
+   },
+   "panel3": {
+    "x": 1640,
+    "y": 1232
+   },
+   "title": {
+    "x": 0,
+    "y": -112
+   }
+  },
+  "accepted": true,
+  "unknownIds": [],
+  "before": {
+   "name": "engine",
+   "overlaps": 0,
+   "overlapArea": 0,
+   "outOfParent": 0,
+   "edgesThruBoxes": 0,
+   "flowsThruBoxes": 0,
+   "linksThruForeignContainers": 0,
+   "crossLinks": 11,
+   "crossAll": 14,
+   "W": 2230,
+   "H": 1432,
+   "aspect": 1.557,
+   "fill": 0.668,
+   "scale1600": 0.717,
+   "scaleFit1600x1000": 0.698
+  },
+  "after": {
+   "name": "composed",
+   "overlaps": 0,
+   "overlapArea": 0,
+   "outOfParent": 0,
+   "edgesThruBoxes": 0,
+   "flowsThruBoxes": 0,
+   "linksThruForeignContainers": 0,
+   "crossLinks": 4,
+   "crossAll": 5,
+   "W": 2198,
+   "H": 1472,
+   "aspect": 1.493,
+   "fill": 0.628,
+   "scale1600": 0.728,
+   "scaleFit1600x1000": 0.679
+  }
+ },
+ "metrics": {
+  "name": "Netflix Architecture: Open Connect & Studio Production",
+  "overlaps": 0,
+  "overlapArea": 0,
+  "outOfParent": 0,
+  "edgesThruBoxes": 0,
+  "flowsThruBoxes": 0,
+  "linksThruForeignContainers": 0,
+  "crossLinks": 4,
+  "crossAll": 5,
+  "W": 2198,
+  "H": 1472,
+  "aspect": 1.493,
+  "fill": 0.628,
+  "scale1600": 0.728,
+  "scaleFit1600x1000": 0.679
+ },
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "usage": [
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 2,
+   "inputTokens": null,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 824
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5907,
+   "cachedInputTokens": 0,
+   "outputTokens": 5670,
+   "reasoningTokens": 4268,
+   "ms": 38553
+  },
+  {
+   "step": "coverage.check",
+   "model": "gemini-3.5-flash-lite",
+   "calls": 1,
+   "inputTokens": 1689,
+   "cachedInputTokens": 0,
+   "outputTokens": 216,
+   "reasoningTokens": 0,
+   "ms": 1024
+  },
+  {
+   "step": "coverage.ops",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 6361,
+   "cachedInputTokens": 0,
+   "outputTokens": 966,
+   "reasoningTokens": 957,
+   "ms": 8099
+  },
+  {
+   "step": "compose",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5604,
+   "cachedInputTokens": 0,
+   "outputTokens": 26428,
+   "reasoningTokens": 25433,
+   "ms": 142025
+  }
+ ],
+ "totals": {
+  "calls": 6,
+  "inputTokens": null,
+  "cachedInputTokens": 0,
+  "outputTokens": 33280,
+  "ms": 190525
+ },
+ "logs": [
+  {
+   "t": 358,
+   "step": "knowledge",
+   "level": "info",
+   "msg": "builtin: Arista catalog app mock DB (src/catalog/arista.ts) (12 SKUs), 5 examples"
+  },
+  {
+   "t": 1185,
+   "step": "retrieve",
+   "level": "info",
+   "msg": "embedding: best dc-evpn.txt 0.753",
+   "data": [
+    {
+     "file": "dc-evpn.txt",
+     "score": 0.753
+    },
+    {
+     "file": "sp-edge.txt",
+     "score": 0.753
+    },
+    {
+     "file": "multicloud.txt",
+     "score": 0.75
+    },
+    {
+     "file": "campus.txt",
+     "score": 0.745
+    },
+    {
+     "file": "hpc-storage.txt",
+     "score": 0.736
+    }
+   ]
+  },
+  {
+   "t": 39738,
+   "step": "generate",
+   "level": "info",
+   "msg": "67 lines, 6 requirements, finish=stop"
+  },
+  {
+   "t": 39781,
+   "step": "validate",
+   "level": "info",
+   "msg": "0 repairs, 0 lints (0 hard)",
+   "data": {
+    "repairs": [],
+    "lints": []
+   }
+  },
+  {
+   "t": 48920,
+   "step": "coverage",
+   "level": "info",
+   "msg": "round 1: 6 missing, 0 ops applied, 0 rejected",
+   "data": []
+  },
+  {
+   "t": 191053,
+   "step": "compose",
+   "level": "info",
+   "msg": "34 moves; crossLinks 11->4, aspect 1.557->1.493; accepted",
+   "data": {
+    "reportTokens": 917
+   }
+  },
+  {
+   "t": 191068,
+   "step": "check",
+   "level": "info",
+   "msg": "all gates pass",
+   "data": {
+    "name": "Netflix Architecture: Open Connect & Studio Production",
+    "overlaps": 0,
+    "overlapArea": 0,
+    "outOfParent": 0,
+    "edgesThruBoxes": 0,
+    "flowsThruBoxes": 0,
+    "linksThruForeignContainers": 0,
+    "crossLinks": 4,
+    "crossAll": 5,
+    "W": 2198,
+    "H": 1472,
+    "aspect": 1.493,
+    "fill": 0.628,
+    "scale1600": 0.728,
+    "scaleFit1600x1000": 0.679
+   }
+  }
+ ]
+}

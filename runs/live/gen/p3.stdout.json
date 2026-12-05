@@ -1,0 +1,34 @@
+agent-live-p3 {"nodes":20,"overlaps":0,"edges":25}
+{
+ "out": "runs/agent/live-p3",
+ "view": "http://localhost:5173/?d=agent-live-p3",
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "metrics": {
+  "name": "2,048-GPU AI Training Cluster",
+  "overlaps": 0,
+  "overlapArea": 0,
+  "outOfParent": 0,
+  "edgesThruBoxes": 0,
+  "flowsThruBoxes": 0,
+  "linksThruForeignContainers": 0,
+  "crossLinks": 5,
+  "crossAll": 7,
+  "W": 1529,
+  "H": 1472,
+  "aspect": 1.039,
+  "fill": 0.655,
+  "scale1600": 1.046,
+  "scaleFit1600x1000": 0.679
+ },
+ "coverage": "R1:ok R2:ok R3:ok R4:ok R5:ok R6:ok",
+ "totals": {
+  "calls": 4,
+  "inputTokens": 6992,
+  "cachedInputTokens": 0,
+  "outputTokens": 6537,
+  "ms": 42380
+ }
+}

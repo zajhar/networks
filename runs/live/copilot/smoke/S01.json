@@ -1,0 +1,42 @@
+{
+ "id": "S01",
+ "title": "Q: SPOF",
+ "say": "What's the single point of failure in this design?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "panel:risks"
+   }
+  }
+ ],
+ "text": "There are **no single physical device points of failure (SPOFs)** in the network switching and routing topology, as all critical tiers are designed as redundant pairs:\n\n- **Peering Edge (`oc.pr`)**: Redundant pair of 7800R3s.\n- **AWS Direct Connect Edge (`oc.dc`)**: Redundant pair of 7280R3s.\n- **PoP Core Spine (`oc.sp`)**: Redundant pair of 7800R3s.\n- **OCA Leaf (`oc.ocal`)**: Redundant pairs of 7280R3s (x16).\n- **Studio Spines & Leafs (`studio.ssp`, `studio.slf`)**: All deployed as redundant pairs.\n\n### Notable Non-Redundant Areas & Boundary SPOFs\n1. **Control Plane (`aws.cp`)**: Drawn as a single cloud entity representing the AWS control plane for catalog and steering updates.\n2. **External Transit / IXP Links**: While peering routers are redundant pairs, individual external provider connections (`aws.cp--oc.dc` Direct Connect and `oc.sp--studio.ssp` DCI EVPN) are drawn as single logical circuit paths—redundant circuits across physical paths should be verified.\n3. **Management Plane**: Automation and control services (`ops.cvp`, `ops.avd`, `ops.tel`) are drawn as standalone non-clustered instances.",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 18227,
+  "cached": 7956,
+  "output": 339,
+  "reasoning": 0
+ },
+ "ms": 7023,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

@@ -7,7 +7,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
 import { cosineSimilarity, embed, embedMany, type EmbeddingModel } from 'ai';
 import { AGENT_DIR, buildFamilyTable, estimateTokens, type Example, type Knowledge } from './knowledge';
-import type { RunContext } from './model';
+import { embedOptions, type RunContext } from './model';
 
 export const PROMPTS_DIR = path.join(AGENT_DIR, 'prompts');
 export const readPrompt = (name: string) => fs.readFileSync(path.join(PROMPTS_DIR, name), 'utf8').replace(/^<!--[\s\S]*?-->\s*/, '');
@@ -36,7 +36,7 @@ export async function exampleVectors(examples: Example[], model: EmbeddingModel,
   const missing = docs.filter(d => !memo.has(`${mid}|${d.h}`));
   if (missing.length) {
     const t0 = Date.now();
-    const r = await embedMany({ model, values: missing.map(d => d.doc), providerOptions: { vertex: { taskType: 'RETRIEVAL_DOCUMENT' } }, ...(ctx?.telemetry('retrieve.index') ?? {}) });
+    const r = await embedMany({ model, values: missing.map(d => d.doc), providerOptions: embedOptions('RETRIEVAL_DOCUMENT'), ...(ctx?.telemetry('retrieve.index') ?? {}) });
     ctx?.record('retrieve', model, { tokens: r.usage?.tokens }, Date.now() - t0);
     missing.forEach((d, i) => memo.set(`${mid}|${d.h}`, r.embeddings[i]));
   }
@@ -49,7 +49,7 @@ export function keywordRank(prompt: string, examples: Example[]) {
     .sort((a, b) => b.score - a.score);
 }
 
-export type RetrieveOpts = { embedModel?: EmbeddingModel; minScore?: number; minKeywordHits?: number; indexFile?: string; ctx?: RunContext };
+export type RetrieveOpts = { embedModel?: EmbeddingModel; minScore?: number; minMargin?: number; minKeywordHits?: number; indexFile?: string; ctx?: RunContext };
 /** Most similar archetype example (or none if nothing is similar enough: a wrong example hurts, knowledge/30 §3). */
 export async function retrieveExample(prompt: string, examples: Example[], o: RetrieveOpts = {}): Promise<Retrieved> {
   if (!examples.length) return { score: 0, method: 'none', ranking: [] };
@@ -57,12 +57,17 @@ export async function retrieveExample(prompt: string, examples: Example[], o: Re
     try {
       const idx = await exampleVectors(examples, o.embedModel, o.ctx, o.indexFile);
       const t0 = Date.now();
-      const q = await embed({ model: o.embedModel, value: prompt, providerOptions: { vertex: { taskType: 'RETRIEVAL_QUERY' } }, ...(o.ctx?.telemetry('retrieve.query') ?? {}) });
+      const q = await embed({ model: o.embedModel, value: prompt, providerOptions: embedOptions('RETRIEVAL_QUERY'), ...(o.ctx?.telemetry('retrieve.query') ?? {}) });
       o.ctx?.record('retrieve', o.embedModel, { tokens: q.usage?.tokens }, Date.now() - t0);
       const ranking = idx.items.map(i => ({ file: i.file, score: Math.round(cosineSimilarity(q.embedding, i.vector) * 1000) / 1000 })).sort((a, b) => b.score - a.score);
-      const best = ranking[0]; const ok = best.score >= (o.minScore ?? 0.5);
-      o.ctx?.log('retrieve', `embedding: best ${best.file} ${best.score}${ok ? '' : ' (below minScore, no example)'}`, ranking);
-      return { example: ok ? examples.find(e => e.file === best.file) : undefined, score: best.score, method: 'embedding', ranking };
+      const best = ranking[0]; const margin = best.score - (ranking[1]?.score ?? 0);
+      // Live (gemini-embedding-001, P1): all 5 archetypes scored 0.736-0.753 with a tie at the top, so an absolute
+      // threshold says nothing. Require a clear winner; otherwise fall through to the keyword ranking below.
+      if (best.score >= (o.minScore ?? 0.5) && margin >= (o.minMargin ?? 0.02)) {
+        o.ctx?.log('retrieve', `embedding: best ${best.file} ${best.score} (margin ${margin.toFixed(3)})`, ranking);
+        return { example: examples.find(e => e.file === best.file), score: best.score, method: 'embedding', ranking };
+      }
+      o.ctx?.log('retrieve', `embedding: no clear winner (best ${best.file} ${best.score}, margin ${margin.toFixed(3)}): keyword fallback`, ranking);
     } catch (e: any) {
       o.ctx?.log('retrieve', `embedding failed, keyword fallback: ${e?.message ?? e}`, undefined, 'warn');
     }

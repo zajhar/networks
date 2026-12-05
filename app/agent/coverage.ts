@@ -9,12 +9,13 @@
 // ever shown to the model.
 import { generateText, Output, type LanguageModel } from 'ai';
 import { z } from 'zod';
-import { providerOptionsFor, type RunContext } from './model';
+import { callSettings, TIMEOUTS, type RunContext } from './model';
 import { readPrompt } from './prompt';
-import { applyOps, COVERAGE_OP_NAMES, llmOpsSchema, type OpResult } from './ops';
+import { applyOps, COVERAGE_OP_NAMES, llmOpsSchema, MAX_LLM_OPS, type OpResult } from './ops';
 import type { Requirement } from './generate';
 
-export const RequirementsSchema = z.object({ requirements: z.array(z.object({ id: z.string().describe('R1, R2, ...'), text: z.string() })).min(1).max(12) });
+// no minItems/maxItems in LLM-facing schemas (Gemini 400 "too many states"); the 12-item cap is applied in code
+export const RequirementsSchema = z.object({ requirements: z.array(z.object({ id: z.string().describe('R1, R2, ...'), text: z.string() })) });
 export const CoverageSchema = z.object({
   results: z.array(z.object({
     id: z.string().describe('requirement id, e.g. R3'),
@@ -29,17 +30,21 @@ export type CoverageResult = { dsl: string; requirements: Requirement[]; coverag
 /** Fallback when the generation PLAN had no R-lines: extract the checklist from the USER PROMPT ONLY (tiny call). */
 export async function extractRequirementsLLM(prompt: string, model: LanguageModel, ctx: RunContext): Promise<Requirement[]> {
   const t0 = Date.now();
-  const r = await generateText({ model, instructions: readPrompt('requirements.md'), prompt, output: Output.object({ schema: RequirementsSchema }), temperature: 0, providerOptions: providerOptionsFor('fast'), ...ctx.telemetry('coverage.extract') });
+  const r = await generateText({ model, instructions: readPrompt('requirements.md'), prompt, output: Output.object({ schema: RequirementsSchema }), timeout: TIMEOUTS.check, ...callSettings('fast', model, { temperature: 0 }), ...ctx.telemetry('coverage.extract') });
   ctx.record('coverage.extract', model, r.totalUsage, Date.now() - t0);
-  return r.output.requirements.map((x, i) => ({ id: /^R\d+$/.test(x.id) ? x.id : `R${i + 1}`, text: x.text }));
+  return r.output.requirements.slice(0, 12).map((x, i) => ({ id: /^R\d+$/.test(x.id) ? x.id : `R${i + 1}`, text: x.text }));
 }
+
+/** The DSL without `%%` checklist/PLAN comment lines: they never count as coverage, and live on Gemini Flash-Lite the
+ *  R-lines themselves made the checker answer "mentioned only in comments" for every requirement (runs/live/REPORT.md). */
+export const drawnDsl = (dsl: string) => dsl.split('\n').filter(l => !/^\s*%%/.test(l)).join('\n');
 
 export async function checkCoverage(dsl: string, reqs: Requirement[], model: LanguageModel, ctx: RunContext): Promise<CoverageItem[]> {
   const t0 = Date.now();
   const r = await generateText({
-    model, instructions: readPrompt('coverage-check.md'), temperature: 0,
-    prompt: `## Requirements\n${reqs.map(q => `${q.id}: ${q.text}`).join('\n')}\n\n## Diagram DSL\n${dsl}`,
-    output: Output.object({ schema: CoverageSchema }), providerOptions: providerOptionsFor('fast'), ...ctx.telemetry('coverage.check'),
+    model, instructions: readPrompt('coverage-check.md'), timeout: TIMEOUTS.check,
+    prompt: `## Requirements\n${reqs.map(q => `${q.id}: ${q.text}`).join('\n')}\n\n## Diagram DSL\n${drawnDsl(dsl)}`,
+    output: Output.object({ schema: CoverageSchema }), ...callSettings('fast', model, { temperature: 0 }), ...ctx.telemetry('coverage.check'),
   });
   ctx.record('coverage.check', model, r.totalUsage, Date.now() - t0);
   // every requirement gets exactly one verdict; a requirement the model skipped counts as NOT covered
@@ -57,12 +62,12 @@ export async function coverageLoop(dsl0: string, reqs: Requirement[], o: Coverag
     const t0 = Date.now();
     // same system prompt as generation: grammar + catalog, and a byte-identical prefix for implicit caching
     const r = await generateText({
-      model: o.opsModel, instructions: o.system, temperature: 0.3,
+      model: o.opsModel, instructions: o.system, timeout: TIMEOUTS.ops,
       prompt: `${readPrompt('coverage-ops.md')}\n${opsFormat}\n\n## Missing requirements\n${missing.map(m => `- ${m.id}: ${m.text} (checker: ${m.evidence})`).join('\n')}\n\n## Current DSL\n${dsl}`,
-      output: Output.object({ schema: llmOpsSchema(COVERAGE_OP_NAMES) }), providerOptions: providerOptionsFor('generate'), ...o.ctx.telemetry('coverage.ops'),
+      output: Output.object({ schema: llmOpsSchema(COVERAGE_OP_NAMES) }), ...callSettings('generate', o.opsModel, { temperature: 0.3 }), ...o.ctx.telemetry('coverage.ops'),
     });
     o.ctx.record('coverage.ops', o.opsModel, r.totalUsage, Date.now() - t0);
-    const res = await applyOps(dsl, r.output.ops, { allowDelete: false });
+    const res = await applyOps(dsl, r.output.ops.slice(0, MAX_LLM_OPS), { allowDelete: false });
     rounds.push({ round, missing: missing.map(m => m.id), ops: res.results });
     o.ctx.log('coverage', `round ${round}: ${missing.length} missing, ${res.applied} ops applied, ${res.rejected} rejected`, res.results.filter(x => !x.ok));
     if (!res.applied) break; // nothing changed: re-checking would return the same verdicts

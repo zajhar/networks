@@ -1,0 +1,29 @@
+{
+ "id": "S02",
+ "title": "Q: explain flow",
+ "say": "Explain the video delivery flow end to end.",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [],
+ "text": "The video delivery flow (**`flow:stream`**) follows a two-phase path: control-plane orchestration from AWS to the Open Connect storage appliances, followed by data-plane video streaming directly out to subscribers via peering.\n\n### 1. Control Plane & Content Staging (AWS to OC PoP)\n* **`aws.cp` → `oc.dc` (AWS DX Edge)**: Catalog, authorization, and manifest directives originate in the AWS control plane and enter the PoP over redundant AWS Direct Connect WAN links.\n* **`oc.dc` → `oc.sp` (PoP Core Spine) → `oc.ocal` (OCA Leaf)**: The control traffic traverses the 7800R3 spine tier down through the deep-buffer 7280R3 leaf tier over routed eBGP fabric links.\n* **`oc.ocal` → `oc.oca` (Open Connect Appliances)**: Commands reach the storage nodes across dual 100G LACP bonds, directing the flash/NVMe appliances on cache pre-positioning and client session token validation.\n\n### 2. High-Throughput Egress & Streaming (OC PoP to Eyeball Networks)\n* **`oc.oca` → `oc.ocal` (OCA Leaf)**: The requested video media streams egress the appliances into the 7280R3 leaf switches, where deep VOQ buffers absorb massive North–South microbursts without dropping TCP/QUIC packets.\n* **`oc.ocal` → `oc.sp` (PoP Core Spine)**: Aggregated video streams pass up to the 7800R3 modular spine via the 400G mesh.\n* **`oc.sp` → `oc.pr` (Peering Edge)**: Spine forwards traffic across 4x400G LAG trunks to the redundant 7800R3 peering edge routers running FlexRoute full tables and AlgoMatch ACLs.\n* **`oc.pr` → `net.ixp` (IXP Peering) → `net.usr` (Subscribers)**: Traffic exits the Netflix boundary via settlement-free BGP peering at Internet Exchange Points directly into eyeball ISPs, delivering content to end subscribers with minimal transit latency.",
+ "steps": 1,
+ "usage": {
+  "calls": 1,
+  "input": 5889,
+  "cached": 0,
+  "output": 481,
+  "reasoning": 0
+ },
+ "ms": 5929,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

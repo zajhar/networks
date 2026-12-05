@@ -1,0 +1,244 @@
+{
+ "requestId": "diag-mxaflerv-lluq1",
+ "ir": "%% R1: AI cluster with 2,048 GPUs (256 servers x 8 GPUs), 400G per GPU.\n%% R2: Dedicated non-blocking backend RoCEv2 fabric with rail-optimized leaves.\n%% R3: Separate frontend network for job scheduling and storage network for parallel FS.\n%% R4: Model choice (7800R4, 7060X6, 7060X5) justified by buffer and radix needs.\n%% R5: Cover RoCEv2 CC, load balancing, failure domains, and CVP telemetry.\n%% R6: Flows for GPU-to-GPU collective and checkpoint-to-storage; BoM and Risks panels.\n%% PLAN: Backend (col 0) is a rail-optimized plane using 7800R4 spines (deep buffer/VOQ for incast) and 7060X6 leaves (TH5 ultra-low latency).\n%% PLAN: Frontend (col 1) uses 7060X5 for standard IP routing, sitting beside the backend.\n%% PLAN: Compute tier spans both columns, allowing vertical alignment of 8x400G rail uplinks and frontend uplinks.\n%% PLAN: Dedicated storage fabric uses R-series (7280R3) to absorb massive checkpoint incast. OOB management band spans the bottom.\ntitle \"2,048-GPU AI Training Cluster\" sub=\"8-rail non-blocking RoCEv2 backend, dedicated frontend & parallel storage fabrics\"\ntiers spine:\"Spine\" leaf:\"Leaf\" node:\"Compute\" sleaf:\"Storage leaf\" stor:\"Storage\" svc:\"Operations\"\nsite be \"Backend RoCEv2 Fabric\" at=0,0 kind=plane tone=purple\n  spine: dev bs \"Backend Spine\" 7800R4 x8 badge=VOQ,800G\n  leaf: dev rl \"Rail Leaves (8 rails)\" 7060X6 x32 badge=PFC,ECN\n  mesh spine -- leaf \"800G DLB\"\nend\nsite fe \"Frontend Fabric\" at=1,0 tone=blue\n  spine: pair fs \"Frontend Spine\" 7060X5\n  leaf: pair fl \"Frontend Leaf\" 7060X5 x4\n  fs == fl \"400G IP\"\nend\nsite cmp \"AI Compute Nodes (256 servers, 8 GPUs/node)\" at=0,1 span=2 tone=green\n  node: svc pod1 \"GPU Pod 1 (128 nodes)\" gpu x128 | svc pod2 \"GPU Pod 2 (128 nodes)\" gpu x128\nend\nsite st \"Parallel Storage Fabric\" at=0,2 span=2 tone=teal\n  sleaf: pair sl \"Storage Leaf\" 7280R3 x4 badge=VOQ,deep-buffer\n  stor: svc pfs \"Parallel FS Targets\" storage x32 badge=NVMe-oF\n  sl == pfs \"400G\"\nend\nsite ops \"Out-of-Band Management & Telemetry\" at=0,3 span=2 kind=band tone=amber\n  svc: svc cvp \"CloudVision\" controller | svc tel \"Telemetry Collector\" database | dev oob \"OOB Switch\" 720XP x10\nend\nbe.rl -- cmp.pod1 \"8x400G Rails\"\nbe.rl -- cmp.pod2 \"8x400G Rails\"\nfe.fl -- cmp.pod1 \"2x200G IP\"\nfe.fl -- cmp.pod2 \"2x200G IP\"\ncmp.pod1 == st.sl \"2x400G NVMe\"\ncmp.pod2 == st.sl \"2x400G NVMe\"\nops.cvp .. be \"gNMI / Flow\"\nops.cvp .. fe \"gNMI\"\nops.cvp .. st \"gNMI\"\nflow ar \"GPU Collective (All-Reduce)\" tone=red: cmp.pod1 > be.rl > be.bs > be.rl > cmp.pod2\nflow ckpt \"Checkpoint to Storage\" tone=purple: cmp.pod2 > st.sl > st.pfs\npanel bom \"Bill of Materials & Model Justification\" table: Role | Model | Qty | Justification\n  row: Backend Spine | 7800R4 | 8 | Modular, deep buffer VOQ to absorb incast, massive 800G radix\n  row: Backend Leaf | 7060X6 | 32 | TH5, ultra-low latency, shallow buffer, 800G downlinks\n  row: Frontend | 7060X5 | 10 | TH4, high radix for IP routing and job scheduling\n  row: Storage Leaf | 7280R3 | 8 | Deep buffer VOQ to absorb massive checkpoint bursts\n  row: OOB Mgmt | 720XP | 10 | 1G/10G for BMC, IPMI and management interfaces\npanel notes \"Design Notes (CC, LB & Telemetry)\"\n  - \"RoCEv2 Congestion: DCQCN with per-queue PFC and ECN enabled on all backend interfaces.\"\n  - \"Load Balancing: Packet spraying or dynamic load balancing (DLB) avoids hash collisions for elephant flows.\"\n  - \"Failure Domains: Rail-optimized design strictly isolates failure domains per GPU index.\"\n  - \"Telemetry: CloudVision streams real-time queue depths to instantly detect flapping or congested links.\"\npanel risks \"Top 3 Risks\"\n  - \"Head-of-line blocking if PFC storms cascade across the backend.\" @be.rl\n  - \"Optics failure rates at 800G scale can degrade rail non-blocking guarantees.\" @be.bs\n  - \"Simultaneous checkpoints from 256 nodes overwhelming storage leaf buffers.\" @st.sl\n",
+ "plan": [
+  "Backend (col 0) is a rail-optimized plane using 7800R4 spines (deep buffer/VOQ for incast) and 7060X6 leaves (TH5 ultra-low latency).",
+  "Frontend (col 1) uses 7060X5 for standard IP routing, sitting beside the backend.",
+  "Compute tier spans both columns, allowing vertical alignment of 8x400G rail uplinks and frontend uplinks.",
+  "Dedicated storage fabric uses R-series (7280R3) to absorb massive checkpoint incast. OOB management band spans the bottom."
+ ],
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "AI cluster with 2,048 GPUs (256 servers x 8 GPUs), 400G per GPU."
+  },
+  {
+   "id": "R2",
+   "text": "Dedicated non-blocking backend RoCEv2 fabric with rail-optimized leaves."
+  },
+  {
+   "id": "R3",
+   "text": "Separate frontend network for job scheduling and storage network for parallel FS."
+  },
+  {
+   "id": "R4",
+   "text": "Model choice (7800R4, 7060X6, 7060X5) justified by buffer and radix needs."
+  },
+  {
+   "id": "R5",
+   "text": "Cover RoCEv2 CC, load balancing, failure domains, and CVP telemetry."
+  },
+  {
+   "id": "R6",
+   "text": "Flows for GPU-to-GPU collective and checkpoint-to-storage; BoM and Risks panels."
+  }
+ ],
+ "coverage": [
+  {
+   "id": "R1",
+   "text": "AI cluster with 2,048 GPUs (256 servers x 8 GPUs), 400G per GPU.",
+   "covered": true,
+   "evidence": "cmp.pod1, cmp.pod2 (x128 nodes each, 8 GPUs)"
+  },
+  {
+   "id": "R2",
+   "text": "Dedicated non-blocking backend RoCEv2 fabric with rail-optimized leaves.",
+   "covered": true,
+   "evidence": "site be \"Backend RoCEv2 Fabric\" with spine: bs and leaf: rl"
+  },
+  {
+   "id": "R3",
+   "text": "Separate frontend network for job scheduling and storage network for parallel FS.",
+   "covered": true,
+   "evidence": "site fe \"Frontend Fabric\" and site st \"Parallel Storage Fabric\""
+  },
+  {
+   "id": "R4",
+   "text": "Model choice (7800R4, 7060X6, 7060X5) justified by buffer and radix needs.",
+   "covered": true,
+   "evidence": "panel bom rows for 7800R4, 7060X6, 7060X5, 7280R3"
+  },
+  {
+   "id": "R5",
+   "text": "Cover RoCEv2 CC, load balancing, failure domains, and CVP telemetry.",
+   "covered": true,
+   "evidence": "panel notes covers DCQCN, PFC, ECN, DLB, failure domains, and CVP telemetry"
+  },
+  {
+   "id": "R6",
+   "text": "Flows for GPU-to-GPU collective and checkpoint-to-storage; BoM and Risks panels.",
+   "covered": true,
+   "evidence": "flow ar, flow ckpt, panel bom, panel risks"
+  }
+ ],
+ "coverageRounds": [],
+ "retrieval": {
+  "method": "embedding",
+  "score": 0.823,
+  "ranking": [
+   {
+    "file": "hpc-storage.txt",
+    "score": 0.823
+   },
+   {
+    "file": "dc-evpn.txt",
+    "score": 0.732
+   },
+   {
+    "file": "campus.txt",
+    "score": 0.713
+   },
+   {
+    "file": "multicloud.txt",
+    "score": 0.706
+   },
+   {
+    "file": "sp-edge.txt",
+    "score": 0.69
+   }
+  ],
+  "example": "hpc-storage.txt"
+ },
+ "validation": {
+  "lints": [],
+  "hard": [],
+  "repairs": [],
+  "dropped": [],
+  "repairCall": false
+ },
+ "metrics": {
+  "name": "2,048-GPU AI Training Cluster",
+  "overlaps": 0,
+  "overlapArea": 0,
+  "outOfParent": 0,
+  "edgesThruBoxes": 0,
+  "flowsThruBoxes": 0,
+  "linksThruForeignContainers": 0,
+  "crossLinks": 5,
+  "crossAll": 7,
+  "W": 1529,
+  "H": 1472,
+  "aspect": 1.039,
+  "fill": 0.655,
+  "scale1600": 1.046,
+  "scaleFit1600x1000": 0.679
+ },
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "usage": [
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 2,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 836
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5650,
+   "cachedInputTokens": 0,
+   "outputTokens": 6230,
+   "reasoningTokens": 4897,
+   "ms": 40403
+  },
+  {
+   "step": "coverage.check",
+   "model": "gemini-3.5-flash-lite",
+   "calls": 1,
+   "inputTokens": 1342,
+   "cachedInputTokens": 0,
+   "outputTokens": 307,
+   "reasoningTokens": 0,
+   "ms": 1141
+  }
+ ],
+ "totals": {
+  "calls": 4,
+  "inputTokens": 6992,
+  "cachedInputTokens": 0,
+  "outputTokens": 6537,
+  "ms": 42380
+ },
+ "logs": [
+  {
+   "t": 174,
+   "step": "knowledge",
+   "level": "info",
+   "msg": "builtin: Arista catalog app mock DB (src/catalog/arista.ts) (12 SKUs), 5 examples"
+  },
+  {
+   "t": 1013,
+   "step": "retrieve",
+   "level": "info",
+   "msg": "embedding: best hpc-storage.txt 0.823 (margin 0.091)",
+   "data": [
+    {
+     "file": "hpc-storage.txt",
+     "score": 0.823
+    },
+    {
+     "file": "dc-evpn.txt",
+     "score": 0.732
+    },
+    {
+     "file": "campus.txt",
+     "score": 0.713
+    },
+    {
+     "file": "multicloud.txt",
+     "score": 0.706
+    },
+    {
+     "file": "sp-edge.txt",
+     "score": 0.69
+    }
+   ]
+  },
+  {
+   "t": 41418,
+   "step": "generate",
+   "level": "info",
+   "msg": "59 lines, 6 requirements, finish=stop"
+  },
+  {
+   "t": 41461,
+   "step": "validate",
+   "level": "info",
+   "msg": "0 repairs, 0 lints (0 hard)",
+   "data": {
+    "repairs": [],
+    "lints": []
+   }
+  },
+  {
+   "t": 42636,
+   "step": "check",
+   "level": "info",
+   "msg": "all gates pass",
+   "data": {
+    "name": "2,048-GPU AI Training Cluster",
+    "overlaps": 0,
+    "overlapArea": 0,
+    "outOfParent": 0,
+    "edgesThruBoxes": 0,
+    "flowsThruBoxes": 0,
+    "linksThruForeignContainers": 0,
+    "crossLinks": 5,
+    "crossAll": 7,
+    "W": 1529,
+    "H": 1472,
+    "aspect": 1.039,
+    "fill": 0.655,
+    "scale1600": 1.046,
+    "scaleFit1600x1000": 0.679
+   }
+  }
+ ]
+}

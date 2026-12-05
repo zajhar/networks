@@ -1,0 +1,29 @@
+{
+ "id": "S02",
+ "title": "Q: explain flow",
+ "say": "Explain the video delivery flow end to end.",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [],
+ "text": "The video delivery flow (**`flow:stream`**: \"AWS API > Video Delivery\") separates control-plane orchestration from high-throughput data-plane egress in a two-phase loop:\n\n### 1. Control Plane & Content Staging (AWS to OC PoP)\n* **`aws.cp` (AWS Control Plane) → `oc.dc` (AWS DX Edge)**: Catalog discovery, subscriber authorization, and manifest generation occur in AWS. Control directives and pre-positioning triggers flow over dedicated AWS Direct Connect (`wan \"Direct Connect\"`).\n* **`oc.dc` → `oc.sp` (PoP Core Spine)**: Direct Connect edge routers pass traffic to the redundant 7800R3 PoP core over `2x100G` LAG.\n* **`oc.sp` → `oc.ocal` (OCA Leaf)**: Core spines distribute requests down to the 7280R3 OCA Leaf layer across redundant `eBGP 400G` fabric uplinks.\n* **`oc.ocal` → `oc.oca` (Open Connect Appliances)**: Leaves hit the target NVMe/Flash storage appliances over `LACP 2x100G` bonds to stage content or retrieve the requested video streams.\n\n### 2. High-Throughput Media Egress (OCA to Subscriber)\n* **`oc.oca` → `oc.ocal`**: Appliances serve the cached media chunks back to the 7280R3 OCA leaves. Deep VOQ buffers on the 7280R3 absorb heavy burst absorption on egress.\n* **`oc.ocal` → `oc.sp`**: Aggregated video traffic traverses back up the fabric over the `400G` eBGP mesh to the deep-buffered 7800R3 modular spine pair.\n* **`oc.sp` → `oc.pr` (Peering Edge)**: Spines forward egress streams across a `4x400G` trunk to the 7800R3 peering border routers running FlexRoute full tables and AlgoMatch filtering.\n* **`oc.pr` → `net.ixp` (IXP Peering) / `net.transit`**: Peering edge hands traffic off over high-bandwidth peering sessions directly to eyeball networks.\n* **`net.ixp` → `net.usr` (Subscribers)**: Eyeball ISPs deliver the video packets directly to end users without hairpinning through the AWS cloud.",
+ "steps": 1,
+ "usage": {
+  "calls": 1,
+  "input": 5964,
+  "cached": 0,
+  "output": 536,
+  "reasoning": 0
+ },
+ "ms": 6486,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

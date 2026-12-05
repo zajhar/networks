@@ -105,7 +105,7 @@ export function canvasTools(s: CanvasSession, deps: ToolDeps = {}) {
       execute: async i => s.write('add_annotation', d => addAnnotation(d, i)),
     }),
     create_group: tool({
-      description: 'Create a group. With parent=<group> and members on one row: a cluster inside that group. Otherwise a new top-level group placed relative to anchor group + side, optionally moving members into it.',
+      description: 'Create a group. parent=<group> + members on one row: a cluster inside that group. anchor=<group> + side: a NEW top-level group next to that group, members are moved into it. Members only (no parent, no anchor): they are wrapped in place as a sub-group of their current group.',
       inputSchema: z.object({ label: z.string().min(1).max(40), members: z.array(z.string()).max(30).optional(), parent: z.string().optional(), anchor: z.string().optional().describe('existing group to place it next to'), side, tone: z.string().optional() }),
       execute: async i => s.write('create_group', d => createGroup(d, i)),
     }),

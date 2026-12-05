@@ -1,0 +1,54 @@
+{
+ "id": "S11",
+ "title": "extend_site (engine)",
+ "say": "Add a second Open Connect PoP like the existing one, called 'Open Connect PoP 2'.",
+ "expect": "extend_site from oc",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "extend_site",
+   "state": "output-available",
+   "input": {
+    "source": "oc",
+    "label": "Open Connect PoP 2",
+    "side": "right"
+   },
+   "ok": false,
+   "error": "rolled back: the change would add overlaps 0→1, edgesThruBoxes 0→5. Try another anchor/side or group, or tidy_layout first."
+  },
+  {
+   "tool": "extend_site",
+   "state": "output-available",
+   "input": {
+    "source": "oc",
+    "label": "Open Connect PoP 2",
+    "side": "below"
+   },
+   "ok": true,
+   "changes": [
+    "Added group openconnect \"Open Connect PoP 2\" like oc (grid 0,2), copied 5 external link(s)"
+   ]
+  }
+ ],
+ "text": "Added **Open Connect PoP 2** by cloning the existing Open Connect PoP below it:\n\n- Created site group `openconnect` (\"Open Connect PoP 2\") containing:\n  - `openconnect.pr`: Peering Edge pair (7800R3)\n  - `openconnect.dc`: AWS DX Edge pair (7280R3)\n  - `openconnect.sp`: PoP Core Spine pair (7800R3)\n  - `openconnect.ocal`: OCA Leaf pair (7280R3 x16)\n  - `openconnect.oca`: Open Connect Appliances (x320)\n- Replicated internal links and spine-leaf mesh (`openconnect:spine-leaf`).\n- Cloned external connectivity: IXP peering (`net.ixp`), IP Transit (`net.transit`), AWS Direct Connect (`aws.cp`), DCI EVPN to Media Spine (`studio.ssp`), and CloudVision management (`ops.cvp`).",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 18337,
+  "cached": 3878,
+  "output": 283,
+  "reasoning": 0
+ },
+ "ms": 7115,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

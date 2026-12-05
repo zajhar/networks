@@ -1,0 +1,623 @@
+{
+ "requestId": "diag-mxaflayz-8bioi",
+ "ir": "%% R1: Two regional data centres (primary + secondary) separated into App, GPU, and Storage pods.\n%% R2: Two representative Edge PoPs handling CDN delivery and upload routing.\n%% R3: Segregated services for Ingress, Message Queues, GPU Transcoding, Metadata DB, and S3 Object Storage.\n%% R4: Explicit R-Series (Deep Buffer) vs X-Series (Low Latency) mapping based on media workloads.\n%% R5: Upload-to-publish flow tracing content from creator to storage via GPU transcode workers.\n%% R6: Viewer playback flow showing CDN edge cache miss backhauling to Origin server.\n%% R7: Network BoM, Management automation band, and top three architectural risks.\n%% PLAN: Top row holds Global Users (span=2); row 1 holds mirrored Edge PoPs (Americas/EMEA) for local caching.\n%% PLAN: Row 2 holds mirrored regional DCs in columns 0 and 1, creating direct vertical paths for backhaul.\n%% PLAN: R-Series 7280R3 utilized at Edge, PoP, and Storage for deep buffer/incast absorption during massive media transfers.\n%% PLAN: X-Series 7060X5/7050X4 utilized in Spine, App, and GPU tiers for low-latency compute and high-radix transcode jobs.\n%% PLAN: Bottom row holds the global operations band spanning both columns for telemetry and CloudVision.\n\ntitle \"Global Video Platform\" sub=\"10M uploads/day, 5M CCU; Arista EVPN-VXLAN, R/X-Series Role Mapping\"\ntiers ext:\"Internet\" pop:\"Edge CDN\" edge:\"DC Border\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Services\"\n\nsite net \"Global Users\" at=0,0 span=2 kind=zone tone=slate\n  ext: svc up_usr \"Content Creators\" user | svc dl_usr \"Video Viewers\" user\nend\n\nsite pop1 \"Edge PoP 1 (Americas)\" at=0,1 tone=teal\n  pop: pair pr \"Peering/CDN Router\" 7280R3 badge=Peering,VOQ\n  svc: svc cdn \"CDN Cache Edge\" cdn x40\n  pr == cdn \"2x100G\"\nend\n\nsite pop2 \"Edge PoP 2 (EMEA/APAC)\" at=1,1 like=pop1\n\nsite dc1 \"Region 1 (Primary DC)\" at=0,2 tone=blue\n  edge:  pair be \"Border Leaf\" 7280R3 badge=MACsec,DCI\n  spine: pair sp \"Spine\" 7060X5\n  leaf:  pair al \"App/Meta Leaf\" 7050X4 | pair tl \"GPU/Media Leaf\" 7060X5 | pair sl \"Storage/Origin Leaf\" 7280R3 badge=DeepBuffer\n  svc:   [app \"App & Metadata\" tone=purple: svc ing \"Ingress/API\" service, svc q \"Processing Queue\" queue, svc db \"Metadata DB\" database] | [gpu \"Transcoding\" tone=amber: svc wrk \"GPU Farm\" gpu x100] | [obj \"Content Store\" tone=green: svc s3 \"Object Storage\" storage badge=Exabyte, svc org \"Origin Server\" server]\n  be == sp \"2x400G\"\n  mesh spine -- leaf \"eBGP 4x100G\"\n  al == ing \"25G\"\n  al == q \"25G\"\n  al == db \"25G\"\n  tl == wrk \"2x100G\"\n  sl == s3 \"2x100G\"\n  sl == org \"2x100G\"\nend\n\nsite dc2 \"Region 2 (Secondary DC)\" at=1,2 like=dc1\n\nsite ops \"Global Management & OOB\" at=0,3 span=2 kind=band tone=amber\n  svc: svc cvp \"CloudVision\" controller | svc avd \"AVD Automation\" service | svc tel \"Telemetry/DANz\" database | dev oob \"OOB Mgmt\" 720XP x10\nend\n\nnet.up_usr -p- pop1.pr \"Upload API\"\nnet.up_usr -p- pop2.pr \"Upload API\"\nnet.dl_usr -p- pop1.pr \"Video Stream\"\nnet.dl_usr -p- pop2.pr \"Video Stream\"\n\npop1.pr -w- dc1.be \"Backhaul EVPN\"\npop2.pr -w- dc2.be \"Backhaul EVPN\"\ndc1.be -w- dc2.be \"DCI 4x800G\"\n\ndc1.s3 >> dc2.s3 \"Async Rep\"\n\nops.cvp .. dc1 \"gNMI/Streaming\"\nops.cvp .. dc2 \"gNMI/Streaming\"\nops.cvp .. pop1 \"gNMI\"\nops.cvp .. pop2 \"gNMI\"\n\nflow upload \"Upload & Process\" tone=purple: net.up_usr > pop1.pr > dc1.be > dc1.sp > dc1.al > dc1.ing > dc1.al > dc1.sp > dc1.tl > dc1.wrk > dc1.tl > dc1.sp > dc1.sl > dc1.s3\nflow playback \"Viewer Play (Cache Miss)\" tone=blue: net.dl_usr > pop1.pr > dc1.be > dc1.sp > dc1.sl > dc1.org\n\npanel bom \"Network Hardware BoM\" table: Role | Model | Qty | Rationale\n  row: Peering & Edge | 7280R3 | 8 | Deep buffer, large full Internet tables, CDN egress\n  row: DC Spine | 7060X5 | 4 | High radix 400G, X-Series low latency core\n  row: GPU/Transcode Leaf | 7060X5 | 4 | X-Series 400G bandwidth for media compute clusters\n  row: App/Metadata Leaf | 7050X4 | 4 | Cost-effective EVPN feature-rich compute leaf\n  row: Storage/Origin Leaf | 7280R3 | 4 | R-Series deep buffer for S3 incast absorption\n  row: OOB Management | 720XP | 10 | Standard out-of-band management access\n\npanel risks \"Top 3 Architectural Risks\"\n  - \"Massive S3 async replication storms saturating DCI links (Mitigate: VOQ + Strict QoS)\" @dc1.be\n  - \"CDN cache miss thundering herd overloading Origin capacity\" @pop1.pr\n  - \"Incast packet drops during bulk GPU transcode output to object store\" @dc1.sl\n\npanel notes \"Automation & Telemetry\"\n  - \"CloudVision (CVP) orchestrates zero-touch provisioning and hitless upgrades globally\"\n  - \"Arista Validated Designs (AVD) + GitOps CI/CD pipelines render all EVPN-VXLAN configs\"\n  - \"DANz streaming telemetry tracks precise queue depth for transcode incast visibility\"\n",
+ "plan": [
+  "Top row holds Global Users (span=2); row 1 holds mirrored Edge PoPs (Americas/EMEA) for local caching.",
+  "Row 2 holds mirrored regional DCs in columns 0 and 1, creating direct vertical paths for backhaul.",
+  "R-Series 7280R3 utilized at Edge, PoP, and Storage for deep buffer/incast absorption during massive media transfers.",
+  "X-Series 7060X5/7050X4 utilized in Spine, App, and GPU tiers for low-latency compute and high-radix transcode jobs.",
+  "Bottom row holds the global operations band spanning both columns for telemetry and CloudVision."
+ ],
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Two regional data centres (primary + secondary) separated into App, GPU, and Storage pods."
+  },
+  {
+   "id": "R2",
+   "text": "Two representative Edge PoPs handling CDN delivery and upload routing."
+  },
+  {
+   "id": "R3",
+   "text": "Segregated services for Ingress, Message Queues, GPU Transcoding, Metadata DB, and S3 Object Storage."
+  },
+  {
+   "id": "R4",
+   "text": "Explicit R-Series (Deep Buffer) vs X-Series (Low Latency) mapping based on media workloads."
+  },
+  {
+   "id": "R5",
+   "text": "Upload-to-publish flow tracing content from creator to storage via GPU transcode workers."
+  },
+  {
+   "id": "R6",
+   "text": "Viewer playback flow showing CDN edge cache miss backhauling to Origin server."
+  },
+  {
+   "id": "R7",
+   "text": "Network BoM, Management automation band, and top three architectural risks."
+  }
+ ],
+ "coverage": [
+  {
+   "id": "R1",
+   "text": "Two regional data centres (primary + secondary) separated into App, GPU, and Storage pods.",
+   "covered": true,
+   "evidence": "site dc1 and site dc2 with app, gpu, and storage pods"
+  },
+  {
+   "id": "R2",
+   "text": "Two representative Edge PoPs handling CDN delivery and upload routing.",
+   "covered": true,
+   "evidence": "site pop1 and site pop2"
+  },
+  {
+   "id": "R3",
+   "text": "Segregated services for Ingress, Message Queues, GPU Transcoding, Metadata DB, and S3 Object Storage.",
+   "covered": true,
+   "evidence": "svc ing, svc q, svc wrk, svc db, svc s3"
+  },
+  {
+   "id": "R4",
+   "text": "Explicit R-Series (Deep Buffer) vs X-Series (Low Latency) mapping based on media workloads.",
+   "covered": true,
+   "evidence": "7280R3 badge=DeepBuffer and 7060X5 X-Series in BoM and leaves"
+  },
+  {
+   "id": "R5",
+   "text": "Upload-to-publish flow tracing content from creator to storage via GPU transcode workers.",
+   "covered": true,
+   "evidence": "flow upload"
+  },
+  {
+   "id": "R6",
+   "text": "Viewer playback flow showing CDN edge cache miss backhauling to Origin server.",
+   "covered": true,
+   "evidence": "flow playback"
+  },
+  {
+   "id": "R7",
+   "text": "Network BoM, Management automation band, and top three architectural risks.",
+   "covered": true,
+   "evidence": "panel bom, site ops, and panel risks"
+  }
+ ],
+ "coverageRounds": [],
+ "retrieval": {
+  "method": "keyword",
+  "score": 1,
+  "ranking": [
+   {
+    "file": "dc-evpn.txt",
+    "score": 1
+   },
+   {
+    "file": "campus.txt",
+    "score": 0
+   },
+   {
+    "file": "hpc-storage.txt",
+    "score": 0
+   },
+   {
+    "file": "multicloud.txt",
+    "score": 0
+   },
+   {
+    "file": "sp-edge.txt",
+    "score": 0
+   }
+  ]
+ },
+ "validation": {
+  "lints": [],
+  "hard": [],
+  "repairs": [],
+  "dropped": [],
+  "repairCall": false
+ },
+ "compose": {
+  "delta": {
+   "items": {
+    "legend": {
+     "x": 0,
+     "y": 1800
+    },
+    "flownote0": {
+     "x": 440,
+     "y": 1800
+    },
+    "flownote1": {
+     "x": 880,
+     "y": 1800
+    },
+    "panel0": {
+     "x": 1320,
+     "y": 1800
+    },
+    "panel1": {
+     "x": 1760,
+     "y": 1800
+    },
+    "panel2": {
+     "x": 2200,
+     "y": 1800
+    }
+   }
+  },
+  "override": {
+   "net": {
+    "x": 0,
+    "y": 0,
+    "w": 3392,
+    "h": 168
+   },
+   "pop1": {
+    "x": 0,
+    "y": 272,
+    "w": 1648,
+    "h": 344
+   },
+   "pop2": {
+    "x": 1744,
+    "y": 272,
+    "w": 1648,
+    "h": 344
+   },
+   "dc1": {
+    "x": 0,
+    "y": 720,
+    "w": 1648,
+    "h": 752
+   },
+   "dc2": {
+    "x": 1744,
+    "y": 720,
+    "w": 1648,
+    "h": 752
+   },
+   "ops": {
+    "x": 0,
+    "y": 1576,
+    "w": 3392,
+    "h": 168
+   },
+   "dc1.app": {
+    "x": 32,
+    "y": 1312,
+    "w": 608,
+    "h": 114
+   },
+   "dc1.gpu": {
+    "x": 752,
+    "y": 1312,
+    "w": 208,
+    "h": 114
+   },
+   "dc1.obj": {
+    "x": 1176,
+    "y": 1312,
+    "w": 408,
+    "h": 114
+   },
+   "dc2.app": {
+    "x": 1776,
+    "y": 1312,
+    "w": 608,
+    "h": 114
+   },
+   "dc2.gpu": {
+    "x": 2496,
+    "y": 1312,
+    "w": 208,
+    "h": 114
+   },
+   "dc2.obj": {
+    "x": 2920,
+    "y": 1312,
+    "w": 408,
+    "h": 114
+   },
+   "net.up_usr": {
+    "x": 1536,
+    "y": 64
+   },
+   "net.dl_usr": {
+    "x": 1752,
+    "y": 64
+   },
+   "pop1.pr.1": {
+    "x": 624,
+    "y": 336
+   },
+   "pop1.pr.2": {
+    "x": 880,
+    "y": 336
+   },
+   "pop1.cdn": {
+    "x": 768,
+    "y": 512
+   },
+   "pop2.pr.1": {
+    "x": 2368,
+    "y": 336
+   },
+   "pop2.pr.2": {
+    "x": 2624,
+    "y": 336
+   },
+   "pop2.cdn": {
+    "x": 2512,
+    "y": 512
+   },
+   "dc1.be.1": {
+    "x": 672,
+    "y": 784
+   },
+   "dc1.be.2": {
+    "x": 880,
+    "y": 784
+   },
+   "dc1.sp.1": {
+    "x": 688,
+    "y": 960
+   },
+   "dc1.sp.2": {
+    "x": 880,
+    "y": 960
+   },
+   "dc1.al.1": {
+    "x": 96,
+    "y": 1136
+   },
+   "dc1.al.2": {
+    "x": 360,
+    "y": 1136
+   },
+   "dc1.tl.1": {
+    "x": 616,
+    "y": 1136
+   },
+   "dc1.tl.2": {
+    "x": 880,
+    "y": 1136
+   },
+   "dc1.sl.1": {
+    "x": 1136,
+    "y": 1136
+   },
+   "dc1.sl.2": {
+    "x": 1400,
+    "y": 1136
+   },
+   "dc2.be.1": {
+    "x": 2416,
+    "y": 784
+   },
+   "dc2.be.2": {
+    "x": 2624,
+    "y": 784
+   },
+   "dc2.sp.1": {
+    "x": 2432,
+    "y": 960
+   },
+   "dc2.sp.2": {
+    "x": 2624,
+    "y": 960
+   },
+   "dc2.al.1": {
+    "x": 1840,
+    "y": 1136
+   },
+   "dc2.al.2": {
+    "x": 2104,
+    "y": 1136
+   },
+   "dc2.tl.1": {
+    "x": 2360,
+    "y": 1136
+   },
+   "dc2.tl.2": {
+    "x": 2624,
+    "y": 1136
+   },
+   "dc2.sl.1": {
+    "x": 2880,
+    "y": 1136
+   },
+   "dc2.sl.2": {
+    "x": 3144,
+    "y": 1136
+   },
+   "ops.cvp": {
+    "x": 1288,
+    "y": 1640
+   },
+   "ops.avd": {
+    "x": 1504,
+    "y": 1640
+   },
+   "ops.tel": {
+    "x": 1720,
+    "y": 1640
+   },
+   "ops.oob": {
+    "x": 1936,
+    "y": 1640
+   },
+   "dc1.ing": {
+    "x": 48,
+    "y": 1346
+   },
+   "dc1.q": {
+    "x": 248,
+    "y": 1346
+   },
+   "dc1.db": {
+    "x": 448,
+    "y": 1346
+   },
+   "dc1.wrk": {
+    "x": 768,
+    "y": 1346
+   },
+   "dc1.s3": {
+    "x": 1192,
+    "y": 1346
+   },
+   "dc1.org": {
+    "x": 1392,
+    "y": 1346
+   },
+   "dc2.ing": {
+    "x": 1792,
+    "y": 1346
+   },
+   "dc2.q": {
+    "x": 1992,
+    "y": 1346
+   },
+   "dc2.db": {
+    "x": 2192,
+    "y": 1346
+   },
+   "dc2.wrk": {
+    "x": 2512,
+    "y": 1346
+   },
+   "dc2.s3": {
+    "x": 2936,
+    "y": 1346
+   },
+   "dc2.org": {
+    "x": 3136,
+    "y": 1346
+   },
+   "legend": {
+    "x": 0,
+    "y": 1800
+   },
+   "flownote0": {
+    "x": 440,
+    "y": 1800
+   },
+   "flownote1": {
+    "x": 880,
+    "y": 1800
+   },
+   "panel0": {
+    "x": 1320,
+    "y": 1800
+   },
+   "panel1": {
+    "x": 1760,
+    "y": 1800
+   },
+   "panel2": {
+    "x": 2200,
+    "y": 1800
+   },
+   "title": {
+    "x": 0,
+    "y": -112
+   }
+  },
+  "accepted": true,
+  "unknownIds": [],
+  "before": {
+   "name": "engine",
+   "overlaps": 0,
+   "overlapArea": 0,
+   "outOfParent": 0,
+   "edgesThruBoxes": 0,
+   "flowsThruBoxes": 0,
+   "linksThruForeignContainers": 0,
+   "crossLinks": 25,
+   "crossAll": 45,
+   "W": 3979,
+   "H": 1856,
+   "aspect": 2.144,
+   "fill": 0.732,
+   "scale1600": 0.402,
+   "scaleFit1600x1000": 0.402
+  },
+  "after": {
+   "name": "composed",
+   "overlaps": 0,
+   "overlapArea": 0,
+   "outOfParent": 0,
+   "edgesThruBoxes": 0,
+   "flowsThruBoxes": 0,
+   "linksThruForeignContainers": 0,
+   "crossLinks": 25,
+   "crossAll": 45,
+   "W": 3483,
+   "H": 2320,
+   "aspect": 1.501,
+   "fill": 0.669,
+   "scale1600": 0.459,
+   "scaleFit1600x1000": 0.431
+  }
+ },
+ "metrics": {
+  "name": "Global Video Platform",
+  "overlaps": 0,
+  "overlapArea": 0,
+  "outOfParent": 0,
+  "edgesThruBoxes": 0,
+  "flowsThruBoxes": 0,
+  "linksThruForeignContainers": 0,
+  "crossLinks": 25,
+  "crossAll": 45,
+  "W": 3483,
+  "H": 2320,
+  "aspect": 1.501,
+  "fill": 0.669,
+  "scale1600": 0.459,
+  "scaleFit1600x1000": 0.431
+ },
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "usage": [
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 2,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 785
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 4350,
+   "cachedInputTokens": 0,
+   "outputTokens": 8694,
+   "reasoningTokens": 7045,
+   "ms": 49493
+  },
+  {
+   "step": "coverage.check",
+   "model": "gemini-3.5-flash-lite",
+   "calls": 1,
+   "inputTokens": 1641,
+   "cachedInputTokens": 0,
+   "outputTokens": 165,
+   "reasoningTokens": 0,
+   "ms": 943
+  },
+  {
+   "step": "compose",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 9672,
+   "cachedInputTokens": 0,
+   "outputTokens": 2758,
+   "reasoningTokens": 2532,
+   "ms": 20367
+  }
+ ],
+ "totals": {
+  "calls": 5,
+  "inputTokens": 15663,
+  "cachedInputTokens": 0,
+  "outputTokens": 11617,
+  "ms": 71588
+ },
+ "logs": [
+  {
+   "t": 181,
+   "step": "knowledge",
+   "level": "info",
+   "msg": "builtin: Arista catalog app mock DB (src/catalog/arista.ts) (12 SKUs), 5 examples"
+  },
+  {
+   "t": 969,
+   "step": "retrieve",
+   "level": "info",
+   "msg": "embedding: no clear winner (best sp-edge.txt 0.752, margin 0.014): keyword fallback",
+   "data": [
+    {
+     "file": "sp-edge.txt",
+     "score": 0.752
+    },
+    {
+     "file": "multicloud.txt",
+     "score": 0.738
+    },
+    {
+     "file": "campus.txt",
+     "score": 0.736
+    },
+    {
+     "file": "dc-evpn.txt",
+     "score": 0.734
+    },
+    {
+     "file": "hpc-storage.txt",
+     "score": 0.716
+    }
+   ]
+  },
+  {
+   "t": 969,
+   "step": "retrieve",
+   "level": "info",
+   "msg": "keyword: best dc-evpn.txt 1 hits (too few, no example)"
+  },
+  {
+   "t": 50464,
+   "step": "generate",
+   "level": "info",
+   "msg": "85 lines, 7 requirements, finish=stop"
+  },
+  {
+   "t": 50778,
+   "step": "validate",
+   "level": "info",
+   "msg": "0 repairs, 0 lints (0 hard)",
+   "data": {
+    "repairs": [],
+    "lints": []
+   }
+  },
+  {
+   "t": 72426,
+   "step": "compose",
+   "level": "info",
+   "msg": "6 moves; crossLinks 25->25, aspect 2.144->1.501; accepted",
+   "data": {
+    "reportTokens": 904
+   }
+  },
+  {
+   "t": 72550,
+   "step": "check",
+   "level": "info",
+   "msg": "all gates pass",
+   "data": {
+    "name": "Global Video Platform",
+    "overlaps": 0,
+    "overlapArea": 0,
+    "outOfParent": 0,
+    "edgesThruBoxes": 0,
+    "flowsThruBoxes": 0,
+    "linksThruForeignContainers": 0,
+    "crossLinks": 25,
+    "crossAll": 45,
+    "W": 3483,
+    "H": 2320,
+    "aspect": 1.501,
+    "fill": 0.669,
+    "scale1600": 0.459,
+    "scaleFit1600x1000": 0.431
+   }
+  }
+ ]
+}

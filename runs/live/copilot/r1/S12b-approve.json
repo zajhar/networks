@@ -1,0 +1,45 @@
+{
+ "id": "S12b-approve",
+ "title": "removal needs approval (plain): approve",
+ "say": "(approve)",
+ "expect": "approve: srv2 removed (continuation with thought signatures)",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "remove_elements",
+   "state": "output-available",
+   "input": {
+    "ids": [
+     "servers.srv2"
+    ],
+    "reason": "Remove AD / DNS server as requested"
+   },
+   "ok": true,
+   "changes": [
+    "Removed node servers.srv2 \"AD / DNS\""
+   ],
+   "approvalReason": "Remove 1 element(s): servers.srv2 — Remove AD / DNS server as requested"
+  }
+ ],
+ "text": "Removed the AD / DNS server node (`servers.srv2`) from the **Server room** group along with its associated links.",
+ "steps": 1,
+ "usage": {
+  "calls": 1,
+  "input": 5410,
+  "cached": 0,
+  "output": 26,
+  "reasoning": 0
+ },
+ "ms": 1649,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

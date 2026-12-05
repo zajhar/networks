@@ -311,6 +311,15 @@ export async function createGroup(d: Draft, i: CreateGroupIn) {
     d.created.push(sid); d.changes.push(`Created group ${sid} "${i.label}" at grid ${cell.col},${cell.row}${moved.length ? ` with ${moved.join(', ')}` : ''}`); return;
   }
   // plain doc
+  // No explicit parent but members that sit inside a group: the tool contract says "a new TOP-LEVEL group placed
+  // relative to anchor + side" (live S09: the old code nested it inside the members' group and ignored anchor/side).
+  // Create the empty top-level group at anchor/side, then move the members into it.
+  if (!parentEl && (i.anchor || i.side) && members.length && members.some(e => nodeOf(d.state.doc, e.id)?.parentId)) {
+    await createGroup(d, { ...i, members: [] });
+    const gid = d.created[d.created.length - 1];
+    await moveNodes(d, { ids: members.map(e => e.id), group: gid });
+    return;
+  }
   const doc = d.state.doc; const before = cloneDoc(doc);
   const parent = parentEl?.id ?? (members[0] ? nodeOf(doc, members[0].id)?.parentId : undefined);
   if (members.some(e => (nodeOf(doc, e.id)?.parentId ?? undefined) !== (parent ?? undefined))) throw new OpError('all members must currently be in the same group (move them first with move_nodes)');

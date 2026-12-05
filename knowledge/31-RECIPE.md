@@ -215,8 +215,15 @@ implementation is in `app/agent/canvas/` (see its README).
 
 ## Open items before production
 
-1. **[TO VALIDATE]** Coverage loop with an *LLM-extracted* checklist (step 3), the biggest open upside.
-2. Re-run steps 1, 3 and 5 on **Gemini** (stand-in was Claude Sonnet), incl. `responseSchema` JSON vs DSL.
+1. **[PARTLY VERIFIED LIVE, 2026-12-05]** Coverage loop with an *LLM-written* checklist (step 3). On Gemini, the
+   generator wrote 6–7 `%% R` lines per prompt, and the 3.5 Flash-Lite checker confirmed full coverage on P1–P3 after one
+   fix: the checker must not see `%%` lines, which caused 6/6 false "missing" verdicts. Upside vs no loop is still
+   unmeasured, because no requirement was really missing in 3 runs. See `runs/live/REPORT.md`.
+2. **[VERIFIED LIVE, 1 run per prompt]** Steps 1, 3 and 5 re-run on **Gemini** (`gemini-3.1-pro-preview` +
+   `gemini-3.5-flash-lite`, Developer API). Result: 0 hard errors, 0 parser repairs, all gates pass, compose accepted.
+   A blind judge scored Gemini 6/5/5 vs 7/7/6 for hand-picked Claude R3 runs, so it is not yet at parity.
+   Structured output needed flat schemas without `maxItems` (400 "too many states"). Still open: ×3 runs + paired judge,
+   a `gemini-4-hydrogen` arm, `responseSchema` JSON vs DSL, compose thinking level.
 3. Engine:
    - canonical tier order;
    - auto-wrap;
@@ -230,7 +237,7 @@ implementation is in `app/agent/canvas/` (see its README).
 
 ## Reference implementation: `app/agent/`
 
-A Node-side library implements this recipe with Vercel AI SDK 7 and Gemini on Vertex AI (`@ai-sdk/google-vertex`). See
+A Node-side library implements this recipe with Vercel AI SDK 7 and Gemini via the Developer API (`@ai-sdk/google`, `DIAGRAM_PROVIDER=google`) or Vertex AI (`@ai-sdk/google-vertex`, default). See
 `app/agent/README.md` for the architecture, setup and per-step costs, and `app/agent/KNOWLEDGE.md` for plugging in
 company catalogs, rules and reference designs.
 
@@ -246,5 +253,5 @@ company catalogs, rules and reference designs.
 
 Status:
 - Offline tests (`npm run test:agent`, AI SDK mock models) pass.
-- **No live Gemini run yet.** Open items 1–2 above still apply.
+- **Live Gemini runs done** (generation P1–P3, copilot 15-scenario suite 17/17 turns); see `app/agent/REVIEW.md` and `runs/live/REPORT.md`. Vertex itself is not yet exercised (Developer API only).
 - The R1..Rn checklist in the prompt and the generated family table are untested prompt changes.

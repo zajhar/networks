@@ -1,0 +1,35 @@
+{
+ "id": "S01",
+ "title": "Q: SPOF",
+ "say": "What's the single point of failure in this design?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  }
+ ],
+ "text": "There is **no single physical device acting as an articulation point (SPOF)** in the network fabric, but there are a few architectural dependencies to note:\n\n### 1. No Hardware Switch/Router SPOFs\nEvery network tier in both sites is built with **redundant pairs** (and mesh or LAG uplinks):\n- **Peering Edge (`oc.pr`)**: Pair of Arista 7800R3 with dual peering connections (IXP and Transit).\n- **Direct Connect Edge (`oc.dc`)**: Pair of Arista 7280R3.\n- **Core / Spines (`oc.sp`, `studio.ssp`)**: Redundant pairs (7800R3 and 7060X5).\n- **Leaf Layers (`oc.ocal`, `studio.slf`)**: All leaves are deployed as redundant MLAG/HA pairs with dual-homed servers.\n\n### 2. Architectural & External Chokepoints\n- **AWS Direct Connect (`aws.cp--oc.dc`)**: While `oc.dc` is a pair, the link represents a single logical path from `aws.cp`. If the Direct Connect circuits or AWS region fail, Open Connect state/manifest steering is impacted.\n- **DCI Link (`oc.sp--studio.ssp`)**: A single DCI EVPN trunk connects Studio Production to the Open Connect PoP. If this link goes down, Studio Production is isolated from the PoP fabric.\n- **Management Plane Isolation**: In the `ops` group, `ops.avd`, `ops.tel`, and `ops.oob` currently have no drawn data/mgmt links to the fabric (only `ops.cvp` connects via gNMI to the site groups).",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 12144,
+  "cached": 3944,
+  "output": 387,
+  "reasoning": 0
+ },
+ "ms": 7463,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

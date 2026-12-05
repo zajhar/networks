@@ -6,13 +6,14 @@ import { generateText, Output, type LanguageModel } from 'ai';
 import { z } from 'zod';
 import { compile, type LayoutOverride } from '../src/concepts/tier-rails/index';
 import { analyseDoc, checkDoc, exportElements, formatElements, mergeDelta, sortParents, textReport, type CheckMetrics, type LayoutDelta } from '../src/concepts/tier-rails/analysis';
-import { providerOptionsFor, type RunContext } from './model';
+import { callSettings, TIMEOUTS, type RunContext } from './model';
 import { readPrompt } from './prompt';
 
 export const MAX_MOVES = 60;
 // Vertex structured output has no z.record: the model returns a list, code turns it into {items:{id:{...}}}
 export const ComposeSchema = z.object({
-  moves: z.array(z.object({ id: z.string(), x: z.number().optional(), y: z.number().optional(), w: z.number().optional(), h: z.number().optional() })).max(MAX_MOVES),
+  // no maxItems (Gemini "too many states" 400); movesToDelta caps at MAX_MOVES in code
+  moves: z.array(z.object({ id: z.string(), x: z.number().optional(), y: z.number().optional(), w: z.number().optional(), h: z.number().optional() })),
 });
 export const movesToDelta = (moves: z.infer<typeof ComposeSchema>['moves']): LayoutDelta =>
   ({ items: Object.fromEntries(moves.slice(0, MAX_MOVES).map(({ id, ...r }) => [id, Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v === 'number' && isFinite(v)))])) });
@@ -36,8 +37,8 @@ export async function compose(dsl: string, o: { model: LanguageModel; ctx: RunCo
   const before = checkDoc(inp.doc, 'engine');
   const t0 = Date.now();
   const r = await generateText({
-    model: o.model, instructions: readPrompt('compose.md'), prompt: inp.message, temperature: 0.2,
-    output: Output.object({ schema: ComposeSchema }), providerOptions: providerOptionsFor('generate'), ...o.ctx.telemetry('compose'),
+    model: o.model, instructions: readPrompt('compose.md'), prompt: inp.message, timeout: TIMEOUTS.ops,
+    output: Output.object({ schema: ComposeSchema }), ...callSettings('compose', o.model, { temperature: 0.2 }), ...o.ctx.telemetry('compose'),
   });
   o.ctx.record('compose', o.model, r.totalUsage, Date.now() - t0);
   const delta = movesToDelta(r.output.moves);

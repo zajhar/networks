@@ -1,0 +1,42 @@
+{
+ "id": "S03",
+ "title": "Q: BoM consistency",
+ "say": "Is the BoM consistent with what is drawn?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "panel:bom"
+   }
+  }
+ ],
+ "text": "**No, the BoM is not fully consistent with what is drawn.** There are discrepancies across the **7800R3** and **7280R3** counts:\n\n* **7800R3 under-drawn (BoM: 8, Drawn: 4):**\n  * `panel:bom` lists 4× Peering Edge and 4× PoP Core / Spine (total: 8).\n  * Drawn on canvas: `oc.pr` (`pair 7800R3` = 2 boxes) and `oc.sp` (`pair 7800R3` = 2 boxes), totaling only 4 boxes.\n* **7280R3 discrepancy (BoM: 32, Drawn: 34):**\n  * `panel:bom` lists 32× OCA Leaf and omits the AWS Direct Connect Edge switches.\n  * Drawn on canvas: `oc.ocal` (`pair 7280R3 x16` = 32 boxes) plus `oc.dc` (`pair 7280R3` = 2 boxes), totaling 34 boxes.\n* **Consistent models:**\n  * **7060X5:** BoM lists 2; canvas has `studio.ssp` (`pair 7060X5` = 2 boxes).\n  * **7050X4:** BoM lists 12; canvas has `studio.slf` (`pair 7050X4 x6` = 12 boxes).\n  * **720XP:** BoM lists 8; canvas has `ops.oob` (`720XP x8` = 8 boxes).",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 18286,
+  "cached": 7953,
+  "output": 409,
+  "reasoning": 0
+ },
+ "ms": 7807,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

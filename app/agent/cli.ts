@@ -11,7 +11,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { execSync } from
 import { generateDiagram, editDiagram, type DiagramResult, type PipelineOpts } from './pipeline';
 import { AGENT_DIR, buildFamilyTable, estimateTokens, loadKnowledge } from './knowledge';
 import { buildSystemPrompt, exampleVectors } from './prompt';
-import { hasVertexCredentials, modelIds, vertexModels } from './model';
+import { agentModels, credentialsHint, hasCredentials, modelIds, providerName } from './model';
 
 const APP = path.resolve(AGENT_DIR, '..'); const ROOT = path.resolve(APP, '..');
 const argv = process.argv.slice(2);
@@ -23,7 +23,7 @@ async function pipelineOpts(): Promise<PipelineOpts> {
   const o: PipelineOpts = { compose: flag('--compose'), coverage: !flag('--no-coverage'), knowledgeDir: opt('--knowledge'),
     onLog: e => console.error(`[${String(e.t).padStart(6)}ms] ${e.step.padEnd(16)} ${e.level === 'warn' ? 'WARN ' : ''}${e.msg}`) };
   if (flag('--mock')) { const m = await import('./fixtures/mock-models'); o.models = { generate: m.mockGenerate(), fast: m.mockFast() }; }
-  else if (!hasVertexCredentials()) console.error('WARN no Vertex credentials found (run `gcloud auth application-default login` and set GOOGLE_VERTEX_PROJECT, or use --mock). Trying anyway...');
+  else { if (!hasCredentials()) console.error(`WARN no credentials for provider ${providerName()} (${credentialsHint()}; or use --mock). Trying anyway...`); console.error(`provider ${providerName()} models ${JSON.stringify(modelIds())}`); }
   return o;
 }
 
@@ -60,10 +60,10 @@ async function knowledgeCmd(sub: string, dir?: string) {
   if (sub === 'build' && dir) {
     const out = path.join(path.resolve(dir), '.build'); fs.mkdirSync(out, { recursive: true });
     fs.writeFileSync(path.join(out, 'family-table.md'), table + '\n'); fs.writeFileSync(path.join(out, 'system-prompt.md'), sys);
-    if (hasVertexCredentials() && modelIds().embed !== 'off' && k.examples.length) {
-      const idx = await exampleVectors(k.examples, vertexModels().embed!); fs.writeFileSync(path.join(out, 'embeddings.json'), JSON.stringify(idx));
+    if (hasCredentials() && modelIds().embed !== 'off' && k.examples.length) {
+      const idx = await exampleVectors(k.examples, agentModels().embed!); fs.writeFileSync(path.join(out, 'embeddings.json'), JSON.stringify(idx));
       (report as any).embeddings = `${idx.items.length} example vectors (${idx.model})`;
-    } else (report as any).embeddings = 'skipped (no Vertex credentials or DIAGRAM_EMBED_MODEL=off): computed lazily on first request, keyword fallback offline';
+    } else (report as any).embeddings = 'skipped (no credentials or DIAGRAM_EMBED_MODEL=off): computed lazily on first request, keyword fallback offline';
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
   }
   console.log(JSON.stringify(report, null, 1));

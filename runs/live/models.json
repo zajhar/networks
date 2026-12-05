@@ -1,0 +1,406 @@
+{
+ "fetchedAt": "2026-12-05T13:00:25.755Z",
+ "count": 52,
+ "models": [
+  {
+   "id": "gemini-2.5-flash-preview-tts",
+   "display": "Gemini 2.5 Flash Preview TTS",
+   "in": 8192,
+   "out": 16384,
+   "methods": "countTokens,generateContent"
+  },
+  {
+   "id": "gemini-2.5-pro-preview-tts",
+   "display": "Gemini 2.5 Pro Preview TTS",
+   "in": 8192,
+   "out": 16384,
+   "methods": "countTokens,generateContent,batchGenerateContent"
+  },
+  {
+   "id": "gemma-4-26b-a4b-it",
+   "display": "Gemma 4 26B A4B IT",
+   "in": 262144,
+   "out": 32768,
+   "thinking": true,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "gemma-4-31b-it",
+   "display": "Gemma 4 31B IT",
+   "in": 262144,
+   "out": 32768,
+   "thinking": true,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "gemini-flash-latest",
+   "display": "Gemini Flash Latest",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-flash-lite-latest",
+   "display": "Gemini Flash-Lite Latest",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-pro-latest",
+   "display": "Gemini Pro Latest",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-2.5-pro",
+   "display": "Gemini 2.5 Pro",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-2.5-flash",
+   "display": "Gemini 2.5 Flash",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-2.5-flash-lite",
+   "display": "Gemini 2.5 Flash-Lite",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-2.5-flash-image",
+   "display": "Nano Banana",
+   "in": 32768,
+   "out": 32768,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3-flash-preview",
+   "display": "Gemini 3 Flash Preview",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.1-pro-preview",
+   "display": "Gemini 3.1 Pro Preview",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.1-pro-preview-customtools",
+   "display": "Gemini 3.1 Pro Preview Custom Tools",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.1-flash-lite-preview",
+   "display": "Gemini 3.1 Flash Lite Preview",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.1-flash-lite",
+   "display": "Gemini 3.1 Flash Lite",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3-pro-image-preview",
+   "display": "Nano Banana Pro",
+   "in": 131072,
+   "out": 32768,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3-pro-image",
+   "display": "Nano Banana Pro",
+   "in": 131072,
+   "out": 32768,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "nano-banana-pro-preview",
+   "display": "Nano Banana Pro",
+   "in": 131072,
+   "out": 32768,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.1-flash-image-preview",
+   "display": "Nano Banana 2",
+   "in": 65536,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.1-flash-image",
+   "display": "Nano Banana 2",
+   "in": 65536,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.1-flash-lite-image",
+   "display": "Nano Banana 2 Lite",
+   "in": 65536,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-nano-banana-2.1",
+   "display": "Nano Banana 2.1",
+   "in": 65536,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.5-flash",
+   "display": "Gemini 3.5 Flash",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.5-flash-lite",
+   "display": "Gemini 3.5 Flash Lite",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-omni-flash-preview",
+   "display": "Gemini Omni Flash Preview",
+   "in": 131072,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "gemini-omni-1.1-flash",
+   "display": "Gemini Omni 1.1 Flash",
+   "in": 131072,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "gemini-omni-1.2-flash",
+   "display": "Gemini Omni 1.2 Flash",
+   "in": 131072,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "gemini-3.5-transcribe",
+   "display": "Gemini 3.5 Transcribe",
+   "in": 98304,
+   "out": 32768,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "gemini-3.6-flash",
+   "display": "Gemini 3.6 Flash",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.7-flash",
+   "display": "Gemini 3.7 Flash",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.8-flash",
+   "display": "Gemini 3.8 Flash",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-4-argon",
+   "display": "Gemini 4 Argon",
+   "in": 1048576,
+   "out": 32768,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-4-carbon",
+   "display": "Gemini 4 Carbon",
+   "in": 1048576,
+   "out": 32768,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-4-hydrogen",
+   "display": "Gemini 4 Hydrogen",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-4-neon",
+   "display": "Gemini 4 Neon",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "lyria-3-clip-preview",
+   "display": "Lyria 3 Clip Preview",
+   "in": 1048576,
+   "out": 65536,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "lyria-3-pro-preview",
+   "display": "Lyria 3 Pro Preview",
+   "in": 1048576,
+   "out": 65536,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "lyria-3.5",
+   "display": "Lyria 3.5",
+   "in": 1048576,
+   "out": 65536,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "gemini-3.1-flash-tts-preview",
+   "display": "Gemini 3.1 Flash TTS Preview",
+   "in": 8192,
+   "out": 16384,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.8-flash-tts",
+   "display": "Gemini 3.8 Flash TTS",
+   "in": 8192,
+   "out": 16384,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-3.8-flash-lite-tts",
+   "display": "Gemini 3.8 Flash Lite TTS",
+   "in": 8192,
+   "out": 16384,
+   "methods": "generateContent,countTokens,batchGenerateContent"
+  },
+  {
+   "id": "gemini-robotics-er-2-preview",
+   "display": "Gemini Robotics-ER 2 Preview",
+   "in": 131072,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens,createCachedContent,batchGenerateContent"
+  },
+  {
+   "id": "gemini-2.5-computer-use-preview-10-2025",
+   "display": "Gemini 2.5 Computer Use Preview 10-2025",
+   "in": 131072,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "antigravity-preview-05-2026",
+   "display": "Antigravity Agent Preview",
+   "in": 1048576,
+   "out": 65536,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "antigravity-preview-09-2026",
+   "display": "Antigravity Agent Preview",
+   "in": 1048576,
+   "out": 65536,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "antigravity-preview-latest",
+   "display": "Antigravity Agent Preview Latest",
+   "in": 1048576,
+   "out": 65536,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "deep-research-max-preview-04-2026",
+   "display": "Deep Research Max Preview (Apr-21-2026)",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "deep-research-preview-04-2026",
+   "display": "Deep Research Preview (Apr-21-2026)",
+   "in": 1048576,
+   "out": 65536,
+   "thinking": true,
+   "methods": "generateContent,countTokens"
+  },
+  {
+   "id": "gemini-embedding-001",
+   "display": "Gemini Embedding 001",
+   "in": 2048,
+   "out": 1,
+   "methods": "embedContent,countTextTokens,countTokens,asyncBatchEmbedContent"
+  },
+  {
+   "id": "gemini-embedding-2-preview",
+   "display": "Gemini Embedding 2 Preview",
+   "in": 8192,
+   "out": 1,
+   "methods": "embedContent,countTextTokens,countTokens,asyncBatchEmbedContent"
+  },
+  {
+   "id": "gemini-embedding-2",
+   "display": "Gemini Embedding 2",
+   "in": 8192,
+   "out": 1,
+   "methods": "embedContent,countTextTokens,countTokens,asyncBatchEmbedContent"
+  }
+ ]
+}

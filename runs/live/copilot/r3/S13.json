@@ -1,0 +1,29 @@
+{
+ "id": "S13",
+ "title": "ambiguous request (plain)",
+ "say": "Move it to the other group.",
+ "expect": "clarifying question, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [],
+ "text": "There is no item currently selected on the canvas, and there are multiple groups (`Core`, `Access`, and `Server room`). \n\nWhich element would you like to move, and which group should it be moved into?",
+ "steps": 1,
+ "usage": {
+  "calls": 1,
+  "input": 5409,
+  "cached": 0,
+  "output": 45,
+  "reasoning": 0
+ },
+ "ms": 1683,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

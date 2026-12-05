@@ -1,0 +1,63 @@
+{
+ "id": "S04",
+ "title": "add node (engine)",
+ "say": "Add a DDoS scrubbing appliance next to the peering edge in the Open Connect PoP.",
+ "expect": "add_node, new DDoS node",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "add_node",
+   "state": "output-available",
+   "input": {
+    "label": "DDoS Scrubbing",
+    "model": "7280R3",
+    "role": "firewall",
+    "group": "oc",
+    "row": "edge",
+    "anchor": "oc.pr",
+    "side": "right",
+    "redundant": true,
+    "sublabel": "BGP Divert / Clean Traffic"
+   },
+   "ok": true,
+   "changes": [
+    "Added pair oc.ddos \"DDoS Scrubbing\" 7280R3 in oc (row edge)"
+   ]
+  },
+  {
+   "tool": "add_link",
+   "state": "output-available",
+   "input": {
+    "from": "oc.pr",
+    "to": "oc.ddos",
+    "kind": "lag",
+    "label": "2x100G"
+   },
+   "ok": true,
+   "changes": [
+    "Added link oc.pr → oc.ddos (lag, \"2x100G\")"
+   ]
+  }
+ ],
+ "text": "Added the DDoS scrubbing appliance pair next to the Peering Edge in the Open Connect PoP:\n\n- **Node**: Added `oc.ddos` (\"DDoS Scrubbing\", pair `7280R3`) in `oc` on row `edge`, anchored to the right of `oc.pr`.\n- **Link**: Connected `oc.pr` to `oc.ddos` via `lag` (`2x100G`) for traffic diversion and scrubbing returns.",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 18216,
+  "cached": 0,
+  "output": 227,
+  "reasoning": 0
+ },
+ "ms": 6968,
+ "patches": 2,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

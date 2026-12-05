@@ -1,0 +1,38 @@
+{
+ "tag": "smoke",
+ "provider": "google",
+ "model": "gemini-3.8-flash",
+ "at": "2026-12-05T13:13:00.807Z",
+ "pass": 1,
+ "total": 1,
+ "totals": {
+  "calls": 3,
+  "input": 18227,
+  "cached": 7956,
+  "output": 339,
+  "reasoning": 0,
+  "ms": 7023
+ },
+ "results": [
+  {
+   "id": "S01",
+   "title": "Q: SPOF",
+   "pass": true,
+   "tools": "check_design, get_element",
+   "steps": 3,
+   "calls": 3,
+   "input": 18227,
+   "cached": 7956,
+   "output": 339,
+   "reasoning": 0,
+   "ms": 7023,
+   "fails": [],
+   "gates": {
+    "overlaps": 0,
+    "edgesThruBoxes": 0,
+    "dangling": 0,
+    "outOfParent": 0
+   }
+  }
+ ]
+}

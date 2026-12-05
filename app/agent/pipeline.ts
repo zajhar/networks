@@ -8,13 +8,13 @@ import { generateText, Output, type LanguageModel } from 'ai';
 import { compile, type LayoutOverride } from '../src/concepts/tier-rails/index';
 import { checkDoc, sortParents, type CheckMetrics } from '../src/concepts/tier-rails/analysis';
 import { loadKnowledge, type Knowledge } from './knowledge';
-import { RunContext, providerOptionsFor, vertexModels, type AgentModels, type LogEntry, type StepUsage } from './model';
+import { RunContext, callSettings, agentModels, TIMEOUTS, type AgentModels, type LogEntry, type StepUsage } from './model';
 import { buildSystemPrompt, buildUserMessage, readPrompt, retrieveExample, type Retrieved } from './prompt';
 import { generateDsl, extractRequirements, extractPlan, type LineKind, type Requirement } from './generate';
 import { validate, lintsOf, type ValidateResult } from './validate';
 import { coverageLoop, extractRequirementsLLM, type CoverageItem, type CoverageRound } from './coverage';
 import { compose, type ComposeResult } from './compose';
-import { applyOps, EDIT_OP_NAMES, llmOpsSchema, type OpResult } from './ops';
+import { applyOps, EDIT_OP_NAMES, llmOpsSchema, MAX_LLM_OPS, type OpResult } from './ops';
 
 export type Gates = { pass: boolean; failures: string[] };
 export type DiagramResult = {
@@ -43,6 +43,9 @@ export type PipelineOpts = {
   onLog?: (e: LogEntry) => void;
 };
 
+/** Short, key-free error text for logs (APICallError messages carry no credentials; response bodies are not logged). */
+const errMsg = (e: unknown) => { const x = e as { message?: string; statusCode?: number }; return `${x?.statusCode ? `HTTP ${x.statusCode}: ` : ''}${(x?.message ?? String(e)).slice(0, 300)}`; };
+
 const knowledgeCache = new Map<string, Promise<Knowledge>>();
 const getKnowledge = (o: PipelineOpts) => {
   if (o.knowledge) return Promise.resolve(o.knowledge);
@@ -52,7 +55,7 @@ const getKnowledge = (o: PipelineOpts) => {
 };
 function resolveModels(o: PipelineOpts): AgentModels {
   if (o.models?.generate && o.models?.fast) return { embed: undefined, ...o.models } as AgentModels;
-  const v = vertexModels(); return { ...v, ...o.models };
+  const v = agentModels(); return { ...v, ...o.models };
 }
 
 /** Steps 6–7 + quality gates (RECIPE "Quality gates"): 0 overlaps, 0 edges through boxes, 0 unknown refs, flow paths exist. */
@@ -94,8 +97,15 @@ export async function generateDiagram(prompt: string, opts: PipelineOpts = {}): 
   let requirements = gen.requirements; let coverage: CoverageItem[] | undefined; let rounds: CoverageRound[] | undefined;
   if (opts.coverage !== false) {
     if (!requirements.length) { ctx.log('coverage', 'no R-lines in PLAN: extracting requirements from the user prompt'); requirements = await extractRequirementsLLM(prompt, models.fast, ctx); }
-    const c = await coverageLoop(dsl, requirements, { checkModel: models.fast, opsModel: models.generate, system, ctx });
-    dsl = c.dsl; coverage = c.coverage; rounds = c.rounds;
+    // coverage is an improvement step: a failed LLM call (schema 400, timeout, 5xx after retries) must not lose the
+    // generated diagram, so degrade to "not checked" instead of failing the request
+    try {
+      const c = await coverageLoop(dsl, requirements, { checkModel: models.fast, opsModel: models.generate, system, ctx });
+      dsl = c.dsl; coverage = c.coverage; rounds = c.rounds;
+    } catch (e) {
+      if (opts.abortSignal?.aborted) throw e;
+      ctx.log('coverage', `coverage step failed, diagram kept unchecked: ${errMsg(e)}`, undefined, 'warn');
+    }
   }
   // 4–7. layout, optional compose, route, render, gates
   return finish(dsl, { ctx, models, opts, gen: { plan: gen.plan, requirements }, val, coverage, rounds, retrieved });
@@ -103,7 +113,11 @@ export async function generateDiagram(prompt: string, opts: PipelineOpts = {}): 
 
 async function finish(dsl: string, a: { ctx: RunContext; models: AgentModels; opts: PipelineOpts; gen: { plan: string[]; requirements: Requirement[] }; val: ValidateResult; coverage?: CoverageItem[]; rounds?: CoverageRound[]; retrieved?: Retrieved; editOps?: OpResult[] }): Promise<DiagramResult> {
   let doc: any; let comp: ComposeResult | undefined;
-  if (a.opts.compose) { comp = await compose(dsl, { model: a.models.generate, ctx: a.ctx }); doc = a.opts.override ? await render(dsl, { ...(comp.override ?? {}), ...a.opts.override }) : comp.doc; }
+  if (a.opts.compose) {
+    try { comp = await compose(dsl, { model: a.models.generate, ctx: a.ctx }); }
+    catch (e) { if (a.opts.abortSignal?.aborted) throw e; a.ctx.log('compose', `compose failed, code layout kept: ${errMsg(e)}`, undefined, 'warn'); }
+  }
+  if (comp) doc = a.opts.override ? await render(dsl, { ...(comp.override ?? {}), ...a.opts.override }) : comp.doc;
   else doc = await render(dsl, a.opts.override);
   const { metrics, gates } = await gatesOf(doc, dsl);
   a.ctx.log('check', gates.pass ? 'all gates pass' : `gates failed: ${gates.failures.join(', ')}`, metrics, gates.pass ? 'info' : 'warn');
@@ -124,12 +138,12 @@ export async function editDiagram(ir: string, instruction: string, opts: Pipelin
   const models = resolveModels(opts); const k = await getKnowledge(opts);
   const system = buildSystemPrompt(k); const t0 = Date.now();
   const r = await generateText({
-    model: models.generate as LanguageModel, instructions: system, temperature: 0.2, abortSignal: opts.abortSignal,
+    model: models.generate as LanguageModel, instructions: system, abortSignal: opts.abortSignal, timeout: TIMEOUTS.ops,
     prompt: `${readPrompt('edit.md')}\n${readPrompt('ops-format.md')}\n\n## Change request\n${instruction}\n\n## Current DSL\n${ir}`,
-    output: Output.object({ schema: llmOpsSchema(EDIT_OP_NAMES) }), providerOptions: providerOptionsFor('generate'), ...ctx.telemetry('edit.ops'),
+    output: Output.object({ schema: llmOpsSchema(EDIT_OP_NAMES) }), ...callSettings('generate', models.generate, { temperature: 0.2 }), ...ctx.telemetry('edit.ops'),
   });
   ctx.record('edit.ops', models.generate, r.totalUsage, Date.now() - t0);
-  const res = await applyOps(ir, r.output.ops, { allowDelete: true });
+  const res = await applyOps(ir, r.output.ops.slice(0, MAX_LLM_OPS), { allowDelete: true });
   ctx.log('edit', `${res.applied} ops applied, ${res.rejected} rejected`, res.results);
   const val = await validate(res.dsl, { catalog: k.catalog, repairModel: opts.repair === false ? undefined : models.generate, system, ctx });
   return finish(val.dsl, { ctx, models, opts: { ...opts, compose: opts.compose ?? false }, gen: { plan: extractPlan(val.dsl), requirements: extractRequirements(val.dsl) }, val, editOps: res.results });

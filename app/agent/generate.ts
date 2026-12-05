@@ -3,7 +3,7 @@
 // R2 showed DSL ≈ JSON ≈ YAML when the engine owns geometry (knowledge/30 §2). One call, never split into stages
 // (knowledge/30 §4: multi-stage and parallel per-site generation were worse / fragile).
 import { streamText, type LanguageModel } from 'ai';
-import { providerOptionsFor, type RunContext } from './model';
+import { callSettings, TIMEOUTS, type RunContext } from './model';
 
 export type Requirement = { id: string; text: string };
 export type LineKind = 'requirement' | 'plan' | 'dsl';
@@ -38,8 +38,9 @@ export async function generateDsl(o: GenerateOpts): Promise<GenerateResult> {
   const t0 = Date.now(); let err: unknown;
   const r = streamText({
     model: o.model, instructions: o.system, prompt: o.user,
-    temperature: o.temperature ?? 0.4, maxOutputTokens: o.maxOutputTokens ?? 16000, abortSignal: o.abortSignal,
-    providerOptions: providerOptionsFor('generate'),
+    // Gemini counts thinking tokens against maxOutputTokens: keep headroom for high thinking + a ~3k-token DSL
+    maxOutputTokens: o.maxOutputTokens ?? 24000, abortSignal: o.abortSignal, timeout: TIMEOUTS.generate,
+    ...callSettings('generate', o.model, { temperature: o.temperature ?? 0.4 }),
     ...o.ctx.telemetry('generate'),
     onError: ({ error }) => { err = error; },
   });

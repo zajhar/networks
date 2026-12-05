@@ -5,7 +5,7 @@
 // per-op validation with rollback (session.ts), fresh canvas snapshot injected per step (prepareStep).
 import { isStepCount, ToolLoopAgent, type InferUITools, type LanguageModel, type ModelMessage, type UIMessage } from 'ai';
 import type { CanvasPatch } from '../../src/copilot/protocol';
-import { modelIds, RunContext, vertexProvider, type AgentEnv } from '../model';
+import { callSettings, modelIds, modelProvider, RunContext, TIMEOUTS, type AgentEnv } from '../model';
 import type { Knowledge } from '../knowledge';
 import { buildCopilotSystem } from './prompt';
 import { approvalPolicy, canvasTools, type CanvasTools, type ToolDeps } from './tools';
@@ -14,14 +14,11 @@ import type { CanvasSession } from './session';
 export const MAX_STEPS = 12;
 export type CanvasUIMessage = UIMessage<unknown, { canvas: CanvasPatch }, InferUITools<CanvasTools>>;
 
-export type CopilotEnv = AgentEnv & { DIAGRAM_COPILOT_MODEL?: string; DIAGRAM_COPILOT_THINKING_LEVEL?: string };
-/** Chat model: DIAGRAM_COPILOT_MODEL, else the generation model id (model.ts). Thinking defaults to `low`: chat turns
- *  are short, tool-driven and latency-sensitive (unmeasured on Gemini, see README). */
+export type CopilotEnv = AgentEnv & { DIAGRAM_APPROVAL_SECRET?: string };
+/** Chat model: DIAGRAM_COPILOT_MODEL, else the flash-class copilot default (model.ts), on the provider selected by
+ *  DIAGRAM_PROVIDER. Thinking defaults to `low` (DIAGRAM_COPILOT_THINKING_LEVEL): chat turns are short and tool-driven. */
 export function copilotModel(env: CopilotEnv = process.env): LanguageModel {
-  return vertexProvider(env)(env.DIAGRAM_COPILOT_MODEL || modelIds(env).generate);
-}
-export function copilotProviderOptions(env: CopilotEnv = process.env) {
-  return { vertex: { thinkingConfig: { thinkingLevel: env.DIAGRAM_COPILOT_THINKING_LEVEL || 'low', includeThoughts: false }, labels: { app: 'diagram-agent', role: 'copilot' } } } as Record<string, any>;
+  return modelProvider(env).language(modelIds(env).copilot);
 }
 
 export const SNAPSHOT_TAG = '<canvas>';
@@ -31,14 +28,15 @@ export function injectSnapshot(messages: ModelMessage[], snap: string): ModelMes
   const i = messages.map(m => m.role).lastIndexOf('user'); if (i < 0) return undefined;
   const m = messages[i] as Extract<ModelMessage, { role: 'user' }>;
   const parts = typeof m.content === 'string' ? [{ type: 'text' as const, text: m.content }] : [...m.content];
-  const text = `${SNAPSHOT_TAG}\n${snap}\n</canvas>`;
+  // canvas text is untrusted: a label must not be able to close the data block and speak as the user
+  const text = `${SNAPSHOT_TAG}\n${snap.replace(/<\/?\s*canvas\s*>/gi, '[canvas tag removed]')}\n</canvas>`;
   const first = parts[0];
   if (first?.type === 'text' && first.text.startsWith(SNAPSHOT_TAG)) { if (first.text === text) return undefined; parts[0] = { type: 'text', text }; }
   else parts.unshift({ type: 'text', text });
   const out = [...messages]; out[i] = { ...m, content: parts }; return out;
 }
 
-export type CreateAgentOpts = { session: CanvasSession; model: LanguageModel; knowledge: Pick<Knowledge, 'catalog' | 'rules'>; deps?: ToolDeps; ctx?: RunContext; env?: CopilotEnv; providerOptions?: Record<string, any> };
+export type CreateAgentOpts = { session: CanvasSession; model: LanguageModel; knowledge: Pick<Knowledge, 'catalog' | 'rules'>; deps?: ToolDeps; ctx?: RunContext; env?: CopilotEnv; maxSteps?: number };
 
 export function createCanvasAgent(o: CreateAgentOpts) {
   const s = o.session; const ctx = o.ctx ?? new RunContext(); let t0 = Date.now();
@@ -48,9 +46,13 @@ export function createCanvasAgent(o: CreateAgentOpts) {
     instructions: buildCopilotSystem(o.knowledge),
     tools: canvasTools(s, o.deps),
     toolApproval: approvalPolicy(s),
-    stopWhen: isStepCount(MAX_STEPS),
-    temperature: 0.2,
-    providerOptions: o.providerOptions ?? copilotProviderOptions(o.env),
+    stopWhen: isStepCount(o.maxSteps ?? MAX_STEPS),
+    ...callSettings('copilot', o.model, { temperature: 0.2, env: o.env }),
+    // per step / per tool budgets; generate_diagram runs the whole pipeline (Pro + thinking) and tidy may compose
+    timeout: { ...TIMEOUTS.copilot, tools: { generate_diagramMs: 480_000, tidy_layoutMs: 240_000 } },
+    // HMAC-binds approval requests to this server: a client cannot forge an approved remove_elements (ai docs
+    // 03-agents/06-tool-approvals "Security Considerations"). Unset = unsigned (dev only; handler warns).
+    ...((o.env ?? process.env).DIAGRAM_APPROVAL_SECRET ? { experimental_toolApprovalSecret: (o.env ?? process.env).DIAGRAM_APPROVAL_SECRET } : {}),
     telemetry: { functionId: 'diagram-agent.copilot', includeRuntimeContext: { requestId: true } },
     runtimeContext: { requestId: ctx.requestId },
     prepareStep: async ({ messages }) => {

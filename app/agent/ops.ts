@@ -25,7 +25,8 @@ export const IrOpSchema = z.discriminatedUnion('op', [AddSite, AddRow, AddLink, 
 export const EditOpSchema = z.discriminatedUnion('op', [AddSite, AddRow, AddLink, AddFlow, AddPanelRow, ReplaceLine, DeleteLine]);
 export type IrOp = z.infer<typeof EditOpSchema>;
 
-// ---- LLM-facing schema: Vertex structured output uses an OpenAPI subset WITHOUT unions/records
+// ---- LLM-facing schema: Gemini structured output uses an OpenAPI subset WITHOUT unions/records, and rejects schemas
+// with too many decoding states (no maxItems / integer bounds here; limits are enforced in code)
 // (node_modules/@ai-sdk/google-vertex/docs: "z.union / z.record are known not to work"), so the model fills one flat
 // object per op and code narrows it with the strict union above.
 const opt = z.string().optional();
@@ -33,15 +34,18 @@ export const llmOpsSchema = (ops: readonly string[]) => z.object({
   ops: z.array(z.object({
     // a plain string, not an enum: one bad op must be rejected individually by code, not fail the whole batch parse
     op: z.string().describe(`one of: ${ops.join(', ')}`),
-    id: opt, label: opt, at: opt.describe('"col,row"'), span: z.number().int().optional(), kind: opt, tone: opt, like: opt,
+    id: opt, label: opt, at: opt.describe('"col,row"'), span: z.number().optional(), kind: opt, tone: opt, like: opt,
     rows: z.array(z.string()).optional().describe('add_site: "tier: item | item" lines'),
     site: opt, tier: opt, items: z.array(z.string()).optional().describe('add_row: DSL item strings'),
     a: opt, b: opt, type: z.enum(LINK_TYPES).optional(),
     hops: z.array(z.string()).optional(),
     panel: opt, cells: z.array(z.string()).optional(), text: opt, ref: opt, title: opt, columns: z.array(z.string()).optional(),
     match: opt,
-  })).max(30),
+  })),
 });
+/** Max ops applied from one LLM answer (enforced in code: Gemini rejects schemas whose array bounds multiply the
+ *  constrained-decoding state space, live 400 "too many states", runs/live/REPORT.md). */
+export const MAX_LLM_OPS = 30;
 export const COVERAGE_OP_NAMES = ['add_site', 'add_row', 'add_link', 'add_flow', 'add_panel_row', 'replace_line'] as const;
 export const EDIT_OP_NAMES = [...COVERAGE_OP_NAMES, 'delete_line'] as const;
 

@@ -5,7 +5,7 @@ import { generateText, type LanguageModel } from 'ai';
 import { compile } from '../src/concepts/tier-rails/index';
 import { matchModel } from '../src/concepts/tier-rails/parse';
 import { matchSku, type DeviceCatalog } from './knowledge';
-import { providerOptionsFor, type RunContext } from './model';
+import { callSettings, TIMEOUTS, type RunContext } from './model';
 import { cleanDsl } from './generate';
 import { readPrompt } from './prompt';
 
@@ -69,9 +69,9 @@ export async function validate(dsl0: string, o: ValidateOpts): Promise<ValidateR
     o.ctx.log('validate', `${hard.length} unfixable hard errors -> 1 repair call`, hard);
     try {
       const r = await generateText({
-        model: o.repairModel, instructions: o.system, temperature: 0.2,
+        model: o.repairModel, instructions: o.system, timeout: TIMEOUTS.generate,
         prompt: `${readPrompt('repair.md')}\n## Errors\n${hard.map(h => `- ${h}`).join('\n')}\n\n## DSL (line numbers in errors refer to this text)\n${dsl}`,
-        providerOptions: providerOptionsFor('generate'), ...o.ctx.telemetry('validate.repair'),
+        ...callSettings('generate', o.repairModel, { temperature: 0.2 }), ...o.ctx.telemetry('validate.repair'),
       });
       o.ctx.record('validate.repair', o.repairModel, r.totalUsage, Date.now() - t0);
       const fixed = await autoFix(r.text, o.catalog); const fl = await lintsOf(fixed.dsl);

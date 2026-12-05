@@ -1,0 +1,34 @@
+agent-live-p2 {"nodes":50,"overlaps":0,"edges":98}
+{
+ "out": "runs/agent/live-p2",
+ "view": "http://localhost:5173/?d=agent-live-p2",
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "metrics": {
+  "name": "Global Video Platform",
+  "overlaps": 0,
+  "overlapArea": 0,
+  "outOfParent": 0,
+  "edgesThruBoxes": 0,
+  "flowsThruBoxes": 0,
+  "linksThruForeignContainers": 0,
+  "crossLinks": 25,
+  "crossAll": 45,
+  "W": 3483,
+  "H": 2320,
+  "aspect": 1.501,
+  "fill": 0.669,
+  "scale1600": 0.459,
+  "scaleFit1600x1000": 0.431
+ },
+ "coverage": "R1:ok R2:ok R3:ok R4:ok R5:ok R6:ok R7:ok",
+ "totals": {
+  "calls": 5,
+  "inputTokens": 15663,
+  "cachedInputTokens": 0,
+  "outputTokens": 11617,
+  "ms": 71588
+ }
+}

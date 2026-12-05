@@ -1,0 +1,35 @@
+{
+ "id": "S01",
+ "title": "Q: SPOF",
+ "say": "What's the single point of failure in this design?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  }
+ ],
+ "text": "There are **no architectural single points of failure (SPOFs)** in the active network forwarding path:\n\n* **Edge, Core, Spine & Leaf Redundancy:** All switching tiers (`oc.pr`, `oc.dc`, `oc.sp`, `oc.ocal`, `studio.ssp`, `studio.slf`) are deployed as redundant HA/MLAG pairs.\n* **External Connectivity:** Dual upstream peering paths exist via IXP Peering (`net.ixp`) and Transit (`net.transit`).\n* **Endpoint Links:** Servers (`oc.oca`, `studio.edit`, `studio.rnd`) attach via multi-chassis LACP / dual links.\n\n### Potential Operational Risks to Note\n* **Direct Connect Control Path:** While `oc.dc` is a redundant pair, the AWS Direct Connect link (`aws.cp--oc.dc`) and AWS Control Plane (`aws.cp`) are drawn as a single logical entity; loss of that DX connection isolates local control plane updates.\n* **DCI Interconnect:** The site-to-site WAN link (`oc.sp--studio.ssp`) is a single logical connection (\"DCI EVPN 400G\") between PoP and Studio spines.",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 11994,
+  "cached": 4091,
+  "output": 269,
+  "reasoning": 0
+ },
+ "ms": 5881,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}
