@@ -1,11 +1,11 @@
 // Concept A "Tier Rails": line DSL -> deterministic tier/rail engine -> AppDiagram.
 import type { AppDiagram, DEdge, DNode, LinkKind, Tone } from '../../harness/types';
 import { parse, type Op } from './parse';
-import { layout, K, type Ent, type Layout } from './layout';
+import { layout, K, type Ent, type Layout, type LayoutOpts } from './layout';
 import { borderToward, containerAnchor, ctr, inflate, rect, offsetPoly, orthoRoute, polyClear, polyLen, Channels, type Obstacle, type P, type Rect } from './geom';
 
 const KIND: Record<Op, LinkKind> = { '--': 'physical', '==': 'lag', '~~': 'overlay', '..': 'mgmt', '>>': 'replication', '-w-': 'wan', '-p-': 'peering' };
-type Route = { id: string; kind: LinkKind; label?: string; src: string; tgt: string; ua: string; ub: string; da: string; db: string; pts: P[]; floating: boolean; width?: number; group: string; tone?: Tone; blocked?: boolean; detour?: boolean };
+type Route = { labelPos?: P; id: string; kind: LinkKind; label?: string; src: string; tgt: string; ua: string; ub: string; da: string; db: string; pts: P[]; floating: boolean; width?: number; group: string; tone?: Tone; blocked?: boolean; detour?: boolean };
 
 export type LayoutOverride = Record<string, { x: number; y: number; w?: number; h?: number }>;
 // Edge style policy (see knowledge/32-edge-styles.md):
@@ -17,17 +17,24 @@ export type LayoutOverride = Record<string, { x: number; y: number; w?: number; 
 //   octi     octilinear (vertical / 45° / vertical) when the gap allows, else orthogonal
 export type EdgeStyle = 'hybrid' | 'auto' | 'ortho' | 'straight' | 'octi';
 export const EDGE_STYLES: EdgeStyle[] = ['hybrid', 'auto', 'ortho', 'straight', 'octi'];
-export type CompileOpts = { override?: LayoutOverride; edges?: EdgeStyle };
+export type CompileOpts = { override?: LayoutOverride; edges?: EdgeStyle; layout?: LayoutOpts };
 const isStyle = (v: unknown): v is EdgeStyle => typeof v === 'string' && (EDGE_STYLES as string[]).includes(v);
 // process-wide default: DIAGRAM_EDGES env on the server / CLI, ?edges= in the browser (setDefaultEdgeStyle), else auto
 // (round 6: auto beat hybrid 12 W / 2 T / 0 L blind on the tuning set and 7 W / 4 L / 1 T held-out; hybrid = previous engine)
 let defaultEdges: EdgeStyle = (() => { const v = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.DIAGRAM_EDGES; return isStyle(v) ? v : 'auto'; })();
 export function setDefaultEdgeStyle(v: unknown): EdgeStyle { if (isStyle(v)) defaultEdges = v; return defaultEdges; }
 export const defaultEdgeStyle = () => defaultEdges;
+// layout options (round 7): 'refined' (default) = LAYOUT_DEFAULT, 'classic' = the engine before round 7 (byte-identical);
+// DIAGRAM_LAYOUT env on the server / CLI, ?layout= in the browser (setDefaultLayout), compile(ir, { layout }) per call
+export const LAYOUT_DEFAULT: LayoutOpts = { weights: true, reorder: true, mirror: true, labels: true };
+const layoutOf = (v: unknown): LayoutOpts | undefined => (v === 'classic' ? {} : v === 'refined' ? LAYOUT_DEFAULT : undefined);
+let defaultLayout: LayoutOpts = layoutOf((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.DIAGRAM_LAYOUT) ?? LAYOUT_DEFAULT;
+export function setDefaultLayout(v: unknown): LayoutOpts { defaultLayout = layoutOf(v) ?? defaultLayout; return defaultLayout; }
 
 export async function compile(irText: string, opts: CompileOpts = {}): Promise<AppDiagram> {
   const ir = parse(irText);
-  const L = layout(ir);
+  const lo = opts.layout ?? defaultLayout;
+  const L = layout(ir, lo);
   const lints = ir.lints;
   const { devs, ents } = L;
   const O = opts.override;
@@ -329,6 +336,47 @@ export async function compile(irText: string, opts: CompileOpts = {}): Promise<A
     r.pts = offsetPoly(r.pts, flip * (i - (rs.length - 1) / 2) * 10); r.floating = false;
   });
 
+  // (layout.labels) link labels: first spot along the link (middle first) that clears device boxes, site titles, labels
+  // already placed and other links' lines; least-penalty spot otherwise. Without the option the renderer uses the midpoint.
+  if (lo.labels) {
+    // v2: links between the same two rows choose ONE common fraction (labels stay aligned in a row, as judges preferred),
+    // picked to keep the labels off boxes, titles, other labels and crossing lines; a label still colliding with a box or
+    // another label then moves on its own
+    const devR = [...devs.values()].map(d => inflate({ x1: d.ax, y1: d.ay, x2: d.ax + d.w, y2: d.ay + d.h }, 4));
+    const titles = L.sites.map(x => ({ x1: x.x, y1: x.y, x2: x.x + x.def.label.length * 7.8 + 28, y2: x.y + 30 }));
+    const placed: Rect[] = [];
+    const segOk = (a: P, b: P, r: Rect) => polyClear([a, b], [{ id: '_', r }]);
+    const FR = [0.5, 0.4, 0.6, 0.32, 0.68, 0.25, 0.75, 0.18, 0.82];
+    const at = (r: Route, f: number) => pointAt(r.pts, f) ?? (r.pts.length === 2 ? { x: r.pts[0].x + (r.pts[1].x - r.pts[0].x) * f, y: r.pts[0].y + (r.pts[1].y - r.pts[0].y) * f } : undefined);
+    const box = (r: Route, p: P): Rect => { const w = r.label!.length * 5.6 + 12; return { x1: p.x - w / 2, y1: p.y - 8, x2: p.x + w / 2, y2: p.y + 8 }; };
+    const hard = (bx: Rect, extra: Rect[]) => 8 * devR.filter(o => rectsHit(bx, o)).length + 6 * titles.filter(o => rectsHit(bx, o)).length + 6 * [...placed, ...extra].filter(o => rectsHit(bx, o)).length;
+    const lines = (r: Route, bx: Rect) => { let n = 0; for (const o of routes) if (o !== r && o.group !== r.group) for (let i = 0; i + 1 < o.pts.length; i++) if (!segOk(o.pts[i], o.pts[i + 1], bx)) n++; return n; };
+    const groups = new Map<string, Route[]>();
+    for (const r of routes) if (r.label) {
+      const a0 = r.pts[0], a1 = r.pts[r.pts.length - 1];
+      const k = Math.abs(a0.y - a1.y) < 24 ? `h|${r.id}` : `${Math.round(Math.min(a0.y, a1.y) / 8)}|${Math.round(Math.max(a0.y, a1.y) / 8)}`;
+      if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(r);
+    }
+    for (const rs of [...groups.values()].sort((a, b) => a.length - b.length)) {
+      let best: { f: number; sc: number } | undefined;
+      for (const [k, f] of FR.entries()) {
+        const bs: Rect[] = []; let sc = k * 0.4;
+        for (const r of rs) { const p = at(r, f); if (!p) { sc += 50; continue; } const bx = box(r, p); sc += hard(bx, bs) + 2 * lines(r, bx); bs.push(bx); }
+        if (!best || sc < best.sc) best = { f, sc };
+        if (sc < 1) break;
+      }
+      for (const r of rs) {
+        let p = at(r, best!.f); if (!p) continue;
+        if (hard(box(r, p), []) > 0) { // still on a box / label: this one moves alone
+          let alt: { p: P; sc: number } | undefined;
+          for (const [k, f] of FR.entries()) { const q = at(r, f); if (!q) continue; const bx = box(r, q); const sc = hard(bx, []) * 4 + lines(r, bx) + k * 0.3; if (!alt || sc < alt.sc) alt = { p: q, sc }; }
+          p = alt?.p ?? p;
+        }
+        r.labelPos = p; placed.push(box(r, p));
+      }
+    }
+  }
+
   // risks -> badges
   const riskPanel = ir.panels.find(p => p.kind === 'risks' || p.kind === 'risk');
   riskPanel?.items.forEach((it, i) => {
@@ -395,7 +443,7 @@ export async function compile(irText: string, opts: CompileOpts = {}): Promise<A
   const avoid: Rect[] = [...devs.values()].map(d => inflate({ x1: d.ax, y1: d.ay, x2: d.ax + d.w, y2: d.ay + d.h }, 3));
   for (const r of routes) if (r.label) {
     const m = r.pts[Math.floor((r.pts.length - 1) / 2)], m2 = r.pts[Math.floor((r.pts.length - 1) / 2) + 1] ?? m;
-    const cx = (m.x + m2.x) / 2, cy = (m.y + m2.y) / 2, w = r.label.length * 5.6 + 12;
+    const cx = r.labelPos?.x ?? (m.x + m2.x) / 2, cy = r.labelPos?.y ?? (m.y + m2.y) / 2, w = r.label.length * 5.6 + 12;
     avoid.push({ x1: cx - w / 2, y1: cy - 9, x2: cx + w / 2, y2: cy + 9 });
   }
   const badges: Rect[] = [];
@@ -569,7 +617,7 @@ export async function compile(irText: string, opts: CompileOpts = {}): Promise<A
   // ---- emit edges
   const edges: DEdge[] = routes.map(r => ({
     id: r.id, source: r.src, target: r.tgt, type: 'link', zIndex: r.kind === 'lag' && r.ua === r.ub ? 2 : 1,
-    data: { kind: r.kind, label: r.label, width: r.width, tone: r.tone, points: r.floating ? undefined : r.pts.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) })) },
+    data: { kind: r.kind, label: r.label, ...(r.labelPos && r.label ? { labelPos: { x: Math.round(r.labelPos.x), y: Math.round(r.labelPos.y) } } : {}), width: r.width, tone: r.tone, points: r.floating ? undefined : r.pts.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) })) },
   }));
   edges.push(...flowEdges);
   if (ir.plan.length) lints.unshift(`PLAN: ${ir.plan.join(' / ')}`);

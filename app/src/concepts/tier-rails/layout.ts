@@ -64,7 +64,17 @@ function placeRow(cells: Cell[], desired: number[], weights: number[]) {
   cells.forEach((c, i) => (c.cx = o[i] + z[i]));
 }
 
-export function layout(ir: IR): Layout {
+// Round 7 layout options (knowledge/33-layout-aesthetics.md; blind-judged, the default set is LAYOUT_DEFAULT)
+//   weights  neighbour pull by link role: a host/service follows its uplink switch (x3), service-to-service links pull weakly (x0.3)
+//   reorder  barycentric reordering inside rows, kept per site only when it removes link crossings
+//   mirror   the right-hand of two linked sites in one macro row is drawn mirrored when that shortens its links to other
+//            sites by > 10 %: sibling DCs face each other across the DCI (AVD dual-DC convention)
+//   ext      (experimental, not in the default) zone units (users, ISPs, clouds) sorted and nudged toward their partners
+//   labels   (compile) link labels placed along the link, aligned per row pair, clear of boxes, other labels and crossings
+// Rejected in round 7 and removed: adaptive tier gap (judges prefer compact tiers), site boxes fitted to content
+// (judges prefer equal-height boxes per row; freed space also changed routes)
+export type LayoutOpts = { weights?: boolean; reorder?: boolean; mirror?: boolean; ext?: boolean; labels?: boolean };
+export function layout(ir: IR, lo: LayoutOpts = {}): Layout {
   const lints = ir.lints;
   const tierIdx = new Map(ir.tiers.map((t, i) => [t.id, i]));
   const devs = new Map<string, Dev>(); const cells = new Map<string, Cell>(); const ents = new Map<string, Ent>();
@@ -140,13 +150,15 @@ export function layout(ir: IR): Layout {
   };
 
   // 2. per-site horizontal placement: anchor row packed, sweep away from anchor with PAV centring
-  type Nb = { cell: Cell; myOff: number; otherOff: number };
+  type Nb = { cell: Cell; myOff: number; otherOff: number; w: number };
   const nbrs = new Map<string, Nb[]>();
+  const isHost = (e: Ent) => e.kind === 'svc' || e.kind === 'grp' || e.kind === 'child';
   const addNb = (a: Ent, b: Ent) => {
     if (!a.cell || !b.cell || a.cell === b.cell || a.cell.site !== b.cell.site) return;
+    const w = !lo.weights ? 1 : isHost(a) !== isHost(b) ? 3 : isHost(a) && isHost(b) ? 0.3 : 1;
     if (!nbrs.has(a.cell.id)) nbrs.set(a.cell.id, []); if (!nbrs.has(b.cell.id)) nbrs.set(b.cell.id, []);
-    nbrs.get(a.cell.id)!.push({ cell: b.cell, myOff: a.off, otherOff: b.off });
-    nbrs.get(b.cell.id)!.push({ cell: a.cell, myOff: b.off, otherOff: a.off });
+    nbrs.get(a.cell.id)!.push({ cell: b.cell, myOff: a.off, otherOff: b.off, w });
+    nbrs.get(b.cell.id)!.push({ cell: a.cell, myOff: b.off, otherOff: a.off, w });
   };
   for (const l of ir.links) { if (l.op === '..' || l.op === '~~') continue; const a = resolve(l.a, l.scope), b = resolve(l.b, l.scope); if (a && b) addNb(a, b); }
   for (const m of ir.meshes) {
@@ -160,26 +172,58 @@ export function layout(ir: IR): Layout {
     const R = sl.rows; if (!R.length) continue;
     const rowW = (r: { cells: Cell[] }) => r.cells.reduce((s, c) => s + c.w, 0) + (r.cells.length - 1) * K.INTRA;
     let anchor = 0; R.forEach((r, i) => { if (rowW(r) > rowW(R[anchor]) + 0.5) anchor = i; });
-    // init: every row packed, centred on 0
-    for (const r of R) { let x = -rowW(r) / 2; for (const c of r.cells) { c.cx = x + c.w / 2; x += c.w + K.INTRA; } }
     const rowIndex = new Map<string, number>(); R.forEach((r, i) => r.cells.forEach(c => rowIndex.set(c.id, i)));
-    const sweep = (i: number) => {
-      const r = R[i];
-      const closer = (j: number) => (i < anchor ? j > i && j <= anchor : j < i && j >= anchor);
-      const des: number[] = [], wts: number[] = [];
-      for (const c of r.cells) {
-        const ns = nbrs.get(c.id) ?? [];
-        let use = ns.filter(n => closer(rowIndex.get(n.cell.id) ?? -1));
-        if (!use.length) use = ns.filter(n => rowIndex.get(n.cell.id) !== i);
-        if (use.length) { des.push(use.reduce((s, n) => s + n.cell.cx + n.otherOff - n.myOff, 0) / use.length); wts.push(1); }
-        else { des.push(c.cx); wts.push(0.15); }
-      }
-      placeRow(r.cells, des, wts);
+    const run = (reorder: boolean) => {
+      // init: every row packed, centred on 0
+      for (const r of R) { let x = -rowW(r) / 2; for (const c of r.cells) { c.cx = x + c.w / 2; x += c.w + K.INTRA; } }
+      const sweep = (i: number) => {
+        const r = R[i];
+        const closer = (j: number) => (i < anchor ? j > i && j <= anchor : j < i && j >= anchor);
+        const des: number[] = [], wts: number[] = [];
+        for (const c of r.cells) {
+          const ns = nbrs.get(c.id) ?? [];
+          let use = ns.filter(n => closer(rowIndex.get(n.cell.id) ?? -1));
+          if (!use.length) use = ns.filter(n => rowIndex.get(n.cell.id) !== i);
+          const W = use.reduce((s, n) => s + n.w, 0);
+          if (use.length) { des.push(use.reduce((s, n) => s + n.w * (n.cell.cx + n.otherOff - n.myOff), 0) / W); wts.push(1); }
+          else { des.push(c.cx); wts.push(0.15); }
+        }
+        if (reorder && r.cells.length > 1) {
+          // barycentric order: linked cells sorted by their desired centre, unlinked cells keep their slots
+          const idx = r.cells.map((_, k) => k).filter(k => wts[k] === 1);
+          const sorted = [...idx].sort((p, q) => des[p] - des[q] || p - q);
+          const cells = [...r.cells], d2 = [...des], w2 = [...wts];
+          idx.forEach((slot, k) => { cells[slot] = r.cells[sorted[k]]; d2[slot] = des[sorted[k]]; w2[slot] = wts[sorted[k]]; });
+          r.cells.splice(0, r.cells.length, ...cells); placeRow(r.cells, d2, w2); return;
+        }
+        placeRow(r.cells, des, wts);
+      };
+      for (let i = anchor - 1; i >= 0; i--) sweep(i);
+      for (let i = anchor + 1; i < R.length; i++) sweep(i);
+      // second, lighter pass so rows above the anchor can also follow rows below (and vice versa)
+      for (let i = anchor - 1; i >= 0; i--) sweep(i);
     };
-    for (let i = anchor - 1; i >= 0; i--) sweep(i);
-    for (let i = anchor + 1; i < R.length; i++) sweep(i);
-    // second, lighter pass so rows above the anchor can also follow rows below (and vice versa)
-    for (let i = anchor - 1; i >= 0; i--) sweep(i);
+    // crossings between straight cell-to-cell links of this site (row index as y)
+    const crossings = () => {
+      const segs: [number, number, number, number][] = [];
+      for (const r of R) for (const c of r.cells) for (const n of nbrs.get(c.id) ?? []) {
+        const i = rowIndex.get(c.id)!, j = rowIndex.get(n.cell.id); if (j === undefined || j <= i) continue;
+        segs.push([c.cx + n.myOff, i, n.cell.cx + n.otherOff, j]);
+      }
+      let x = 0;
+      for (let p = 0; p < segs.length; p++) for (let q = p + 1; q < segs.length; q++) {
+        const [a1, i1, b1, j1] = segs[p], [a2, i2, b2, j2] = segs[q];
+        if (i1 !== i2 || j1 !== j2) continue; // only links spanning the same rows can be compared simply
+        if ((a1 - a2) * (b1 - b2) < -1) x++;
+      }
+      return x;
+    };
+    if (lo.reorder) {
+      const orig = R.map(r => [...r.cells]);
+      run(false); const base = crossings();
+      run(true); const after = crossings();
+      if (after >= base) { R.forEach((r, i) => r.cells.splice(0, r.cells.length, ...orig[i])); run(false); }
+    } else run(false);
     const minL = Math.min(...R.flatMap(r => r.cells.map(c => c.cx - c.w / 2)));
     const maxR = Math.max(...R.flatMap(r => r.cells.map(c => c.cx + c.w / 2)));
     for (const r of R) for (const c of r.cells) c.cx -= minL;
@@ -193,7 +237,8 @@ export function layout(ir: IR): Layout {
     const ss = sitesL.filter(s => s.def.row === r);
     const tiers = [...new Set(ss.flatMap(s => s.rows.map(x => x.tier)))].sort((a, b) => tierIdx.get(a)! - tierIdx.get(b)!);
     let y = K.PAD_TOP; const rl: { tier: string; y: number; h: number }[] = [];
-    for (const t of tiers) {
+    for (let ti = 0; ti < tiers.length; ti++) {
+      const t = tiers[ti];
       const h = Math.max(...ss.flatMap(s => s.rows.filter(x => x.tier === t).flatMap(x => x.cells.map(c => c.h))));
       rl.push({ tier: t, y, h }); y += h + K.TIER;
     }
@@ -232,6 +277,26 @@ export function layout(ir: IR): Layout {
   };
   place();
 
+  // 4b. (lo.mirror) mirror a site when that shortens its inter-site links (links to sites in other macro rows count half:
+  // the cross-site alignment below can slide those)
+  if (lo.mirror) {
+    const ext = ir.links.flatMap(l => { if (l.op === '..') return []; const a = resolve(l.a, l.scope), b = resolve(l.b, l.scope); return a && b && a.site !== b.site ? [[a, b]] : []; }) as [Ent, Ent][];
+    const cxOf = (e: Ent) => {
+      if (e.kind === 'site') { const s = sitesL.find(x => x.def.id === e.id)!; return s.x + s.w / 2; }
+      return e.cell ? e.cell.ax + e.cell.w / 2 + e.off : NaN;
+    };
+    const rowOfSite = (id: string) => sitesL.find(x => x.def.id === id)!.def.row;
+    const cost = () => ext.reduce((t, [a, b]) => { const d = Math.abs(cxOf(a) - cxOf(b)); return t + (Number.isFinite(d) ? d * (rowOfSite(a.site) === rowOfSite(b.site) ? 1 : 0.5) : 0); }, 0);
+    const flip = (s: SiteL) => { for (const r of s.rows) { for (const c of r.cells) c.cx = s.cw - c.cx; r.cells.reverse(); } place(); };
+    for (const s of sitesL) {
+      // only the right-hand one of two linked sites in the same macro row (sibling DCs joined by a DCI); zones / bands keep author order
+      const sib = (o: string) => { const t = sitesL.find(x => x.def.id === o)!; return t.def.row === s.def.row && t.def.col < s.def.col; };
+      if (s.def.kind === 'band' || s.def.kind === 'zone' || !ext.some(([a, b]) => (a.site === s.def.id && sib(b.site)) || (b.site === s.def.id && sib(a.site)))) continue;
+      const before = cost(); flip(s);
+      if (cost() > before * 0.9 - 8) flip(s); // keep only a clear gain
+    }
+  }
+
   // 5. cross-site alignment: an upper site slides its content so linked units sit straight above their partners
   const rowOf = new Map(sitesL.map(s => [s.def.id, s.def.row]));
   const absCx = (e: Ent) => (e.cell ? e.cell.ax + e.cell.w / 2 + e.off : NaN);
@@ -258,6 +323,33 @@ export function layout(ir: IR): Layout {
   const aligned = new Set<string>();
   for (const r of [...rowsIdx].reverse()) for (const s of sitesL.filter(x => x.def.row === r)) if (shiftSite(s, 1)) aligned.add(s.def.id);
   for (const r of rowsIdx) for (const s of sitesL.filter(x => x.def.row === r)) if (!aligned.has(s.def.id)) shiftSite(s, -1);
+
+  // 5b. (lo.ext) zone units without links inside their site follow their partners in other sites
+  if (lo.ext) {
+    const partnersOf = new Map<string, number[]>();
+    const cxAbs = (e: Ent) => (e.kind === 'site' ? (() => { const t = sitesL.find(x => x.def.id === e.id)!; return t.x + t.w / 2; })() : e.cell ? e.cell.ax + e.cell.w / 2 + e.off : NaN);
+    for (const l of ir.links) {
+      if (l.op === '..') continue;
+      const a = resolve(l.a, l.scope), b = resolve(l.b, l.scope); if (!a || !b || a.site === b.site) continue;
+      for (const [u, v] of [[a, b], [b, a]] as const) if (u.cell) { const x = cxAbs(v); if (Number.isFinite(x)) { if (!partnersOf.has(u.cell.id)) partnersOf.set(u.cell.id, []); partnersOf.get(u.cell.id)!.push(x - u.off); } }
+    }
+    for (const s of sitesL.filter(x => x.def.kind === 'zone')) for (const r of s.rows) {
+      const key = (c: Cell) => { const p = partnersOf.get(c.id); return p && !nbrs.get(c.id)?.some(n => n.cell.tier !== c.tier) ? p.reduce((a, b) => a + b, 0) / p.length : undefined; };
+      const ks = r.cells.map(key); const idx = ks.map((k, i) => (k === undefined ? -1 : i)).filter(i => i >= 0);
+      if (!idx.length) continue;
+      const sorted = [...idx].sort((p, q) => ks[p]! - ks[q]! || p - q); const cells = [...r.cells];
+      idx.forEach((slot, k) => { cells[slot] = r.cells[sorted[k]]; });
+      r.cells.splice(0, r.cells.length, ...cells);
+      const des = r.cells.map(c => { const k = key(c); return k === undefined ? c.cx : k - s.contentX; });
+      placeRow(r.cells, des, r.cells.map(c => (key(c) === undefined ? 0.15 : 1)));
+      // keep the row inside the site's content box
+      const lo2 = Math.min(...r.cells.map(c => c.cx - c.w / 2)), hi2 = Math.max(...r.cells.map(c => c.cx + c.w / 2));
+      const minX = s.x + K.PAD_X - s.contentX, maxX = s.x + s.w - K.PAD_X - s.contentX;
+      const sh = hi2 - lo2 > maxX - minX ? minX - lo2 : lo2 < minX ? minX - lo2 : hi2 > maxX ? maxX - hi2 : 0;
+      for (const c of r.cells) c.cx += sh;
+    }
+    place();
+  }
 
   const entRect = (e: Ent): Rect => {
     if (e.kind === 'site') { const s = sitesL.find(x => x.def.id === e.id)!; return rect(s.x, s.y, s.w, s.h); }

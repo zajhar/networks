@@ -1,0 +1,17 @@
+CASE p18: A=6 B=5 | winner=A | diff=Internet-tier nodes clustered centrally (A) vs spread wide with long diagonals (B)
+CASE p19: A=6 B=6 | winner=tie | diff=Slightly different vertical tier spacing
+CASE p20: A=5 B=7 | winner=B | diff=DC1 services reordered: GPU workers under GPU leaf, metadata beside upload (B)
+CASE p21: A=6 B=7 | winner=B | diff=Global link loops above subscribers (B) vs below (A); AWS box narrower, studio box shifted
+CASE p22: A=5 B=6 | winner=B | diff=Direct Connect routed over top (B) vs through the middle (A); AWS box taller in B
+CASE p23: A=7 B=6 | winner=A | diff=Global loop above subscribers (A); B's label sits on a crossing
+CASE p24: A=7 B=5 | winner=A | diff=Storage leaf uplinks drop vertically (A) vs long diagonals (B)
+CASE p25: A=7 B=5 | winner=A | diff=AWS DX edge near AWS box (A) vs far right with long loop (B)
+CASE p26: A=5 B=7 | winner=B | diff=A compact PoP boxes and mirrored DC2; B full-width PoPs, standard DC2
+CASE p27: A=7 B=6 | winner=A | diff=A full-height DR box, orthogonal WAN; B shrunken DR box, diagonal WAN
+CASE p28: A=6 B=5 | winner=A | diff=B compact PoPs and reordered DC2, backbone dashes cross
+CASE p29: A=5 B=7 | winner=B | diff=A compact PoP boxes, peering lines tight under users box; B full-width
+CASE p30: A=6 B=6 | winner=tie | diff=tiny shifts in PoP device positions
+CASE p31: A=5 B=7 | winner=B | diff=A shrunken DR box with diagonal WAN; 10G label on crossing
+CASE p32: A=7 B=5 | winner=A | diff=A full-width PoPs and standard DC2; B compact PoPs, reordered DC2
+CASE p33: A=5 B=7 | winner=B | diff=B labels on own segments; A labels collide ('app 2x100G 10G')
+CASE p34: A=5 B=7 | winner=B | diff=B drops storage uplinks vertically; A long diagonals

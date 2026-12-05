@@ -4,7 +4,12 @@ IR: a line DSL that looks like the picture: sites on a small macro grid (`at=col
 Engine (`parse.ts` → `layout.ts` → `index.ts`, `geom.ts` router), deterministic, no ELK:
 1. Forgiving parse (fence strip, lints with line numbers in meta.notes), fuzzy SKU match, clone expansion.
 2. Sizing: uniform device width/height per tier across the whole diagram; pairs = 2 boxes + peer-link; groups packed (cols=).
-3. Per site: widest row = anchor, other rows centred on linked neighbours via order-preserving PAV (LLM order kept).
+3. Per site: widest row = anchor, other rows centred on linked neighbours via PAV. Layout options (`layout`, default
+   LAYOUT_DEFAULT; `DIAGRAM_LAYOUT=classic` / `?layout=classic` = the engine before round 7, see knowledge/33):
+   weights (host follows its uplink switch x3, service-service links x0.3), reorder (barycentric row order, kept only when
+   the site's crossings drop; ties keep LLM order), mirror (right-hand sibling site mirrored when its inter-site links get
+   >10 % shorter), labels (engine-placed link labels, one fraction per row pair, clear of boxes, labels and crossings);
+   ext (opt-in): zone units follow their partners in other sites.
 4. Tier rails: one y per (macro row, tier) shared by all sites in that row => cross-site tier alignment; tier labels in left gutter.
 5. Macro grid (column widths, spans, bottom band), then cross-site alignment: upper sites slide so linked units sit above partners.
 6. Links, style `edges` (default `auto`; `DIAGRAM_EDGES` / `?edges=` / `compile(ir, { edges })`, see knowledge/32-edge-styles.md):

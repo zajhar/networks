@@ -1,0 +1,10 @@
+CASE q01: A=6 B=7 | winner=B | diff=B mirrors DC2, storage faces DC1, shorter replication/cache-fill
+CASE q02: A=6 B=7 | winner=B | diff=B backend box extended to frontend height (aligned bottoms)
+CASE q03: A=7 B=6 | winner=A | diff=A Global link above internet nodes; B Studio box taller
+CASE q04: A=6 B=7 | winner=B | diff=B mirrors Region 2, async replication shorter
+CASE q05: A=6 B=7 | winner=B | diff=B control-plane box full height, orthogonal gNMI
+CASE q06: A=7 B=6 | winner=A | diff=A equal-height boxes; B compact, DC crosses peering, diagonal API
+CASE q07: A=7 B=6 | winner=A | diff=B DCI label on vertical, 2x25G on X crossing
+CASE q08: A=7 B=5 | winner=A | diff=A backend box full height, flow 1 from top; B short, loops under
+CASE q09: A=7 B=6 | winner=A | diff=B overlapping 2x100G labels on crossing
+CASE q10: A=6 B=7 | winner=B | diff=B reorders services, removes app-metadata X

@@ -1,0 +1,651 @@
+{
+ "meta": {
+  "title": "Campus: 3-tier core / distribution / access",
+  "concept": "tier-rails layout=l",
+  "prompt": ""
+ },
+ "nodes": [
+  {
+   "id": "inet",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "width": 1128,
+   "height": 168,
+   "zIndex": -2,
+   "data": {
+    "label": "Internet",
+    "tone": "slate",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "camp",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 272
+   },
+   "width": 1128,
+   "height": 696,
+   "zIndex": -2,
+   "data": {
+    "label": "Campus HQ",
+    "tone": "blue",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "inet.isp",
+   "type": "device",
+   "parentId": "inet",
+   "position": {
+    "x": 496,
+    "y": 64
+   },
+   "data": {
+    "label": "ISP",
+    "icon": "internet",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.core.1",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 400,
+    "y": 64
+   },
+   "data": {
+    "label": "Core 1",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.core.2",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 592,
+    "y": 64
+   },
+   "data": {
+    "label": "Core 2",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.da",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 216,
+    "y": 240
+   },
+   "data": {
+    "label": "Dist A",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.db",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 768,
+    "y": 240
+   },
+   "data": {
+    "label": "Dist B",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.a1",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 32,
+    "y": 416
+   },
+   "data": {
+    "label": "Access 1",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.a2",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 216,
+    "y": 416
+   },
+   "data": {
+    "label": "Access 2",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.a3",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 400,
+    "y": 416
+   },
+   "data": {
+    "label": "Access 3",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.a4",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 584,
+    "y": 416
+   },
+   "data": {
+    "label": "Access 4",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.a5",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 768,
+    "y": 416
+   },
+   "data": {
+    "label": "Access 5",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.a6",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 952,
+    "y": 416
+   },
+   "data": {
+    "label": "Access 6",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.u1",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 184,
+    "y": 592
+   },
+   "data": {
+    "label": "Floor 1-2 users",
+    "sublabel": "×200",
+    "icon": "user",
+    "width": 176,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.ap",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 400,
+    "y": 592
+   },
+   "data": {
+    "label": "Wi-Fi APs",
+    "sublabel": "×60",
+    "icon": "service",
+    "width": 176,
+    "height": 64
+   }
+  },
+  {
+   "id": "camp.u2",
+   "type": "device",
+   "parentId": "camp",
+   "position": {
+    "x": 752,
+    "y": 592
+   },
+   "data": {
+    "label": "Floor 3-4 users",
+    "sublabel": "×200",
+    "icon": "user",
+    "width": 176,
+    "height": 64
+   }
+  },
+  {
+   "id": "tier-0-ext",
+   "type": "text",
+   "position": {
+    "x": -84,
+    "y": 88
+   },
+   "selectable": false,
+   "data": {
+    "text": "INTERNET",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-core",
+   "type": "text",
+   "position": {
+    "x": -54,
+    "y": 360
+   },
+   "selectable": false,
+   "data": {
+    "text": "CORE",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-dist",
+   "type": "text",
+   "position": {
+    "x": -113,
+    "y": 536
+   },
+   "selectable": false,
+   "data": {
+    "text": "DISTRIBUTION",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-acc",
+   "type": "text",
+   "position": {
+    "x": -69,
+    "y": 712
+   },
+   "selectable": false,
+   "data": {
+    "text": "ACCESS",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-svc",
+   "type": "text",
+   "position": {
+    "x": -91,
+    "y": 888
+   },
+   "selectable": false,
+   "data": {
+    "text": "ENDPOINTS",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "title",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -112
+   },
+   "data": {
+    "text": "Campus: 3-tier core / distribution / access",
+    "size": "xl"
+   }
+  },
+  {
+   "id": "subtitle",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -64
+   },
+   "data": {
+    "text": "Hierarchical tree, each access switch single-homed",
+    "size": "md",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "legend",
+   "type": "note",
+   "position": {
+    "x": 1224,
+    "y": 0
+   },
+   "width": 400,
+   "data": {
+    "title": "Legend",
+    "lines": [
+     "thick dark solid — LAG / MLAG peer-link",
+     "thin grey solid — physical link",
+     "blue solid — external peering / transit",
+     "amber device — R-series, deep buffer / VOQ",
+     "blue device — X-series, low latency / high radix",
+     "×N — representative node for N instances"
+    ],
+    "tone": "slate"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "source": "camp.core.1",
+   "target": "camp.core.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "HA",
+    "labelPos": {
+     "x": 568,
+     "y": 368
+    },
+    "width": 2
+   }
+  },
+  {
+   "id": "e1",
+   "source": "camp.da",
+   "target": "camp.a2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "40G",
+    "labelPos": {
+     "x": 288,
+     "y": 643
+    }
+   }
+  },
+  {
+   "id": "e2",
+   "source": "camp.db",
+   "target": "camp.a5",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "40G",
+    "labelPos": {
+     "x": 840,
+     "y": 643
+    }
+   }
+  },
+  {
+   "id": "e3",
+   "source": "camp.a5",
+   "target": "camp.u2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e4",
+   "source": "camp.a2",
+   "target": "camp.u1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e5",
+   "source": "camp.a3",
+   "target": "camp.ap",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e6",
+   "source": "camp.da",
+   "target": "camp.a1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 288,
+      "y": 576
+     },
+     {
+      "x": 288,
+      "y": 632
+     },
+     {
+      "x": 104,
+      "y": 632
+     },
+     {
+      "x": 104,
+      "y": 688
+     }
+    ]
+   }
+  },
+  {
+   "id": "e7",
+   "source": "camp.da",
+   "target": "camp.a3",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 288,
+      "y": 576
+     },
+     {
+      "x": 288,
+      "y": 632
+     },
+     {
+      "x": 472,
+      "y": 632
+     },
+     {
+      "x": 472,
+      "y": 688
+     }
+    ]
+   }
+  },
+  {
+   "id": "e8",
+   "source": "camp.db",
+   "target": "camp.a4",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 840,
+      "y": 576
+     },
+     {
+      "x": 840,
+      "y": 632
+     },
+     {
+      "x": 656,
+      "y": 632
+     },
+     {
+      "x": 656,
+      "y": 688
+     }
+    ]
+   }
+  },
+  {
+   "id": "e9",
+   "source": "camp.db",
+   "target": "camp.a6",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 840,
+      "y": 576
+     },
+     {
+      "x": 840,
+      "y": 632
+     },
+     {
+      "x": 1024,
+      "y": 632
+     },
+     {
+      "x": 1024,
+      "y": 688
+     }
+    ]
+   }
+  },
+  {
+   "id": "e10",
+   "source": "inet.isp",
+   "target": "camp.core.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "peering",
+    "label": "1G",
+    "labelPos": {
+     "x": 520,
+     "y": 232
+    }
+   }
+  },
+  {
+   "id": "e11",
+   "source": "camp.core.1",
+   "target": "camp.db",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "2x100G",
+    "labelPos": {
+     "x": 656,
+     "y": 456
+    }
+   }
+  },
+  {
+   "id": "e12",
+   "source": "camp.core.2",
+   "target": "camp.db",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e13",
+   "source": "camp.core.1",
+   "target": "camp.da",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "2x100G",
+    "labelPos": {
+     "x": 380,
+     "y": 456
+    }
+   }
+  },
+  {
+   "id": "e14",
+   "source": "camp.core.2",
+   "target": "camp.da",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  }
+ ]
+}

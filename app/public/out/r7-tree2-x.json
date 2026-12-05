@@ -1,0 +1,568 @@
+{
+ "meta": {
+  "title": "School campus: single core, four buildings",
+  "concept": "tier-rails layout=x",
+  "prompt": ""
+ },
+ "nodes": [
+  {
+   "id": "sch",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "width": 1224,
+   "height": 696,
+   "zIndex": -2,
+   "data": {
+    "label": "School campus",
+    "tone": "green",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "sch.core",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 640,
+    "y": 64
+   },
+   "data": {
+    "label": "Core switch",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.b1",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 144,
+    "y": 240
+   },
+   "data": {
+    "label": "Building A",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.b2",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 544,
+    "y": 240
+   },
+   "data": {
+    "label": "Building B",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.b3",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 840,
+    "y": 240
+   },
+   "data": {
+    "label": "Building C",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.b4",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 1040,
+    "y": 240
+   },
+   "data": {
+    "label": "Library",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.f1",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 32,
+    "y": 416
+   },
+   "data": {
+    "label": "A floor 1",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.f2",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 232,
+    "y": 416
+   },
+   "data": {
+    "label": "A floor 2",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.f3",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 432,
+    "y": 416
+   },
+   "data": {
+    "label": "B floor 1",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.f4",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 632,
+    "y": 416
+   },
+   "data": {
+    "label": "B floor 2",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.f5",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 832,
+    "y": 416
+   },
+   "data": {
+    "label": "C floors",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.f6",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 1032,
+    "y": 416
+   },
+   "data": {
+    "label": "Library floor",
+    "model": "720XP",
+    "icon": "switch",
+    "tone": "slate",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.st",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 240,
+    "y": 592
+   },
+   "data": {
+    "label": "Students",
+    "sublabel": "×900",
+    "icon": "user",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.wf",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 640,
+    "y": 592
+   },
+   "data": {
+    "label": "Wi-Fi",
+    "sublabel": "×120",
+    "icon": "service",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "sch.lab",
+   "type": "device",
+   "parentId": "sch",
+   "position": {
+    "x": 840,
+    "y": 592
+   },
+   "data": {
+    "label": "Labs",
+    "sublabel": "×40",
+    "icon": "server",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "tier-0-core",
+   "type": "text",
+   "position": {
+    "x": -54,
+    "y": 88
+   },
+   "selectable": false,
+   "data": {
+    "text": "CORE",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-0-dist",
+   "type": "text",
+   "position": {
+    "x": -84,
+    "y": 264
+   },
+   "selectable": false,
+   "data": {
+    "text": "BUILDING",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-0-acc",
+   "type": "text",
+   "position": {
+    "x": -113,
+    "y": 440
+   },
+   "selectable": false,
+   "data": {
+    "text": "FLOOR ACCESS",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-0-svc",
+   "type": "text",
+   "position": {
+    "x": -76,
+    "y": 616
+   },
+   "selectable": false,
+   "data": {
+    "text": "CLIENTS",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "title",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -112
+   },
+   "data": {
+    "text": "School campus: single core, four buildings",
+    "size": "xl"
+   }
+  },
+  {
+   "id": "subtitle",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -64
+   },
+   "data": {
+    "text": "Collapsed core, building distribution, floor access",
+    "size": "md",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "legend",
+   "type": "note",
+   "position": {
+    "x": 1320,
+    "y": 0
+   },
+   "width": 400,
+   "data": {
+    "title": "Legend",
+    "lines": [
+     "thin grey solid — physical link",
+     "amber device — R-series, deep buffer / VOQ",
+     "blue device — X-series, low latency / high radix",
+     "×N — representative node for N instances"
+    ],
+    "tone": "slate"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "source": "sch.b3",
+   "target": "sch.f5",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e1",
+   "source": "sch.b4",
+   "target": "sch.f6",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e2",
+   "source": "sch.f2",
+   "target": "sch.st",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e3",
+   "source": "sch.f4",
+   "target": "sch.wf",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e4",
+   "source": "sch.f5",
+   "target": "sch.lab",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e5",
+   "source": "sch.core",
+   "target": "sch.b2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 712,
+      "y": 128
+     },
+     {
+      "x": 712,
+      "y": 184
+     },
+     {
+      "x": 616,
+      "y": 184
+     },
+     {
+      "x": 616,
+      "y": 240
+     }
+    ]
+   }
+  },
+  {
+   "id": "e6",
+   "source": "sch.b1",
+   "target": "sch.f2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e7",
+   "source": "sch.b2",
+   "target": "sch.f4",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e8",
+   "source": "sch.b1",
+   "target": "sch.f1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e9",
+   "source": "sch.b2",
+   "target": "sch.f3",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e10",
+   "source": "sch.core",
+   "target": "sch.b3",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "10G",
+    "points": [
+     {
+      "x": 712,
+      "y": 128
+     },
+     {
+      "x": 712,
+      "y": 184
+     },
+     {
+      "x": 912,
+      "y": 184
+     },
+     {
+      "x": 912,
+      "y": 240
+     }
+    ]
+   }
+  },
+  {
+   "id": "e11",
+   "source": "sch.core",
+   "target": "sch.b4",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 712,
+      "y": 128
+     },
+     {
+      "x": 712,
+      "y": 184
+     },
+     {
+      "x": 1112,
+      "y": 184
+     },
+     {
+      "x": 1112,
+      "y": 240
+     }
+    ]
+   }
+  },
+  {
+   "id": "e12",
+   "source": "sch.core",
+   "target": "sch.b1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "points": [
+     {
+      "x": 712,
+      "y": 128
+     },
+     {
+      "x": 712,
+      "y": 184
+     },
+     {
+      "x": 216,
+      "y": 184
+     },
+     {
+      "x": 216,
+      "y": 240
+     }
+    ]
+   }
+  }
+ ]
+}

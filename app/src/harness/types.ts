@@ -48,6 +48,7 @@ export type LinkData = {
   step?: number;                // flow step number badge
   arrow?: boolean;              // flow: false = no arrowhead (inner segment of a multi-link step)
   path?: 'straight' | 'orthogonal' | 'smooth';
+  labelPos?: { x: number; y: number }; // absolute label centre chosen by the engine (else the path midpoint)
   points?: { x: number; y: number }[]; // FULL absolute polyline incl. endpoints (e.g. ELK route). If absent: floating edge between node borders
 };
 

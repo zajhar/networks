@@ -58,6 +58,7 @@ export function LinkEdge({ id, source, target, data, markerEnd }: EdgeProps<Edge
       [path, lx, ly] = getStraightPath({ sourceX: a.x, sourceY: a.y, targetX: b.x, targetY: b.y });
     }
   }
+  if (data?.labelPos) { lx = data.labelPos.x; ly = data.labelPos.y; } // engine-chosen label spot (clear of boxes and crossings)
   return (<>
     <BaseEdge id={id} path={path} style={style} markerEnd={data?.kind === 'flow' && data.arrow !== false ? markerEnd : undefined} />
     {(data?.label || data?.step != null) && (

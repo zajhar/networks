@@ -1,0 +1,711 @@
+{
+ "meta": {
+  "title": "Leaf-spine fabric with services",
+  "concept": "tier-rails layout=f",
+  "prompt": ""
+ },
+ "nodes": [
+  {
+   "id": "dc",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "width": 760,
+   "height": 696,
+   "zIndex": -2,
+   "data": {
+    "label": "DC fabric",
+    "tone": "blue",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "dc.bl.1",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 200,
+    "y": 64
+   },
+   "data": {
+    "label": "Border leaf 1",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.bl.2",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 408,
+    "y": 64
+   },
+   "data": {
+    "label": "Border leaf 2",
+    "model": "7280R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.s1",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 32,
+    "y": 240
+   },
+   "data": {
+    "label": "Spine 1",
+    "model": "7800R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.s2",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 216,
+    "y": 240
+   },
+   "data": {
+    "label": "Spine 2",
+    "model": "7800R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.s3",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 400,
+    "y": 240
+   },
+   "data": {
+    "label": "Spine 3",
+    "model": "7800R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.s4",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 584,
+    "y": 240
+   },
+   "data": {
+    "label": "Spine 4",
+    "model": "7800R3",
+    "icon": "router",
+    "tone": "amber",
+    "badges": [
+     "deep buffer"
+    ],
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.l1",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 32,
+    "y": 416
+   },
+   "data": {
+    "label": "Leaf 1",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.l2",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 216,
+    "y": 416
+   },
+   "data": {
+    "label": "Leaf 2",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.l3",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 400,
+    "y": 416
+   },
+   "data": {
+    "label": "Leaf 3",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.l4",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 584,
+    "y": 416
+   },
+   "data": {
+    "label": "Leaf 4",
+    "model": "7050X4",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.web",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 32,
+    "y": 592
+   },
+   "data": {
+    "label": "Web",
+    "sublabel": "×40",
+    "icon": "server",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.app",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 216,
+    "y": 592
+   },
+   "data": {
+    "label": "App",
+    "sublabel": "×40",
+    "icon": "server",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.dbs",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 400,
+    "y": 592
+   },
+   "data": {
+    "label": "DB",
+    "sublabel": "×8",
+    "icon": "database",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "dc.sto",
+   "type": "device",
+   "parentId": "dc",
+   "position": {
+    "x": 584,
+    "y": 592
+   },
+   "data": {
+    "label": "Storage",
+    "sublabel": "×12",
+    "icon": "storage",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "tier-0-border",
+   "type": "text",
+   "position": {
+    "x": -69,
+    "y": 88
+   },
+   "selectable": false,
+   "data": {
+    "text": "BORDER",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-0-spine",
+   "type": "text",
+   "position": {
+    "x": -61,
+    "y": 264
+   },
+   "selectable": false,
+   "data": {
+    "text": "SPINE",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-0-leaf",
+   "type": "text",
+   "position": {
+    "x": -54,
+    "y": 440
+   },
+   "selectable": false,
+   "data": {
+    "text": "LEAF",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-0-svc",
+   "type": "text",
+   "position": {
+    "x": -91,
+    "y": 616
+   },
+   "selectable": false,
+   "data": {
+    "text": "WORKLOADS",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "title",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -112
+   },
+   "data": {
+    "text": "Leaf-spine fabric with services",
+    "size": "xl"
+   }
+  },
+  {
+   "id": "subtitle",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -64
+   },
+   "data": {
+    "text": "4 spines, 6 leaves, border leaf pair",
+    "size": "md",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "legend",
+   "type": "note",
+   "position": {
+    "x": 856,
+    "y": 0
+   },
+   "width": 400,
+   "data": {
+    "title": "Legend",
+    "lines": [
+     "thick dark solid — LAG / MLAG peer-link",
+     "thin grey solid — physical link",
+     "thick horizontal rail — collapsed full mesh (bus)",
+     "amber device — R-series, deep buffer / VOQ",
+     "blue device — X-series, low latency / high radix",
+     "×N — representative node for N instances"
+    ],
+    "tone": "slate"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "source": "dc.bl.1",
+   "target": "dc.bl.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "width": 2
+   }
+  },
+  {
+   "id": "e1",
+   "source": "dc.s1",
+   "target": "dc.l1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "full mesh ×16 · eBGP 400G",
+    "width": 4,
+    "points": [
+     {
+      "x": 96,
+      "y": 360
+     },
+     {
+      "x": 664,
+      "y": 360
+     }
+    ]
+   }
+  },
+  {
+   "id": "e2",
+   "source": "dc.s1",
+   "target": "dc.l1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 104,
+      "y": 304
+     },
+     {
+      "x": 104,
+      "y": 360
+     }
+    ]
+   }
+  },
+  {
+   "id": "e3",
+   "source": "dc.s2",
+   "target": "dc.l1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 288,
+      "y": 304
+     },
+     {
+      "x": 288,
+      "y": 360
+     }
+    ]
+   }
+  },
+  {
+   "id": "e4",
+   "source": "dc.s3",
+   "target": "dc.l1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 472,
+      "y": 304
+     },
+     {
+      "x": 472,
+      "y": 360
+     }
+    ]
+   }
+  },
+  {
+   "id": "e5",
+   "source": "dc.s4",
+   "target": "dc.l1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 656,
+      "y": 304
+     },
+     {
+      "x": 656,
+      "y": 360
+     }
+    ]
+   }
+  },
+  {
+   "id": "e6",
+   "source": "dc.s1",
+   "target": "dc.l1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 104,
+      "y": 360
+     },
+     {
+      "x": 104,
+      "y": 416
+     }
+    ]
+   }
+  },
+  {
+   "id": "e7",
+   "source": "dc.s1",
+   "target": "dc.l2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 288,
+      "y": 360
+     },
+     {
+      "x": 288,
+      "y": 416
+     }
+    ]
+   }
+  },
+  {
+   "id": "e8",
+   "source": "dc.s1",
+   "target": "dc.l3",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 472,
+      "y": 360
+     },
+     {
+      "x": 472,
+      "y": 416
+     }
+    ]
+   }
+  },
+  {
+   "id": "e9",
+   "source": "dc.s1",
+   "target": "dc.l4",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 656,
+      "y": 360
+     },
+     {
+      "x": 656,
+      "y": 416
+     }
+    ]
+   }
+  },
+  {
+   "id": "e10",
+   "source": "dc.l1",
+   "target": "dc.web",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "25G"
+   }
+  },
+  {
+   "id": "e11",
+   "source": "dc.l2",
+   "target": "dc.app",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "25G"
+   }
+  },
+  {
+   "id": "e12",
+   "source": "dc.l3",
+   "target": "dc.dbs",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "25G"
+   }
+  },
+  {
+   "id": "e13",
+   "source": "dc.l4",
+   "target": "dc.sto",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "100G"
+   }
+  },
+  {
+   "id": "e14",
+   "source": "dc.bl.1",
+   "target": "dc.s3",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "400G"
+   }
+  },
+  {
+   "id": "e15",
+   "source": "dc.bl.2",
+   "target": "dc.s3",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e16",
+   "source": "dc.bl.1",
+   "target": "dc.s2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "400G"
+   }
+  },
+  {
+   "id": "e17",
+   "source": "dc.bl.2",
+   "target": "dc.s2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e18",
+   "source": "dc.bl.1",
+   "target": "dc.s4",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "400G"
+   }
+  },
+  {
+   "id": "e19",
+   "source": "dc.bl.2",
+   "target": "dc.s4",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e20",
+   "source": "dc.bl.1",
+   "target": "dc.s1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "400G"
+   }
+  },
+  {
+   "id": "e21",
+   "source": "dc.bl.2",
+   "target": "dc.s1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  }
+ ]
+}

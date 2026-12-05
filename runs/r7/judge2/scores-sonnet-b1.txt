@@ -1,0 +1,10 @@
+CASE q01: A=7 B=5 | winner=A | diff=B mirrors DC2; A same order as DC1; B WAN jogs, cache-fill long
+CASE q02: A=7 B=6 | winner=A | diff=A Backend box short; B tall, 8 rails label on border
+CASE q03: A=7 B=6 | winner=A | diff=A Global loop above Subscribers, Studio box starts lower
+CASE q04: A=6 B=7 | winner=B | diff=B mirrors Region 2, Async Rep shorter, symmetric
+CASE q05: A=5 B=7 | winner=B | diff=A short control-plane box + diagonal gNMI; B tall box orthogonal gNMI
+CASE q06: A=6 B=5 | winner=A | diff=A full-height AWS box; B short box, diagonal API line
+CASE q07: A=7 B=7 | winner=B | diff=B DCI label centred, badge 7 clear of Enqueue
+CASE q08: A=6 B=5 | winner=A | diff=A short backend box, flow 1 from top; B taller, flow loops, diagonal gNMI
+CASE q09: A=6 B=7 | winner=B | diff=B Backbone labels in gap between PoP and DC
+CASE q10: A=5 B=6 | winner=B | diff=B storage under Origin, GPU/Metadata under leaves

@@ -1,0 +1,10 @@
+CASE c01: A=6 B=7 | winner=B | diff=B PoP routers left over aggregation; A offset right, longer diagonals
+CASE c02: A=7 B=6 | winner=A | diff=A mirrors DC2 (storage toward middle); short replication/cache-fill
+CASE c03: A=7 B=5 | winner=A | diff=B mirrors DC2, scatters services, long publish/renditions loops
+CASE c04: A=6 B=7 | winner=B | diff=B metadata under app leaves, GPU under GPU leaves
+CASE c05: A=6 B=7 | winner=B | diff=A rail/IP labels collide; B separated
+CASE c06: A=6 B=7 | winner=B | diff=A 2x100G on crossing; B on one line
+CASE c07: A=6 B=7 | winner=B | diff=A 400G labels on crossings; B on single lines
+CASE c08: A=6 B=7 | winner=B | diff=A 10G on X crossing; B off it (WAN label on panel border)
+CASE c09: A=6 B=7 | winner=B | diff=B mirrors Region 2, shorter async replication
+CASE c10: A=7 B=5 | winner=A | diff=A AWS DX edge left; B right, long Direct Connect

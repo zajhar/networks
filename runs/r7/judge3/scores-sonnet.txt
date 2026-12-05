@@ -1,0 +1,10 @@
+CASE c01: A=6 B=6 | winner=tie | diff=Spine/pooling pairs slightly further left in B
+CASE c02: A=7 B=6 | winner=A | diff=A mirrors DC2, storage nearest centre; B cache-fill loops right edge
+CASE c03: A=7 B=6 | winner=A | diff=B mirrors DC2, metadata left in DC1, long publish routes
+CASE c04: A=6 B=6 | winner=B | diff=B short storage-to-object drop (B=6.5)
+CASE c05: A=5 B=7 | winner=B | diff=A rail/IP labels collide; B separated
+CASE c06: A=6 B=6 | winner=A | diff=A Global label centred; B off-centre (6.5/6)
+CASE c07: A=6 B=6 | winner=tie | diff=400G labels at slightly different spots
+CASE c08: A=6 B=5 | winner=A | diff=B WAN 10G label at corner over DC border (6.5/5.5)
+CASE c09: A=6 B=7 | winner=B | diff=B mirrors DC2, short async replication
+CASE c10: A=8 B=4 | winner=A | diff=A AWS DX edge leftmost; B rightmost, Direct Connect loops

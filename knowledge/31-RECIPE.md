@@ -153,6 +153,17 @@ const { object } = await generateObject({
   - one arrow and one step badge per step;
   - flow colour on the arrowheads.
 - **Evidence:** **[PROVEN]** routing is worth +0.92 (code with vs without routing). Engine v3 flow/mesh fixes gave +0.45 paired, 4/0. LLM routing still had 4–7 links through boxes.
+- **Node layout and label placement (round 7, `knowledge/33-layout-aesthetics.md`, ADR 0002).** The default is
+  `{ weights, reorder, mirror, labels }`; `DIAGRAM_LAYOUT=classic`, `?layout=classic` or `compile(ir, { layout: {} })` gives
+  the previous engine.
+  - Hosts and storage follow their uplink switch; service-to-service links barely pull.
+  - A row is reordered by barycentre only when that lowers the site's crossings.
+  - The right-hand sibling DC is mirrored so DCI and replication ends face each other.
+  - Link labels are placed by the engine, aligned per row pair, clear of crossings, boxes and other labels.
+  - **[PROVEN]** Blind confirmation vs the previous engine: 13 W / 5 L / 2 T (+0.60). Label overlaps 10 → 0; labels on
+    lines 46 → 5.
+  - **[REJECTED]** Adaptive tier gaps (−0.60) and site boxes fitted to content (−0.75): judges prefer compact tiers
+    and an aligned grid of equal-height boxes.
 - **Line style per structure (round 6, `knowledge/32-edge-styles.md`).** `auto` is the engine default. Override it
   with `compile(ir, { edges })`, `DIAGRAM_EDGES`, or `?edges=`; `hybrid` is the previous engine.
   - **Trees** (one device fanning out to ≥3 children in one site): orthogonal **comb** with a shared trunk and one label.

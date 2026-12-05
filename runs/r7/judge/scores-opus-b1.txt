@@ -1,0 +1,17 @@
+CASE p01: A=6 B=5 | winner=A | diff=Internet nodes spread above their PoPs (A) vs bunched mid-canvas (B)
+CASE p02: A=8 B=6 | winner=A | diff=WAN link orthogonal (A) vs diagonal across bus rail end (B)
+CASE p03: A=6 B=7 | winner=B | diff=Link-label placement; A overlapping '2 2x100G' labels
+CASE p04: A=7 B=7 | winner=B | diff=Vertical spacing A loose, B tighter (B=7.5)
+CASE p05: A=7 B=6 | winner=A | diff=Site boxes match column edges (A) vs shrink-wrapped, ragged grid (B)
+CASE p06: A=6 B=7 | winner=B | diff=400G labels in one row on crossings (A) vs staggered on own lines (B) (B=7.5)
+CASE p07: A=6 B=7 | winner=B | diff=Region 2 mirrored in B, storage blocks adjacent (A=6.5)
+CASE p08: A=6 B=6 | winner=A | diff=A narrow PoPs + mirrored DC2, shorter replication/cache-fill (A=6.5)
+CASE p09: A=6 B=7 | winner=B | diff=WAN 10G label on box border (A) vs in gap (B) (A=6.5)
+CASE p10: A=5 B=6 | winner=B | diff=AWS box short, DX edge left (B) vs tall AWS box + loop (A) (5.5/6.5)
+CASE p11: A=6 B=7 | winner=B | diff=Global/2x100G labels on crossings (A) vs clear (B) (6.5/7.5)
+CASE p12: A=6 B=7 | winner=B | diff=DC2 mirrored, storage next to storage (A=6.5)
+CASE p13: A=7 B=6 | winner=A | diff=B taller tier spacing, diagonal renditions, label collision (A=7.5)
+CASE p14: A=6 B=7 | winner=B | diff=A larger spine-leaf gap, cropped
+CASE p15: A=6 B=7 | winner=B | diff=B mirrors DC2, PoP2 inward, short cache-fill (B=7.5)
+CASE p16: A=6 B=5 | winner=A | diff=Full-width PoPs (A) vs narrow PoPs, floating tier labels (B) (6.5/5.5)
+CASE p17: A=6 B=7 | winner=B | diff=2x25G/Enqueue/Cache-fill labels; A label on crossing (A=6.5)

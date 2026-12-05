@@ -1,0 +1,10 @@
+CASE q11: A=7 B=6 | winner=A | diff=B labels collide ('app 2x100G'/'10G'), Backup backbone touches box
+CASE q12: A=8 B=6 | winner=A | diff=A DR box full height, orthogonal WAN; B short box, diagonal WAN
+CASE q13: A=7 B=5 | winner=A | diff=B mirrors DC2, storage leaves left, long crossing diagonals to object storage
+CASE q14: A=6 B=7 | winner=B | diff=A 400G labels at crossings; B higher near border leaves
+CASE q15: A=6 B=8 | winner=B | diff=A DR box short, diagonal WAN; B tall box orthogonal WAN
+CASE q16: A=6 B=8 | winner=B | diff=A labels in one row overlapping; B staggered
+CASE q17: A=5 B=7 | winner=B | diff=A DX edge right, loop over top; B DX edge left short link
+CASE q18: A=7 B=7 | winner=tie | diff=WAN label on bend (A) vs mid-vertical (B)
+CASE q19: A=6 B=8 | winner=B | diff=A Global link below Internet nodes over BGP arrow; B above
+CASE q20: A=7 B=5 | winner=A | diff=B flow 1 loops below taller backend box; A enters from top

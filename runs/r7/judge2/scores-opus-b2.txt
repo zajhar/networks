@@ -1,0 +1,10 @@
+CASE q11: A=7 B=5 | winner=A | diff=B labels collide; bulk label covers arrowhead
+CASE q12: A=8 B=6 | winner=A | diff=A full-height DR box orthogonal WAN; B short box diagonal WAN
+CASE q13: A=8 B=5 | winner=A | diff=B mirrors DC2, long diagonal storage links
+CASE q14: A=6 B=7 | winner=B | diff=400G labels on crossings (A) vs off (B)
+CASE q15: A=6 B=8 | winner=B | diff=B full-height DR box orthogonal WAN; A short diagonal WAN
+CASE q16: A=6 B=8 | winner=B | diff=A overlapping rail/IP labels; B separated
+CASE q17: A=6 B=7 | winner=B | diff=B AWS DX edge leftmost, short Direct Connect
+CASE q18: A=6 B=7 | winner=B | diff=A WAN label on DC border; B on vertical
+CASE q19: A=7 B=8 | winner=B | diff=B Global link above ISP nodes; Studio box shorter
+CASE q20: A=7 B=5 | winner=A | diff=B flow 1 loops under rail leaf; diagonal gNMI

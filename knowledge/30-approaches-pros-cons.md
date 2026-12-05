@@ -245,6 +245,28 @@ Same boxes and positions in every variant; only the edges change. Scores are bli
 
 ---
 
+## 7c. Node layout and label placement (R7)
+
+Blind, pairwise, variant vs the previous engine, Opus + Sonnet. Details: `33-layout-aesthetics.md`, ADR 0002.
+
+| Variant | W / L / T | Δ | Kept? |
+|---|---|---|---|
+| Mirror the right-hand sibling DC | 8 / 0 / 0 | +1.25 | ✅ default |
+| Labels aligned per row pair, off crossings | 8 / 3 / 1 | +0.75 | ✅ default |
+| Barycentric reorder (only when it lowers crossings) | 3 / 1 / 0 | +0.75 | ✅ default |
+| Uplink-weighted placement | 1 / 1 / 2 | (p2 evidence) | ✅ default |
+| External units follow their partners | 1 / 1 / 0 | 0 | opt-in |
+| Adaptive tier gap | 1 / 6 / 3 | −0.60 | ❌ removed |
+| Site boxes fitted to content | 3 / 9 / 0 | −0.75 | ❌ removed |
+| **Final set vs previous engine** | **13 / 5 / 2** | **+0.60** | ✅ |
+
+- ➕ Labels become unambiguous, sibling DCs read as a symmetric pair, and services sit under their switches.
+- ➖ The mirrored DC is read in a different order. Reordering can lengthen logical routes, which it does not see (p2).
+- **Lesson:** a single-image critique asks for compactness (no empty space), but side-by-side judges reward an aligned
+  grid. Test layout "fixes" pairwise before adopting them.
+
+---
+
 ## 8. Editing an existing diagram (R2)
 
 | Edit mode | Output size | Reliability |

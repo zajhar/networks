@@ -1,0 +1,17 @@
+CASE p01: A=6 B=4 | winner=A | diff=Internet nodes spread over PoPs (A) vs clustered center-top (B)
+CASE p02: A=7 B=6 | winner=A | diff=WAN link routed orthogonally (A) vs long diagonal over DR site (B)
+CASE p03: A=7 B=6 | winner=A | diff=Backbone/storage link label positions (B=6.5)
+CASE p04: A=7 B=7 | winner=tie | diff=Vertical spacing between tiers
+CASE p05: A=6 B=7 | winner=B | diff=Backend and storage site boxes shrunk to fit content in B
+CASE p06: A=7 B=6 | winner=A | diff=400G labels aligned in one row (A) vs staggered along lines (B)
+CASE p07: A=6 B=7 | winner=B | diff=Region 2 and PoP 2 mirrored/shifted in B, shorter async/backhaul
+CASE p08: A=7 B=5 | winner=A | diff=PoP boxes tight to content (A) vs full width (B); HTTPS route differs
+CASE p09: A=6 B=7 | winner=B | diff=WAN link label on vertical segment (B) vs straddling site border (A)
+CASE p10: A=5 B=7 | winner=B | diff=AWS box small, Direct Connect diagonal (B) vs tall AWS box loop over PoP (A)
+CASE p11: A=7 B=7 | winner=tie | diff=Minor label shifts
+CASE p12: A=5 B=6 | winner=B | diff=Region 2 mirrored in B, PoP boxes narrower
+CASE p13: A=7 B=5 | winner=A | diff=Object storage orthogonal U-routes (A) vs diagonals across labels (B)
+CASE p14: A=7 B=6 | winner=A | diff=400G labels aligned in one row (A) vs staggered (B) (B=6.5)
+CASE p15: A=5 B=7 | winner=B | diff=PoP boxes tight (B) vs full-width (A); region 2 mirrored
+CASE p16: A=4 B=6 | winner=B | diff=Edge PoP boxes shrunk, flows routed outside in B
+CASE p17: A=6 B=6 | winner=B | diff=Label placements; badge 9 vs Renditions label (B=6.5)
