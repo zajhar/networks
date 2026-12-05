@@ -4,15 +4,16 @@
 // Guardrails: bounded steps (isStepCount), no numeric score shown to the model, approvals for destructive / bulk ops,
 // per-op validation with rollback (session.ts), fresh canvas snapshot injected per step (prepareStep).
 import { isStepCount, ToolLoopAgent, type InferUITools, type LanguageModel, type ModelMessage, type UIMessage } from 'ai';
-import type { CanvasPatch } from '../../src/copilot/protocol';
+import type { CanvasPatch, ChatMemory } from '../../src/copilot/protocol';
 import { callSettings, modelIds, modelProvider, RunContext, TIMEOUTS, type AgentEnv } from '../model';
 import type { Knowledge } from '../knowledge';
 import { buildCopilotSystem } from './prompt';
 import { approvalPolicy, canvasTools, type CanvasTools, type ToolDeps } from './tools';
 import type { CanvasSession } from './session';
+import { injectMemory, pruneHistory, type CtxMeta } from './context';
 
 export const MAX_STEPS = 12;
-export type CanvasUIMessage = UIMessage<unknown, { canvas: CanvasPatch }, InferUITools<CanvasTools>>;
+export type CanvasUIMessage = UIMessage<CtxMeta, { canvas: CanvasPatch; memory: ChatMemory }, InferUITools<CanvasTools>>;
 
 export type CopilotEnv = AgentEnv & { DIAGRAM_APPROVAL_SECRET?: string };
 /** Chat model: DIAGRAM_COPILOT_MODEL, else the flash-class copilot default (model.ts), on the provider selected by
@@ -36,7 +37,13 @@ export function injectSnapshot(messages: ModelMessage[], snap: string): ModelMes
   const out = [...messages]; out[i] = { ...m, content: parts }; return out;
 }
 
-export type CreateAgentOpts = { session: CanvasSession; model: LanguageModel; knowledge: Pick<Knowledge, 'catalog' | 'rules'>; deps?: ToolDeps; ctx?: RunContext; env?: CopilotEnv; maxSteps?: number };
+export type CreateAgentOpts = {
+  session: CanvasSession; model: LanguageModel; knowledge: Pick<Knowledge, 'catalog' | 'rules'>; deps?: ToolDeps; ctx?: RunContext; env?: CopilotEnv; maxSteps?: number;
+  /** context management (context.ts): prune turns older than `keepTurns` (0/undefined = off), pinned memory text */
+  keepTurns?: number; memory?: string;
+  /** filled while running: measured input tokens of the first step (= prompt size incl. history) */
+  stats?: { firstStepInput?: number; steps: number };
+};
 
 export function createCanvasAgent(o: CreateAgentOpts) {
   const s = o.session; const ctx = o.ctx ?? new RunContext(); let t0 = Date.now();
@@ -55,12 +62,17 @@ export function createCanvasAgent(o: CreateAgentOpts) {
     ...((o.env ?? process.env).DIAGRAM_APPROVAL_SECRET ? { experimental_toolApprovalSecret: (o.env ?? process.env).DIAGRAM_APPROVAL_SECRET } : {}),
     telemetry: { functionId: 'diagram-agent.copilot', includeRuntimeContext: { requestId: true } },
     runtimeContext: { requestId: ctx.requestId },
+    // history → prune old turns → pinned memory (first user message) → fresh snapshot (latest user message).
+    // Every transform is idempotent, so re-running it on the carried-forward messages of later steps is a no-op.
     prepareStep: async ({ messages }) => {
       t0 = Date.now();
-      const next = injectSnapshot(messages, s.snapshot());
+      let ms = o.keepTurns ? pruneHistory(messages, o.keepTurns) : messages;
+      ms = injectMemory(ms, o.memory);
+      const next = injectSnapshot(ms, s.snapshot()) ?? (ms !== messages ? ms : undefined);
       return next ? { messages: next } : {};
     },
     onStepEnd: ({ usage, toolCalls, stepNumber }) => {
+      if (o.stats) { o.stats.steps++; if (stepNumber === 0 && Number.isFinite(usage?.inputTokens)) o.stats.firstStepInput = usage.inputTokens; }
       ctx.record('copilot.step', o.model, usage, Date.now() - t0);
       ctx.log('copilot', `step ${stepNumber}: ${toolCalls?.map(c => c.toolName).join(', ') || 'text'}`);
     },

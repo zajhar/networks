@@ -24,10 +24,12 @@ const side = z.enum(SIDES).optional().describe('placement relative to anchor: ri
 const ids = (what: string) => z.array(z.string()).min(1).max(40).describe(what);
 const read = <T,>(f: () => T | Promise<T>) => async () => { try { return await f(); } catch (e) { if (e instanceof OpError) return `error: ${e.message}`; throw e; } };
 
-export type ToolDeps = { models?: () => AgentModels; mockPipeline?: boolean };
+export type ToolDeps = { models?: () => AgentModels; mockPipeline?: boolean; staleApprovals?: boolean };
 
 export function canvasTools(s: CanvasSession, deps: ToolDeps = {}) {
   const ctx = (): Ctx => ({ catalog: s.catalog });
+  // approval-gated tools re-validate an APPROVED call against the current canvas (session.staleApproval)
+  const stale = (o: { toolCallId?: string }, list?: string[]) => { const e = deps.staleApprovals === false ? undefined : s.staleApproval(o.toolCallId, list); return e ? { ok: false as const, stale: true as const, error: e } : undefined; };
   return {
     // ---------------------------------------------------------------- read (no canvas change)
     find_elements: tool({
@@ -82,7 +84,7 @@ export function canvasTools(s: CanvasSession, deps: ToolDeps = {}) {
         badges: z.array(z.string().max(14)).max(3).optional(), tone: z.enum(['neutral', 'slate', 'blue', 'green', 'amber', 'red', 'purple', 'teal', 'pink']).optional(),
         count: z.number().int().min(2).max(100000).optional(),
       }),
-      execute: async i => s.write('update_nodes', d => updateNodes(d, i, ctx())),
+      execute: async (i, o) => stale(o, i.ids) ?? s.write('update_nodes', d => updateNodes(d, i, ctx())),
     }),
     add_link: tool({
       description: 'Connect two nodes (or a node and a group) with one link. kind: physical | lag | overlay | mgmt | replication | wan | peering. Routing is done in code.',
@@ -117,7 +119,7 @@ export function canvasTools(s: CanvasSession, deps: ToolDeps = {}) {
     move_nodes: tool({
       description: `Move nodes into another group / row, or reorder within a row (anchor = neighbour, side left|right). Ids may change when a node changes group on engine docs (result lists new ids). More than ${BULK_LIMIT} ids needs approval.`,
       inputSchema: z.object({ ids: ids('node or cluster ids'), group: z.string().optional(), row: z.string().optional(), anchor: z.string().optional(), side }),
-      execute: async i => s.write('move_nodes', d => moveNodes(d, i)),
+      execute: async (i, o) => stale(o, i.ids) ?? s.write('move_nodes', d => moveNodes(d, i)),
     }),
     arrange_groups: tool({
       description: 'Move a group relative to another group: left_of | right_of | above | below | swap | same_row. Other groups shift to make room; links are re-routed.',
@@ -127,14 +129,14 @@ export function canvasTools(s: CanvasSession, deps: ToolDeps = {}) {
     remove_elements: tool({
       description: 'DESTRUCTIVE: remove nodes, groups (with contents), links, flows, panels or annotations. Always needs user approval; attached links are removed too. Only remove what the user asked for.',
       inputSchema: z.object({ ids: ids('ids to remove'), reason: z.string().max(120).describe('one line shown to the user in the approval prompt') }),
-      execute: async ({ ids: list }) => s.write('remove_elements', d => removeElements(d, list)),
+      execute: async ({ ids: list }, o) => stale(o, list) ?? s.write('remove_elements', d => removeElements(d, list)),
     }),
 
     // ---------------------------------------------------------------- bigger actions
     tidy_layout: tool({
       description: 'Re-layout the whole canvas or one group (scope) with the engine / code layout; user pins (drags) are kept unless resetPins. compose=true adds one LLM composition pass on engine docs (slower).',
       inputSchema: z.object({ scope: z.string().optional(), resetPins: z.boolean().optional(), compose: z.boolean().optional() }),
-      execute: async i => s.write('tidy_layout', async d => {
+      execute: async (i, o) => stale(o) ?? s.write('tidy_layout', async d => {
         await tidyEngine(d, i);
         if (i.compose && d.state.ir && deps.models) {
           const ctxr = new RunContext();
@@ -151,7 +153,7 @@ export function canvasTools(s: CanvasSession, deps: ToolDeps = {}) {
     generate_diagram: tool({
       description: 'Generate a NEW diagram from a description with the full pipeline (plan, engine layout, routing, BoM/risks panels). Replaces the canvas: needs approval when the canvas is not empty.',
       inputSchema: z.object({ prompt: z.string().min(10).max(2000) }),
-      execute: async ({ prompt }) => s.write('generate_diagram', async d => {
+      execute: async ({ prompt }, o) => stale(o) ?? s.write('generate_diagram', async d => {
         const models = deps.models?.(); if (!models) throw new OpError('generation models are not configured on this server');
         const r = await generateDiagram(prompt, { models, coverage: true, compose: false });
         d.state = { doc: r.reactFlowDoc, ir: r.ir };
