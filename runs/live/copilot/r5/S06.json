@@ -1,0 +1,44 @@
+{
+ "id": "S06",
+ "title": "add link (plain)",
+ "say": "Connect Core 2 to the AD / DNS server with a 10G link.",
+ "expect": "add_link core.r2 → servers.srv2 \"10G\"",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "add_link",
+   "state": "output-available",
+   "input": {
+    "from": "core.r2",
+    "to": "servers.srv2",
+    "kind": "physical",
+    "label": "10G"
+   },
+   "ok": true,
+   "changes": [
+    "Added link core.r2 → servers.srv2 (physical, \"10G\")"
+   ]
+  }
+ ],
+ "text": "Connected Core 2 to the AD / DNS server:\n\n- Added physical link `core.r2` → `servers.srv2` labeled \"10G\" (`core.r2--servers.srv2`).",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 11528,
+  "cached": 0,
+  "output": 186,
+  "reasoning": 98
+ },
+ "ms": 5297,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

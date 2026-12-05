@@ -1,0 +1,43 @@
+{
+ "id": "S10",
+ "title": "swap groups (plain)",
+ "say": "Swap the positions of the Access group and the Server room.",
+ "expect": "arrange_groups swap",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "arrange_groups",
+   "state": "output-available",
+   "input": {
+    "group": "access",
+    "relation": "swap",
+    "target": "servers"
+   },
+   "ok": true,
+   "changes": [
+    "Moved group access swap servers"
+   ]
+  }
+ ],
+ "text": "Swapped the positions of the **Access** and **Server room** groups.\n\n- Group `access` swapped places with group `servers`. Links were re-routed cleanly with no overlaps.",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 11260,
+  "cached": 3570,
+  "output": 67,
+  "reasoning": 0
+ },
+ "ms": 3019,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

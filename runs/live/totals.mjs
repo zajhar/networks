@@ -11,8 +11,13 @@ add('gen p1 attempt 1 ops (400)', 'gemini-3.1-pro-preview', 1, 0, 0, 0, 0, 'reje
 add('schema probe', 'gemini-3.1-pro-preview', 1, 21, 0, 380, 362);
 add('coverage re-check p1', 'gemini-3.5-flash-lite', 1, 1391, 0, 160, 0);
 add('compose medium p2', 'gemini-3.1-pro-preview', 1, 9672, 0, 3895, 3612);
-for (const tag of ['smoke', 'r1', 'r2', 'r3']) { const dir = `${D}copilot/${tag}`; if (!fs.existsSync(dir)) continue;
+for (const tag of ['smoke', 'r1', 'r2', 'r3', 'r4', 'r5', 'r5b']) { const dir = `${D}copilot/${tag}`; if (!fs.existsSync(dir)) continue;
   for (const f of fs.readdirSync(dir).filter(f => /^S\d+.*\.json$/.test(f))) { const r = JSON.parse(fs.readFileSync(`${dir}/${f}`, 'utf8')); add(`copilot ${tag}`, 'gemini-3.8-flash', r.usage.calls, r.usage.input, r.usage.cached, r.usage.output, r.usage.reasoning); } }
+// multi-turn conversations (scripts/live-conv.ts): copilot steps + memory summaries (fast model)
+for (const tag of ['c1', 'c2']) { const dir = `${D}conv/${tag}`; if (!fs.existsSync(dir)) continue;
+  for (const f of fs.readdirSync(dir).filter(f => /^[AB]\.json$/.test(f))) for (const r of JSON.parse(fs.readFileSync(`${dir}/${f}`, 'utf8')).rows) {
+    add(`conv ${tag}`, 'gemini-3.8-flash', r.calls ?? 0, r.input ?? 0, r.cached ?? 0, r.output ?? 0);
+    if (r.memoryCalls) add(`conv ${tag}`, 'gemini-3.5-flash-lite', r.memoryCalls, r.memoryIn ?? 0, 0, r.memoryOut ?? 0); } }
 const agg = {}; for (const r of rows) { const k = `${r.src.split(' ').slice(0, 2).join(' ')}|${r.model}`; const a = agg[k] ??= { calls: 0, inp: 0, cached: 0, out: 0, think: 0 }; for (const x of ['calls', 'inp', 'cached', 'out', 'think']) a[x] += r[x]; }
 let T = { calls: 0, inp: 0, cached: 0, out: 0, think: 0, usd: 0 };
 for (const [k, a] of Object.entries(agg)) { const m = k.split('|')[1]; const p = PRICE[m] ?? [0, 0, 0]; a.usd = ((a.inp - a.cached) * p[0] + a.cached * p[1] + a.out * p[2]) / 1e6; for (const x of Object.keys(T)) T[x] += a[x]; console.log(k.padEnd(48), JSON.stringify(a)); }

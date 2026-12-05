@@ -1,0 +1,38 @@
+{
+ "tag": "r5b",
+ "provider": "google",
+ "model": "gemini-3.8-flash",
+ "at": "2026-12-05T13:51:56.134Z",
+ "pass": 1,
+ "total": 1,
+ "totals": {
+  "calls": 3,
+  "input": 19262,
+  "cached": 8351,
+  "output": 178,
+  "reasoning": 0,
+  "ms": 7349
+ },
+ "results": [
+  {
+   "id": "S11",
+   "title": "extend_site (engine)",
+   "pass": true,
+   "tools": "extend_site✗, extend_site",
+   "steps": 3,
+   "calls": 3,
+   "input": 19262,
+   "cached": 8351,
+   "output": 178,
+   "reasoning": 0,
+   "ms": 7349,
+   "fails": [],
+   "gates": {
+    "overlaps": 0,
+    "edgesThruBoxes": 0,
+    "dangling": 0,
+    "outOfParent": 0
+   }
+  }
+ ]
+}

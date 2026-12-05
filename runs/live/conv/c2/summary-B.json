@@ -1,0 +1,146 @@
+{
+ "tag": "c2",
+ "mock": false,
+ "model": "gemini-3.8-flash",
+ "at": "2026-12-05T13:48:26.815Z",
+ "convs": [
+  {
+   "id": "B",
+   "title": "hand-made plain doc (campus)",
+   "pass": 5,
+   "total": 5,
+   "memory": {
+    "text": "Preferences:\n- Naming convention for new switches: 'SW-<GROUP>-<n>' (e.g., SW-CORE-3).\n\nDecisions:\n\nOpen:",
+    "upTo": "u-B02",
+    "turns": 1
+   },
+   "rows": [
+    {
+     "id": "B01",
+     "say": "Naming convention for this chat: every new switch is named 'SW-<GROUP>-<n>', e.g. SW-CORE-3. Just acknowledge.",
+     "expect": "ack, no writes",
+     "pass": true,
+     "tools": [],
+     "calls": 1,
+     "input": 5656,
+     "cached": 0,
+     "output": 45,
+     "promptTokens": 5656,
+     "estHistory": 35,
+     "memoryCalls": 0,
+     "memoryIn": 0,
+     "memoryOut": 0,
+     "memoryTurns": 0,
+     "memoryMade": false,
+     "rejected": 0,
+     "ms": 2304,
+     "messages": 2
+    },
+    {
+     "id": "B02",
+     "say": "Add a third core switch next to Core 2.",
+     "expect": "SW-CORE-3 in core",
+     "pass": true,
+     "tools": [
+      "add_node"
+     ],
+     "calls": 2,
+     "input": 11792,
+     "cached": 3705,
+     "output": 309,
+     "promptTokens": 5714,
+     "estHistory": 218,
+     "memoryCalls": 0,
+     "memoryIn": 0,
+     "memoryOut": 0,
+     "memoryTurns": 0,
+     "memoryMade": false,
+     "rejected": 0,
+     "ms": 4513,
+     "messages": 4
+    },
+    {
+     "id": "B03",
+     "say": "Connect it to both Core 1 and Core 2 with 10G links.",
+     "expect": "2 links to the new switch",
+     "pass": true,
+     "tools": [
+      "add_link",
+      "add_link"
+     ],
+     "calls": 2,
+     "input": 12590,
+     "cached": 8198,
+     "output": 167,
+     "promptTokens": 6145,
+     "estHistory": 1246,
+     "memoryCalls": 0,
+     "memoryIn": 0,
+     "memoryOut": 0,
+     "memoryTurns": 0,
+     "memoryMade": false,
+     "rejected": 0,
+     "ms": 4153,
+     "messages": 6
+    },
+    {
+     "id": "B04",
+     "say": "Add an access switch to the Access group.",
+     "expect": "SW-ACCESS-n; Lobby switch kept; Server room pin kept",
+     "userEdit": "user renames Access 1 → \"Lobby switch\" and drags the Server room right 160px",
+     "pass": true,
+     "tools": [
+      "add_node"
+     ],
+     "calls": 2,
+     "input": 13564,
+     "cached": 9052,
+     "output": 290,
+     "promptTokens": 6612,
+     "estHistory": 1614,
+     "memoryCalls": 0,
+     "memoryIn": 0,
+     "memoryOut": 0,
+     "memoryTurns": 0,
+     "memoryMade": false,
+     "rejected": 0,
+     "ms": 4359,
+     "messages": 8
+    },
+    {
+     "id": "B05",
+     "say": "Undo that and do it differently: put the new access switch in the Server room instead.",
+     "expect": "switch ends up in the Server room, not in Access",
+     "pass": true,
+     "tools": [
+      "remove_elements(approval-requested)",
+      "add_node",
+      "remove_elements",
+      "add_node"
+     ],
+     "calls": 2,
+     "input": 16878,
+     "cached": 4946,
+     "output": 2949,
+     "promptTokens": 6942,
+     "estHistory": 2446,
+     "memoryCalls": 1,
+     "memoryIn": 258,
+     "memoryOut": 37,
+     "memoryTurns": 1,
+     "memoryMade": true,
+     "rejected": 0,
+     "ms": 21407,
+     "messages": 10
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "calls": 10,
+  "input": 60738,
+  "cached": 25901,
+  "output": 3797,
+  "ms": 36736
+ }
+}

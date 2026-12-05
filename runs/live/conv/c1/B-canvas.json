@@ -1,0 +1,460 @@
+{
+ "doc": {
+  "meta": {
+   "title": "Campus refresh (hand-drawn)",
+   "concept": "plain",
+   "prompt": ""
+  },
+  "nodes": [
+   {
+    "id": "title",
+    "type": "text",
+    "position": {
+     "x": 0,
+     "y": -80
+    },
+    "data": {
+     "text": "Campus refresh (hand-drawn)",
+     "size": "xl"
+    }
+   },
+   {
+    "id": "inet",
+    "type": "device",
+    "position": {
+     "x": 360,
+     "y": 0
+    },
+    "data": {
+     "label": "Internet",
+     "icon": "internet",
+     "width": 150,
+     "height": 64
+    }
+   },
+   {
+    "id": "core",
+    "type": "group",
+    "position": {
+     "x": 0,
+     "y": 120
+    },
+    "width": 972,
+    "height": 150,
+    "data": {
+     "label": "Core",
+     "tone": "blue",
+     "variant": "site"
+    }
+   },
+   {
+    "id": "access",
+    "type": "group",
+    "position": {
+     "x": 0,
+     "y": 336
+    },
+    "width": 1124,
+    "height": 156,
+    "data": {
+     "label": "Access",
+     "tone": "slate",
+     "variant": "site"
+    }
+   },
+   {
+    "id": "servers",
+    "type": "group",
+    "position": {
+     "x": 1164,
+     "y": 340
+    },
+    "width": 380,
+    "height": 150,
+    "data": {
+     "label": "Server room",
+     "tone": "green",
+     "variant": "site"
+    }
+   },
+   {
+    "id": "notes",
+    "type": "note",
+    "position": {
+     "x": 1012,
+     "y": 120
+    },
+    "width": 280,
+    "data": {
+     "title": "Notes",
+     "lines": [
+      "Draft for the 2027 refresh"
+     ],
+     "tone": "slate"
+    }
+   },
+   {
+    "id": "dmz",
+    "type": "group",
+    "position": {
+     "x": 1584,
+     "y": 316
+    },
+    "width": 576,
+    "height": 200,
+    "zIndex": -1,
+    "data": {
+     "label": "DMZ",
+     "tone": "slate",
+     "variant": "site"
+    }
+   },
+   {
+    "id": "core.r1",
+    "type": "device",
+    "parentId": "core",
+    "position": {
+     "x": 40,
+     "y": 56
+    },
+    "data": {
+     "label": "Core 1",
+     "model": "7280R3",
+     "icon": "router",
+     "tone": "amber",
+     "width": 150,
+     "height": 64
+    }
+   },
+   {
+    "id": "core.r2",
+    "type": "device",
+    "parentId": "core",
+    "position": {
+     "x": 430,
+     "y": 56
+    },
+    "data": {
+     "label": "Core Two",
+     "model": "7280R3",
+     "icon": "router",
+     "tone": "amber",
+     "width": 144,
+     "height": 64,
+     "badges": [
+      "deep buffer"
+     ]
+    }
+   },
+   {
+    "id": "access.sw1",
+    "type": "device",
+    "parentId": "access",
+    "position": {
+     "x": 24,
+     "y": 60
+    },
+    "data": {
+     "label": "Lobby switch",
+     "model": "720XP",
+     "icon": "switch",
+     "width": 152,
+     "height": 64,
+     "tone": "slate"
+    }
+   },
+   {
+    "id": "access.sw2",
+    "type": "device",
+    "parentId": "access",
+    "position": {
+     "x": 234,
+     "y": 60
+    },
+    "data": {
+     "label": "Access 2",
+     "model": "720XP",
+     "icon": "switch",
+     "width": 150,
+     "height": 64
+    }
+   },
+   {
+    "id": "access.sw3",
+    "type": "device",
+    "parentId": "access",
+    "position": {
+     "x": 444,
+     "y": 60
+    },
+    "data": {
+     "label": "Access 3",
+     "model": "720XP",
+     "icon": "switch",
+     "width": 150,
+     "height": 64
+    }
+   },
+   {
+    "id": "servers.srv1",
+    "type": "device",
+    "parentId": "dmz",
+    "position": {
+     "x": 216,
+     "y": 56
+    },
+    "data": {
+     "label": "File server",
+     "icon": "server",
+     "width": 150,
+     "height": 64
+    }
+   },
+   {
+    "id": "core.swcore3",
+    "type": "device",
+    "parentId": "core",
+    "position": {
+     "x": 620,
+     "y": 56
+    },
+    "data": {
+     "label": "SW-CORE-3",
+     "model": "7280R3",
+     "icon": "switch",
+     "tone": "amber",
+     "badges": [
+      "deep buffer"
+     ],
+     "width": 144,
+     "height": 64
+    }
+   },
+   {
+    "id": "access.swaccess4",
+    "type": "device",
+    "parentId": "access",
+    "position": {
+     "x": 636,
+     "y": 60
+    },
+    "data": {
+     "label": "SW-ACCESS-4",
+     "model": "720XP",
+     "icon": "switch",
+     "tone": "slate",
+     "width": 144,
+     "height": 64
+    }
+   },
+   {
+    "id": "dmz.firewall",
+    "type": "device",
+    "parentId": "dmz",
+    "position": {
+     "x": 408,
+     "y": 56
+    },
+    "data": {
+     "label": "Firewall",
+     "icon": "firewall",
+     "width": 144,
+     "height": 64
+    }
+   },
+   {
+    "id": "ann.replacem",
+    "type": "note",
+    "position": {
+     "x": 820,
+     "y": 52
+    },
+    "width": 280,
+    "data": {
+     "title": "Replacement Plan",
+     "lines": [
+      "Replace in Q3"
+     ],
+     "tone": "amber",
+     "anchor": "access.sw1"
+    },
+    "parentId": "access"
+   },
+   {
+    "id": "core.swcore4",
+    "type": "device",
+    "parentId": "core",
+    "position": {
+     "x": 804,
+     "y": 56
+    },
+    "data": {
+     "label": "SW-CORE-4",
+     "model": "7280R3",
+     "icon": "switch",
+     "tone": "amber",
+     "badges": [
+      "deep buffer"
+     ],
+     "width": 144,
+     "height": 64
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "source": "inet",
+    "target": "core.r1",
+    "type": "link",
+    "data": {
+     "kind": "peering",
+     "label": "ISP A"
+    }
+   },
+   {
+    "id": "e2",
+    "source": "inet",
+    "target": "core.r2",
+    "type": "link",
+    "data": {
+     "kind": "peering",
+     "label": "ISP B"
+    }
+   },
+   {
+    "id": "e3",
+    "source": "core.r1",
+    "target": "core.r2",
+    "type": "link",
+    "data": {
+     "kind": "lag",
+     "label": "MLAG"
+    }
+   },
+   {
+    "id": "e4",
+    "source": "core.r1",
+    "target": "access.sw1",
+    "type": "link",
+    "data": {
+     "kind": "physical",
+     "label": "25G"
+    }
+   },
+   {
+    "id": "e5",
+    "source": "core.r1",
+    "target": "access.sw2",
+    "type": "link",
+    "data": {
+     "kind": "physical"
+    }
+   },
+   {
+    "id": "e6",
+    "source": "core.r2",
+    "target": "access.sw3",
+    "type": "link",
+    "data": {
+     "kind": "physical"
+    }
+   },
+   {
+    "id": "e7",
+    "source": "core.r2",
+    "target": "servers.srv1",
+    "type": "link",
+    "data": {
+     "kind": "physical",
+     "label": "10G",
+     "points": [
+      {
+       "x": 502,
+       "y": 240
+      },
+      {
+       "x": 502,
+       "y": 320
+      },
+      {
+       "x": 1875,
+       "y": 320
+      },
+      {
+       "x": 1875,
+       "y": 372
+      }
+     ]
+    }
+   },
+   {
+    "id": "core.swcore3--core.r1",
+    "source": "core.swcore3",
+    "target": "core.r1",
+    "type": "link",
+    "data": {
+     "kind": "physical",
+     "label": "10G",
+     "points": [
+      {
+       "x": 692,
+       "y": 176
+      },
+      {
+       "x": 692,
+       "y": 152
+      },
+      {
+       "x": 115,
+       "y": 152
+      },
+      {
+       "x": 115,
+       "y": 176
+      }
+     ]
+    }
+   },
+   {
+    "id": "core.swcore3--servers.srv1",
+    "source": "core.swcore3",
+    "target": "servers.srv1",
+    "type": "link",
+    "data": {
+     "kind": "physical",
+     "label": "10G",
+     "points": [
+      {
+       "x": 692,
+       "y": 240
+      },
+      {
+       "x": 692,
+       "y": 294
+      },
+      {
+       "x": 1564,
+       "y": 294
+      },
+      {
+       "x": 1564,
+       "y": 404
+      },
+      {
+       "x": 1800,
+       "y": 404
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "pins": {
+  "servers": {
+   "x": 860,
+   "y": 340
+  }
+ },
+ "version": "a2folr2.1"
+}

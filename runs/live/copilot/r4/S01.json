@@ -1,0 +1,35 @@
+{
+ "id": "S01",
+ "title": "Q: SPOF",
+ "say": "What's the single point of failure in this design?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  }
+ ],
+ "text": "At the network infrastructure level, there is **no single physical device SPOF**:\n\n- **Edge, Spine, and Leaf tiers** across both sites (`oc` and `studio`) are configured as redundant pairs (`[pair]`):\n  - Peering Edge (`oc.pr` — 7800R3 pair)\n  - Direct Connect Edge (`oc.dc` — 7280R3 pair)\n  - PoP Core Spine (`oc.sp` — 7800R3 pair) & Media Spine (`studio.ssp` — 7060X5 pair)\n  - Leaves (`oc.ocal` x16 and `studio.slf` x6 pairs) with dual-homed LACP uplinks\n- **Upstream connectivity** is multi-homed via both `net.ixp` (IXP Peering) and `net.transit` (IP Transit 400G).\n\n### Potential Architectural & Logical Vulnerabilities:\n1. **Control plane dependency on AWS (`aws.cp`)**:\n   - `aws.cp` is modeled as a single external entity. If AWS Control Plane connectivity fails, OCA cache state orchestration and steering break, leaving streaming dependent on existing local cache state.\n2. **Inter-site DCI bottleneck (`oc.sp--studio.ssp`)**:\n   - Studio production traffic to the PoP relies on a single logical link (`DCI EVPN 400G`). While terminated on redundant spine pairs, losing this DCI link isolates Studio Production from the Open Connect PoP.\n3. **Single Management & Automation Controller (`ops.cvp`)**:\n   - CloudVision is depicted as an unclustered single controller for day-2 config and telemetry ingestion.",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 12498,
+  "cached": 4120,
+  "output": 385,
+  "reasoning": 0
+ },
+ "ms": 6903,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

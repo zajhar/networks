@@ -6,6 +6,10 @@ answers questions about the diagram (SPOF, flows, BoM consistency) without chang
 built on AI SDK 7 (`ToolLoopAgent`) and Gemini, through either the Developer API (`@ai-sdk/google`) or Vertex AI
 (`@ai-sdk/google-vertex`). Model ids, provider selection, env and telemetry come from `../model.ts`.
 
+**Multi-turn (2026-12-05):** change journal, doc versions + stale-approval checks, pruning and rolling memory are on
+(flags in `config.ts`). Live: the 17-turn suite stayed 17/17 (+0.7–2.9 % tokens/turn). Two new 17–21-turn
+conversations (`scripts/live-conv.ts`) passed after two fixes; see `runs/live/REPORT.md` §4 and `CHANGES.md`.
+
 **Status: verified live on `gemini-3.8-flash` (Developer API, 2026-12-05).** A 15-scenario suite (17 turns) runs
 headless through the real handler with `scripts/live-copilot.ts`. The final run passed 17/17 turns: questions,
 node/link/annotation/group edits, `extend_site`, a removal with approval (deny and approve), an ambiguous request and
@@ -17,12 +21,14 @@ summary is in `runs/live/REPORT.md`.
 
 ```
 browser (src/copilot/CopilotApp.tsx, ?copilot)                    server (agent/canvas/handler.ts)
-  owns CanvasState {doc, ir?, pins?}                                 POST /api/chat
-  useChat + DefaultChatTransport  ── messages + canvas ──────────▶  CanvasSession(copy of the canvas)
-       body: canvas, selection, viewport, mock                         ToolLoopAgent(tools, toolApproval, isStepCount(12))
-  onData('data-canvas') ◀── transient patch after each write ─────    prepareStep: inject text snapshot
-  applyPatch → state; undo/redo per turn                               each write tool: op → gates → commit | rollback
-  drag stop → dragPin (+ renderIR | settle)                         createUIMessageStream + writer.merge(createAgentUIStream)
+  owns CanvasState {doc, ir?, pins?, version}                       POST /api/chat
+  useChat + DefaultChatTransport  ── messages + canvas ──────────▶  CanvasSession(copy of the canvas, journal text)
+       body: canvas, selection, viewport, journal, memory              planContext: drop memory-covered turns, maybe summarise
+  onData('data-canvas') ◀── transient patch (baseVersion) ───────    ToolLoopAgent(tools, toolApproval, isStepCount(12))
+  onData('data-memory') ◀── transient memory when it grew ───────    prepareStep: prune → memory → snapshot (+journal)
+  applyPatchChecked → state; undo/redo per request                     each write tool: op → gates → commit | rollback
+  drag stop → dragPin (+ renderIR | settle); locked while busy      finish metadata: measured prompt tokens
+  localStorage: chat + memory + canvas + baseline
 ```
 
 | File | Role |
@@ -40,6 +46,10 @@ browser (src/copilot/CopilotApp.tsx, ?copilot)                    server (agent/
 | `agent.ts` | `createCanvasAgent` (`ToolLoopAgent`), snapshot injection, copilot model/env |
 | `handler.ts` | `handleCanvasChat(Request) → Response` (Next.js / Vercel ready) and `canvasChatStream` |
 | `mock.ts` | scripted `MockLanguageModelV4` copilot for demos and tests |
+| `journal.ts` | change journal: diff baseline → current canvas (browser-safe), validation-friendly wire shape, escaped rendering |
+| `context.ts` | turn-based pruning, rolling memory (plan, summarise, inject), history estimate calibrated by usage |
+| `config.ts` | feature flags (`DIAGRAM_COPILOT_JOURNAL / STALE_APPROVALS / PRUNE / MEMORY / KEEP_TURNS / HISTORY_BUDGET`) |
+| `CHANGES.md` | changelog + porting guide for the conversation features |
 
 Two document kinds:
 - **Engine doc** (has `ir`): edits change the IR text and the engine recompiles. Generated diagrams are this kind.
@@ -90,6 +100,55 @@ you mean").
 - Ids are stable and readable: IR ids (`pop.pe`, `mesh:pop:spine-leaf`, `a--b`) on engine docs, and doc ids on
   plain docs. A pair member (`pop.pe.1`) resolves to its unit.
 
+### Multi-turn context (details and porting steps in [`CHANGES.md`](CHANGES.md))
+
+Prompt order for every step:
+
+```
+system (static, byte-identical) + 18 tool declarations          ← implicit-cache prefix
+[pruned older turns: user text + assistant final text]           ← first user message starts with <memory>…</memory>
+[last K=3 turns verbatim: tool calls/results, signatures]
+[current turn: <canvas>CHANGES SINCE YOUR LAST TURN … + snapshot</canvas> user text, tool loop / approvals]
+```
+
+- **Change journal (push).** The client diffs the canvas from the moment the agent last saw it (`baseline`) to now and
+  sends the diff. The server renders it on top of the snapshot. The prompt says the user's edits are intentional: never
+  revert or tidy them away, and dragged positions are pinned (code keeps them anyway). There is no `get_recent_changes`
+  tool, because the push section was enough live.
+- **Pruning.** Turns older than the last `K` (3) keep only the user text and the assistant's final text (`pruneMessages`
+  over whole turns, so tool calls and results go together). The current turn is never pruned: it has the pending approvals
+  and the Gemini 3 thought signatures, which are validated only for the current turn.
+- **Rolling memory.** When the calibrated history estimate exceeds `DIAGRAM_COPILOT_HISTORY_BUDGET` (3,000 tokens), all
+  turns before the last K are merged into a ≤ 1,600-character memory by the fast model (`gemini-3.5-flash-lite`). The
+  memory is returned as a `data-memory` part, kept by the client and sent back. The server stays stateless. The memory
+  only grows when the budget is exceeded again. If the summary fails, pruning still applies.
+- **Budget from usage.** Each answer's metadata carries the measured first-step input tokens. The next request uses them
+  to calibrate its chars/4 estimate. The 400-message cap is only a safety net.
+- **Concurrency.** The canvas is locked while a request runs (not while waiting for an approval). Patches carry
+  `baseVersion` and the client applies them only on that version. Rejected patches show in the chat and go to the model
+  as NOT APPLIED. Approved tools re-check their ids against the current canvas and the journal, and a stale approval is
+  a no-op.
+
+### Edge cases
+
+| Case | Behaviour | Test |
+|---|---|---|
+| First turn / new chat | no journal section | `journal: no baseline` |
+| Drag, then drag back; moves < 8 px | nothing reported | `journal: drag then drag back` |
+| Group drag | one "dragged group X right 200px" line; children that moved with it are not listed | same |
+| Engine re-layout, edge re-routing | never reported (moves come only from user pins) | `journal: engine doc drag` |
+| Rename / model / role / link speed or kind / membership | `changed <id>: field "a" → "b"`, `moved node X from group A to B` | `journal: renames …` |
+| Remove / add a group or node | one line, with absorbed contents and attached links | same |
+| User undid an agent turn | "The user UNDID your earlier change(s) (…)" plus the resulting diff; undo + redo cancel out | `journal: undo …`; live A08, B10 |
+| Stop / abort mid-turn | baseline = state at abort: applied agent patches are not user changes; the partial turn keeps its undo entry | `journal: … abort …` |
+| Regenerated / replaced diagram, > 25 items | one-line summary + "the snapshot below is authoritative" | `journal: label text is data …` |
+| Injection in labels | quoted, one line, no `<>"`, ≤ 60 chars, inside the escaped `<canvas>` block; zod-validated wire shape | same + `handler: invalid journal` |
+| User edits during a turn | version mismatch: patch (and the rest of its chain) rejected, shown in the chat, reported next turn as NOT APPLIED | `versions: …`; live A13–A14, B13–B14 |
+| Approved removal of an element the user already removed or changed | `{ok:false, stale:true}`, no patch, the model tells the user | `stale approval: …`; live B07 |
+| Long chat | pruned turns + memory; history bounded; early preference recalled | `pruning: …`, `memory: …`; live A20–A21, B16–B17 |
+| Summary call fails | warning in the log; turn continues with pruning | `memory: summary failure …` |
+| Forged / oversized memory from the client | ignored (≤ 1,800 chars; `upTo` must be a user message id before the current turn) | same |
+
 ## Guardrails (and the evidence behind them)
 
 | Guardrail | Evidence |
@@ -122,7 +181,7 @@ npm run test:agent                # offline tests (agent/*.test.ts + agent/canva
 - Optional: `DIAGRAM_COPILOT_MODEL` (default `gemini-3.8-flash`), `DIAGRAM_COPILOT_THINKING_LEVEL` (default `low`), and
   **`DIAGRAM_APPROVAL_SECRET`** (signs tool approvals; set it before exposing the endpoint). Without credentials, the
   server returns an error instead of pretending.
-- **Input limits** (`handler.ts` `LIMITS`): 6 MB body (413), ≤60 messages, ≤4,000 chars in the user turn, node/edge/IR
+- **Input limits** (`handler.ts` `LIMITS`): 6 MB body (413), ≤400 messages (safety net; context is bounded by pruning + memory), ≤4,000 chars in the user turn, node/edge/IR
   caps, and `safeValidateUIMessages` against the tool schemas. All are checked before any model call.
 - **Next.js / Vercel**: `export const POST = (req: Request) => handleCanvasChat(req);`.
 
@@ -137,17 +196,19 @@ override, `onStepEnd`, `telemetry`, `runtimeContext`), `tool` + zod `inputSchema
 
 ## Unverified and deferred
 
-1. **Live sample is small.** 15 scenarios, one run each (plus re-runs). Wrong-tool rate is 0 and no unrequested change
-   happened in 17 turns. A larger conversation set and multi-turn chats (history > 1 turn) are still to do.
+1. **Live sample is small.** There are 15 single-turn scenarios plus two multi-turn conversations (21 + 17 turns), one
+   run each. Conversation B was re-run only for B01–B05 after its fixes.
 2. Thinking `low` and `isStepCount(12)` hold up live: at most 4 steps and ≤1k thinking tokens per turn.
 3. Approvals are signed only when `DIAGRAM_APPROVAL_SECRET` is set. The handler warns when it is unset.
 4. Plain-doc placement is heuristic. Rows are inferred from y centres (±24 px). `arrange_groups` on plain docs moves
    whole boxes and re-routes, but does not re-flow other groups.
 5. Engine docs: a new top-level group needs at least one member, because the engine does not render empty sites.
    A user drag that creates overlaps is kept as the user's choice, and the gates then report it.
-6. Undo/redo is per turn and client-side only. Chat history and canvas are not persisted. Persisted chats must keep
-   part `providerMetadata`, because Gemini 3+ requires thought signatures on continuations (verified on the approval
-   continuation).
+6. Undo/redo is per request and client-side only. Chat, memory, canvas and baseline persist in `localStorage` (one slot;
+   "New chat" clears the conversation). Persisted messages keep part `providerMetadata` (thought signatures).
+9. Manual edits in the UI: drag (both doc kinds), and delete + double-click rename on plain docs only. Engine-doc edits
+   by hand would need the IR ops on the client (`ops.ts` is Node-only today).
+10. Memory compaction triggered once per live conversation. Repeated growth of the covered range is tested offline only.
 7. `tidy_layout compose=true` and `generate_diagram` were not exercised in the live suite. The pipeline itself was
    run live separately.
 8. Implicit caching: about 23% of copilot input tokens were served from cache in the final run (system prompt + tools

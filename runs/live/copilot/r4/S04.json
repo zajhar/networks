@@ -1,0 +1,61 @@
+{
+ "id": "S04",
+ "title": "add node (engine)",
+ "say": "Add a DDoS scrubbing appliance next to the peering edge in the Open Connect PoP.",
+ "expect": "add_node, new DDoS node, no switch SKU",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "add_node",
+   "state": "output-available",
+   "input": {
+    "label": "DDoS Scrubber",
+    "role": "firewall",
+    "group": "oc",
+    "row": "edge",
+    "anchor": "oc.pr",
+    "side": "right",
+    "sublabel": "Inline / BGP Divert"
+   },
+   "ok": true,
+   "changes": [
+    "Added node oc.ddosscrubber \"DDoS Scrubber\" in oc (row edge)"
+   ]
+  },
+  {
+   "tool": "add_link",
+   "state": "output-available",
+   "input": {
+    "from": "oc.pr",
+    "to": "oc.ddosscrubber",
+    "kind": "physical",
+    "label": "Divert/Clean"
+   },
+   "ok": true,
+   "changes": [
+    "Added link oc.pr → oc.ddosscrubber (physical, \"Divert/Clean\")"
+   ]
+  }
+ ],
+ "text": "Added the DDoS scrubbing appliance next to the peering edge in the Open Connect PoP.\n\n- **Node added**: `oc.ddosscrubber` (\"DDoS Scrubber\", role: firewall, sublabel: \"Inline / BGP Divert\") placed right of `oc.pr` on the edge tier.\n- **Link added**: `oc.pr--oc.ddosscrubber` (physical, \"Divert/Clean\") connecting Peering Edge to the scrubber.",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 18914,
+  "cached": 0,
+  "output": 208,
+  "reasoning": 0
+ },
+ "ms": 6746,
+ "patches": 2,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

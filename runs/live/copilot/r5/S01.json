@@ -1,0 +1,35 @@
+{
+ "id": "S01",
+ "title": "Q: SPOF",
+ "say": "What's the single point of failure in this design?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  }
+ ],
+ "text": "There are **no single hardware points of failure** in the active data path; all forwarding tiers use redundant HA pairs. However, there are two notable architectural failure domains to be aware of:\n\n* **Hardware Redundancy:** Every networking tier across both sites (`oc.pr`, `oc.dc`, `oc.sp`, `oc.ocal`, `studio.ssp`, `studio.slf`) is deployed as an active-active/MLAG redundant pair.\n* **Control Plane Dependency:** `aws.cp` (\"Control Plane\") is modeled as a single cloud entity driving the streaming flow and OCA appliance state. A regional outage or API partition between AWS and the PoP isolates orchestration.\n* **Inter-Site / Ingress Transit:** While the switching hardware is redundant, edge reachability depends entirely on external connections (`aws.cp--oc.dc` Direct Connect and `oc.sp--studio.ssp` DCI EVPN link). If external circuits lack diverse physical paths, they represent operational bottlenecks.",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 12588,
+  "cached": 4165,
+  "output": 220,
+  "reasoning": 0
+ },
+ "ms": 6074,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

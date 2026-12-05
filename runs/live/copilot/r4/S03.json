@@ -1,0 +1,42 @@
+{
+ "id": "S03",
+ "title": "Q: BoM consistency",
+ "say": "Is the BoM consistent with what is drawn?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "panel:bom"
+   }
+  }
+ ],
+ "text": "**No, the BoM is not consistent with what is drawn.** There are discrepancies across the **7800R3** and **7280R3** counts:\n\n- **7800R3**:\n  - **Drawn**: 4 units total (`oc.pr` pair = 2, `oc.sp` pair = 2).\n  - **BoM**: 8 units total (lists 4 for Peering Edge and 4 for PoP Core / Spine).\n- **7280R3**:\n  - **Drawn**: 34 units total (`oc.dc` pair = 2, `oc.ocal` pair x16 = 32).\n  - **BoM**: 32 units total (lists 32 for OCA Leaf, but omits the 2 units drawn for `oc.dc` AWS DX Edge).\n- **Matching models**:\n  - **7060X5**: 2 drawn (`studio.ssp` pair) vs 2 in BoM.\n  - **7050X4**: 12 drawn (`studio.slf` pair x6) vs 12 in BoM.\n  - **720XP**: 8 drawn (`ops.oob` x8) vs 8 in BoM.",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 19042,
+  "cached": 8453,
+  "output": 316,
+  "reasoning": 0
+ },
+ "ms": 6827,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

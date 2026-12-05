@@ -1,0 +1,56 @@
+{
+ "id": "S11",
+ "title": "extend_site (engine)",
+ "say": "Add a second Open Connect PoP like the existing one, called 'Open Connect PoP 2'.",
+ "expect": "extend_site from oc",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "extend_site",
+   "state": "output-available",
+   "input": {
+    "source": "oc",
+    "label": "Open Connect PoP 2",
+    "side": "right",
+    "copyExternalLinks": true
+   },
+   "ok": false,
+   "error": "rolled back: the change would add overlaps 0→1, edgesThruBoxes 0→5. Try another anchor/side or group, or tidy_layout first."
+  },
+  {
+   "tool": "extend_site",
+   "state": "output-available",
+   "input": {
+    "source": "oc",
+    "label": "Open Connect PoP 2",
+    "side": "below",
+    "copyExternalLinks": true
+   },
+   "ok": true,
+   "changes": [
+    "Added group openconnect \"Open Connect PoP 2\" like oc (grid 0,2), copied 5 external link(s)"
+   ]
+  }
+ ],
+ "text": "Added **Open Connect PoP 2** below the existing PoP with full tier structure and external links replicated.\n\n- **Group added**: `openconnect` (\"Open Connect PoP 2\") at grid position (0,2).\n- **Internal structure replicated**:\n  - Edge: `openconnect.pr` (Peering Edge pair 7800R3) & `openconnect.dc` (AWS DX Edge pair 7280R3)\n  - Spine: `openconnect.sp` (PoP Core Spine pair 7800R3)\n  - Leaf: `openconnect.ocal` (OCA Leaf pair 7280R3 x16)\n  - Svc: `openconnect.oca` (Open Connect Appliances x320)\n- **Connectivity mirrored**: Replicated internal LAG/mesh links and external links to IXP peering, IP transit, AWS Direct Connect, Studio DCI EVPN, and CloudVision management.",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 19111,
+  "cached": 4128,
+  "output": 289,
+  "reasoning": 0
+ },
+ "ms": 7480,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

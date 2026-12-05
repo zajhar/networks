@@ -1,0 +1,42 @@
+{
+ "id": "S07",
+ "title": "change link speed (plain)",
+ "say": "Change the speed of the Core 1 to Access 1 link to 25G.",
+ "expect": "update_link e4 label 25G",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "update_link",
+   "state": "output-available",
+   "input": {
+    "id": "e4",
+    "label": "25G"
+   },
+   "ok": true,
+   "changes": [
+    "Updated link e4: label \"25G\""
+   ]
+  }
+ ],
+ "text": "The link between Core 1 and Access 1 was already labeled \"25G\" and remains set:\n\n- **Link `e4`** (`core.r1` → `access.sw1`): label set to `25G`.",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 11372,
+  "cached": 3711,
+  "output": 78,
+  "reasoning": 0
+ },
+ "ms": 4365,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

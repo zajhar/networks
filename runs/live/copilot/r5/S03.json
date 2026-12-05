@@ -1,0 +1,42 @@
+{
+ "id": "S03",
+ "title": "Q: BoM consistency",
+ "say": "Is the BoM consistent with what is drawn?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "panel:bom"
+   }
+  }
+ ],
+ "text": "**No, the BoM has discrepancies with what is drawn.**\n\n### Discrepancies:\n1. **Arista 7800R3 (Overcounted in BoM):**\n   * **BoM:** Lists **8** total (4× Peering Edge + 4× PoP Core/Spine).\n   * **Drawn:** Only **4** total — `oc.pr` is drawn as 1 redundant pair (2 boxes) and `oc.sp` is drawn as 1 redundant pair (2 boxes).\n2. **Arista 7280R3 (Undercounted in BoM):**\n   * **BoM:** Lists **32** total (OCA Leaf).\n   * **Drawn:** Shows **34** total — `oc.ocal` is drawn as a pair representative with `x16` (32 boxes), plus `oc.dc` (AWS DX Edge) is drawn as a 7280R3 pair (2 boxes) which is entirely missing from the BoM.\n\n### Matching Models:\n* **7060X5:** 2 in BoM vs 2 drawn (`studio.ssp` pair).\n* **7050X4:** 12 in BoM vs 12 drawn (`studio.slf` pair ×6).\n* **720XP:** 8 in BoM vs 8 drawn (`ops.oob` x8).",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 19177,
+  "cached": 8543,
+  "output": 344,
+  "reasoning": 0
+ },
+ "ms": 8825,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

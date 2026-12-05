@@ -142,3 +142,98 @@ plus `safeValidateUIMessages`, the canvas-text-is-data prompt rule plus `<canvas
    from chat, and bulk (>5) approvals were not covered live.
 7. Gemini doc contradictions (function-calling page "temperature 0" vs prompting page "don't set temperature") were
    resolved in favour of the newer prompting guidance.
+
+## 4. Conversation features: change journal, concurrency, context management (2026-12-05)
+
+These features cover multi-turn use of the copilot. Each is behind a flag in `app/agent/canvas/config.ts`, and **all of
+them ship ON**: journal, stale approvals, pruning (`K=3`), rolling memory (`DIAGRAM_COPILOT_HISTORY_BUDGET=3000`).
+The design is in `app/agent/canvas/README.md` ("Multi-turn context", "Edge cases"), and the porting guide is in
+`app/agent/canvas/CHANGES.md`.
+
+### Gate 1, offline
+
+`npm run test:agent` gives **44/44**: 30 existing tests plus 14 new ones in `agent/canvas/conversation.test.ts`. The new
+tests cover:
+- drag + drag back nets to zero; < 8 px is ignored; a group drag is one line; an engine re-layout or edge re-route is
+  not reported;
+- rename / model / link / membership changes; add and remove absorb their contents;
+- the abort baseline and undo reporting;
+- a huge or regenerated diff collapses to one line; label injection is escaped; an invalid journal is rejected;
+- a version mismatch rejects the patch and the rest of its chain;
+- an approval on an element the user removed or renamed is a no-op (and acts again with the flag off);
+- pruning keeps tool pairs balanced and leaves the last K turns and the current turn byte-identical;
+- memory placement keeps the system prefix identical, with no re-summary under budget; summary failure falls back to
+  pruning; forged memory is ignored;
+- parallel writes are serialised.
+
+`tsc -b` is clean. `oxlint` shows 0 errors and the same 13 pre-existing warnings. The UI smoke
+`scripts/ui-smoke-copilot.ts` (mock mode) passes **9/9**: lock banner, rename → journal in the request body, version
+sent, chat and canvas restored after reload, no spurious journal after reload, "New chat".
+
+### Gate 2, live: existing 17-turn suite with the features ON
+
+| run | code | pass | calls | input tokens / turn | output / turn | s / turn |
+|---|---|---|---|---|---|---|
+| r3 (baseline, before) | previous commit | 17/17 | 33 | 11,274 | 172 | 5.2 |
+| r4 | features ON (first prompt) | **17/17** | 33 | 11,604 (**+2.9 %**) | 177 | 4.9 |
+| r5 | final code (+ write queue, "undo that" rule) | 16/17 | 37 | 13,827 (S11 alone 61k) | 214 | 5.8 |
+| r5b | final code (+ rollback text no longer suggests tidy), S11 only | **1/1** | 3 | — | — | 7.3 |
+| r5 with S11 from r5b | final code | **17/17** | 36 | 11,349 (**+0.7 %**) | 201 | — |
+
+The r5 S11 failure was model variance on a rollback. The `extend_site` rollback message said "…or tidy_layout first",
+so after two rollbacks the model ran an unrequested `tidy_layout` and then gave up. That text now says "do not run
+tidy_layout unless the user asked for it", and S11 passed on the re-run (rollback, then `side=below`, as in r3/r4).
+Tokens per turn are within the 15 % limit in every run that passed.
+
+### Gate 3, live: two new conversations (`scripts/live-conv.ts`)
+
+The harness plays the browser client. It keeps the chat, the canvas version, the journal baseline, undo per request and
+the returned memory, and it injects user edits between turns and once during a turn. Results are in `conv/c1/` (full
+run) and `conv/c2/` (B01–B05 re-run after two fixes).
+
+| | A: generated engine doc (Netflix P1), 21 turns | B: hand-made plain doc (campus), 17 turns |
+|---|---|---|
+| pass | **21/21** | 15/17 in c1, then the 2 failures fixed; **B01–B05 5/5** in c2 |
+| multi-turn references | "change that link" (A04), "the cluster you just made" (A07), "same as before but for PoP 3" (A11), "add it again" (A15) | "connect it to both cores" (B03), "the group you just made" (B09), "Retry it" (B15) |
+| manual edits respected | rename seen and reported (A05); undone rename not redone, tone changed instead (A08); dragged PoP 3 keeps its pin and no arrange/tidy (A12); a node deleted by hand is not re-added by tidy (A18) | renamed "Lobby switch" kept and the Server-room drag pin kept (B04); rename undo respected, DMZ kept (B10); "Core 1 to Access 1 link" resolved after Access 1 was renamed (B11) |
+| edit during a turn | A13: the patch was rejected on the client (version mismatch); A14 "did that work?" → "not applied"; A15 re-added it | B13 rejected → B14 "no, not applied" → B15 retried OK |
+| stale approval | — | B07: removal approval requested → user deletes AD/DNS by hand → approves → `{ok:false, stale:true}`, no patch, the model explains |
+| memory | at A18 the history estimate (3,180 × calibration) exceeded 3,000 → **14 turns** summarised by flash-lite (1 call, 1.8k in / 299 out). The memory kept "Always use the 7280R3 … edge". **A20** (`Edge D`, 7280R3) and **A21** (recall) passed after the compaction. | c1 stayed under budget (history ≤ 2.4k). In c2 it triggered at B05 (1 turn summarised, kept the naming convention). B16 `SW-CORE-4` passed without memory (convention still in the pruned text). |
+| first-step prompt tokens (turn 1 → max → last) | 6,164 → 8,640 → 8,401. It plateaus about 8.4–8.6k after A12 while the canvas grew from 1 to 3 PoPs (the snapshot grows too). | 5,611 → 7,337 → 7,337 |
+| input per turn (all steps) / output per turn | 14.7k (60 % cached) / 119 | 12.7k (59 % cached) / 125 |
+| latency avg / max | 4.8 s / 8.7 s | 4.1 s / 8.2 s (c2 B05 21.4 s: approval + 2.9k output tokens) |
+
+Failures in c1, and what changed:
+- **B03 (real bug, exposed by versioning).** Gemini issued two `add_link` calls in parallel. Both `session.write` calls
+  cloned the same base state, so the second commit overwrote the first on the server (a lost update). Its patch carried
+  a stale `baseVersion` and the client rejected it, so one link was missing and the model claimed it "already present".
+  **Fix:** `CanvasSession.write` is serialised (a promise queue), so each write runs on the latest committed state. Test:
+  `session: parallel writes …`. c2 B03 passed.
+- **B05.** On "Undo that and do it differently" the model asked for confirmation in text instead of calling
+  `remove_elements` (its approval prompt is the confirmation). **Fix:** prompt rule 8 now says to reverse your own
+  change with tools now and to let the approval prompt confirm it. c2 B05 passed (approval → removal + new switch in the
+  Server room).
+
+### Totals for this task
+
+| | calls | input | cached | output | est. cost |
+|---|---|---|---|---|---|
+| 17-turn suite r4 + r5 + r5b (gemini-3.8-flash) | 73 | 451,591 | 108,347 | 6,814 | $0.291 |
+| conversations c1 + c2 (gemini-3.8-flash) | 81 | 585,232 | 337,505 | 8,388 | $0.243 |
+| memory summaries (gemini-3.5-flash-lite) | 2 | 2,063 | 0 | 336 | $0.001 |
+| **total** | **156** | **1,038,886** | **445,852** | **15,538** | **≈ $0.54** |
+
+The budget was ~150 calls and ~$2. Recompute with `node runs/live/totals.mjs`.
+
+### Open issues
+
+1. Each conversation ran once (n = 1). B was re-run only for B01–B05 after the fixes, and B06–B17 were not re-run
+   with the final prompt.
+2. Memory triggered once per conversation. A second compaction (the covered range growing again) is covered by the
+   offline tests only.
+3. The first-step prompt also grows with the canvas snapshot. History is bounded by pruning + memory, but a huge
+   canvas is bounded only by the snapshot collapse rules (> 60 nodes).
+4. Manual edits in the UI are drag (both doc kinds), plus delete and double-click rename on plain docs. Engine-doc
+   delete and rename by hand would need the IR ops on the client.
+5. Harness reporting: on approval continuations the per-turn tool list repeats the first request's parts. The canvas
+   checks are unaffected.

@@ -182,7 +182,20 @@ implementation is in `app/agent/canvas/` (see its README).
 - Every write passes engine hard lints and the layout gates, or it is rolled back with a reason. Removals, bulk
   edits and regeneration need user approval (`toolApproval`). The client owns the state, applies streamed patches
   and undoes per turn.
-- **[TO VALIDATE]** Only mock runs so far. Tool-choice quality on Gemini, latency and cost are unmeasured.
+- **Multi-turn.** The client sends a change journal: a DIFF from the canvas when the agent last saw it to now. Moves
+  come only from user pins, edge re-routes are never reported, big diffs collapse to one line, and text is escaped.
+  The prompt says the user's edits are intentional: never revert or tidy them away.
+- **Concurrency.** Lock the canvas while a request runs (not during approval waits). Patches carry `baseVersion` and
+  the client applies them only on that version. Approved tools re-check their ids against the current canvas and the
+  journal, so a stale approval is a no-op. Serialise parallel writes inside one step.
+- **Context.** Prune older turns to user text + final assistant text (whole turns via `pruneMessages`, never the
+  current turn: approvals and thought signatures). Over the history budget, the fast model folds older turns into a
+  ≤ 1.6k-char memory placed after the static system prefix. The server stays stateless, and the client stores the
+  memory. The message cap is only a safety net.
+- **Live (Gemini 3.8 Flash, 2026-12-05).** The 17-turn suite went 17/17 → 17/17 with the features ON, at +0.7–2.9 %
+  input tokens per turn. Two 17–21-turn conversations: A 21/21; B 15/17 → both failures fixed and re-verified. The
+  prompt plateaued at about 8.5k tokens and an early preference was recalled after compaction. About $0.004–0.006 per
+  turn. See `runs/live/REPORT.md` §4.
 
 ---
 

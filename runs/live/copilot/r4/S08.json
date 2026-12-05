@@ -1,0 +1,45 @@
+{
+ "id": "S08",
+ "title": "add annotation (engine)",
+ "say": "Add a note next to CloudVision saying 'Upgrade window: Sunday 02:00 UTC'.",
+ "expect": "add_annotation near ops.cvp",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "add_annotation",
+   "state": "output-available",
+   "input": {
+    "kind": "note",
+    "text": "Upgrade window: Sunday 02:00 UTC",
+    "anchor": "ops.cvp",
+    "side": "right",
+    "title": "Maintenance"
+   },
+   "ok": true,
+   "changes": [
+    "Added note ann.maintena \"Upgrade window: Sunday 02:00 UTC\" right ops.cvp"
+   ]
+  }
+ ],
+ "text": "Added a note next to CloudVision (`ops.cvp`):\n\n- **Note added**: `ann.maintena` (\"Upgrade window: Sunday 02:00 UTC\") placed to the right of `ops.cvp`.",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 12460,
+  "cached": 0,
+  "output": 103,
+  "reasoning": 0
+ },
+ "ms": 4359,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}
