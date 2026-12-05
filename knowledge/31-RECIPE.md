@@ -167,6 +167,23 @@ const { object } = await generateObject({
 3. Code applies the ops, re-runs steps 2→6 only for touched sites, and keeps user offsets.
 4. **Never** let the LLM edit raw React Flow JSON (20–33k chars, introduced hard errors).
 
+## Canvas copilot (conversational edits on the open canvas)
+
+This is how the recipe applies to a chat assistant that works on the diagram the user already has. The
+implementation is in `app/agent/canvas/` (see its README).
+
+- Bounded `ToolLoopAgent` (≤ 12 steps per user turn) with small, flat tools. One tool call is one atomic edit, one
+  rollback and one approval decision. There is no score in the loop.
+- The model gets a **text snapshot** of the canvas (groups → rows → nodes, link ids, selection, viewport, problems;
+  no coordinates), refreshed after each edit. Big diagrams collapse off-focus groups, and read tools give detail on
+  demand.
+- Edits on generated diagrams are **IR ops** and go through the engine. Hand-made canvases use code placement +
+  routing. The LLM names an anchor and a side and never pixels. User drags are pins and survive every recompile.
+- Every write passes engine hard lints and the layout gates, or it is rolled back with a reason. Removals, bulk
+  edits and regeneration need user approval (`toolApproval`). The client owns the state, applies streamed patches
+  and undoes per turn.
+- **[TO VALIDATE]** Only mock runs so far. Tool-choice quality on Gemini, latency and cost are unmeasured.
+
 ---
 
 ## Do NOT build (tested, did not pay off)

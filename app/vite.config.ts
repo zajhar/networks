@@ -31,7 +31,28 @@ function diagramAgentApi(): Plugin {
   }
 }
 
+// Dev endpoint for the canvas copilot (app/agent/canvas/handler.ts): POST /api/chat, AI SDK UI message stream (SSE).
+// Adapts Node req/res to the framework-agnostic Web Request -> Response handler (the same one a Next.js route uses).
+function canvasCopilotApi(): Plugin {
+  return {
+    name: 'canvas-copilot-api',
+    configureServer(server) {
+      server.middlewares.use('/api/chat', async (req, res) => {
+        const ac = new AbortController(); res.on('close', () => { if (!res.writableEnded) ac.abort() })
+        let body = ''; for await (const c of req) body += c
+        try {
+          const { handleCanvasChat } = await server.ssrLoadModule('/agent/canvas/handler.ts')
+          const r: Response = await handleCanvasChat(new Request('http://localhost/api/chat', { method: req.method, body: req.method === 'POST' ? body : undefined, headers: { 'content-type': 'application/json' }, signal: ac.signal }))
+          res.statusCode = r.status; r.headers.forEach((v, k) => res.setHeader(k, v))
+          if (r.body) for await (const chunk of r.body as unknown as AsyncIterable<Uint8Array>) res.write(chunk)
+        } catch (e) { if (!res.headersSent) res.statusCode = 500; res.write(String((e as Error)?.message ?? e)) }
+        res.end()
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), diagramAgentApi()],
+  plugins: [react(), diagramAgentApi(), canvasCopilotApi()],
 })

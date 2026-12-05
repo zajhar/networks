@@ -37,7 +37,7 @@ function deviceData(it: Item, tier: string, groupTone: Tone | undefined, member?
     badges: it.badges ?? (cat?.series === 'R' ? ['deep buffer'] : undefined),
   };
 }
-const measure = (d: DeviceData) => {
+export const measure = (d: DeviceData) => {
   const badges = (d.badges ?? []).slice(0, 3).reduce((s, b) => s + b.length * 5 + 11, 0);
   const t = Math.max(textW(d.label, 7.0), textW(d.model, 6.4), textW(d.sublabel, 5.8), badges);
   const lines = 1 + (d.model ? 1 : 0) + (d.sublabel ? 1 : 0) + (d.badges?.length ? 1 : 0);

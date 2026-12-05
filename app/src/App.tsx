@@ -22,7 +22,7 @@ export default function App() {
     <div style={{ display: 'flex', height: '100vh', fontFamily: 'Inter, system-ui, sans-serif' }}>
       {!shot && (
         <aside style={{ width: 260, borderRight: '1px solid #e2e8f0', overflow: 'auto', padding: 10, fontSize: 12 }}>
-          <b>Outputs</b>
+          <b>Outputs</b> <a href={`?copilot${name ? `&d=${name}` : ''}`} style={{ float: 'right', color: '#2563eb' }}>open in copilot</a>
           {list.map(e => (
             <div key={e.name} onClick={() => { setName(e.name); history.replaceState(null, '', `?d=${e.name}`); }}
               style={{ padding: '6px 8px', borderRadius: 6, cursor: 'pointer', background: e.name === name ? '#eff6ff' : undefined, marginTop: 4 }}>

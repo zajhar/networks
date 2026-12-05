@@ -1,0 +1,231 @@
+// Canvas geometry for copilot edits on PLAIN React Flow docs (and annotations on engine docs). Pure, browser + node.
+// The LLM never sends coordinates: it names an anchor element + side, or a target group. This module turns that into a
+// collision-free position (≥ GAP px to every sibling), grows containers to enclose their children, pushes siblings out
+// of a grown container's way, and re-routes the edges whose geometry changed with the engine's obstacle-aware router.
+import type { AppDiagram, DEdge, DNode } from '../harness/types';
+import { absMap, checkDoc, nodeSize, type Box } from '../concepts/tier-rails/analysis';
+import { Channels, ctr, inflate, orthoRoute, polyClear, borderToward, containerAnchor, type Obstacle, type P, type Rect } from '../concepts/tier-rails/geom';
+import { sortParents } from './protocol';
+
+export type Side = 'right' | 'left' | 'below' | 'above';
+/** minimum free gap between sibling boxes */
+export const GAP = 24;
+const STEP_X = 40, STEP_Y = 64;
+/** container padding: header on top for the label */
+export const PAD = { top: 52, side: 24, bottom: 24 };
+
+const R = (v: number) => Math.round(v);
+const toRect = (b: Box): Rect => ({ x1: b.x, y1: b.y, x2: b.x + b.w, y2: b.y + b.h });
+const hit = (a: Box, b: Box, gap = 0) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+
+export const isAnnotation = (id: string) => id.startsWith('ann.');
+export const boxesOf = (doc: AppDiagram) => absMap(doc).abs;
+export const sizeOf = (n: DNode) => nodeSize(n);
+export const childrenOf = (doc: AppDiagram, parent: string | undefined) => doc.nodes.filter(n => (n.parentId ?? undefined) === parent);
+
+/** Rows inside a container: children clustered by vertical centre (±24 px), top→bottom, each row left→right. */
+export function rowsOf(doc: AppDiagram, parent: string | undefined, kinds: string[] = ['device']): DNode[][] {
+  const abs = boxesOf(doc);
+  const kids = childrenOf(doc, parent).filter(n => kinds.includes(n.type ?? '') && !/^tier-\d+-/.test(n.id));
+  const cy = (n: DNode) => { const b = abs.get(n.id)!; return b.y + b.h / 2; };
+  const rows: DNode[][] = [];
+  for (const n of [...kids].sort((a, b) => cy(a) - cy(b))) {
+    const r = rows.find(r => Math.abs(cy(r[0]) - cy(n)) <= 24);
+    if (r) r.push(n); else rows.push([n]);
+  }
+  for (const r of rows) r.sort((a, b) => abs.get(a.id)!.x - abs.get(b.id)!.x);
+  return rows;
+}
+
+/** Relational placement → RELATIVE position inside `parent`. Never overlaps a sibling (≥ GAP), may be negative
+ *  (the container then grows, see fitContainers). */
+export function place(doc: AppDiagram, o: { parent?: string; anchor?: string; side?: Side; size: { w: number; h: number }; exclude?: string[] }): { x: number; y: number } {
+  const abs = boxesOf(doc);
+  const pAbs = o.parent ? abs.get(o.parent)! : { x: 0, y: 0, w: 0, h: 0 };
+  const sibs = childrenOf(doc, o.parent).filter(n => !(o.exclude ?? []).includes(n.id) && !/^tier-\d+-/.test(n.id)).map(n => ({ id: n.id, b: rel(abs.get(n.id)!, pAbs) }));
+  const { w, h } = o.size;
+  let side: Side = o.side ?? 'right'; let c: { x: number; y: number };
+  const a = o.anchor ? abs.get(o.anchor) : undefined;
+  if (a) {
+    const ab = rel(a, pAbs);
+    c = side === 'right' ? { x: ab.x + ab.w + STEP_X, y: ab.y + (ab.h - h) / 2 }
+      : side === 'left' ? { x: ab.x - STEP_X - w, y: ab.y + (ab.h - h) / 2 }
+      : side === 'below' ? { x: ab.x + (ab.w - w) / 2, y: ab.y + ab.h + STEP_Y }
+      : { x: ab.x + (ab.w - w) / 2, y: ab.y - STEP_Y - h };
+  } else if (o.parent) {
+    const rows = rowsOf(doc, o.parent, ['device', 'group', 'note', 'text']);
+    const last = rows[rows.length - 1];
+    if (last?.length) { const lb = rel(abs.get(last[last.length - 1].id)!, pAbs); c = { x: lb.x + lb.w + STEP_X, y: lb.y + (lb.h - h) / 2 }; side = 'right'; }
+    else c = { x: PAD.side, y: PAD.top };
+  } else {
+    // free area: right of everything at the top (top-level), or the origin of an empty canvas
+    const tops = sibs.map(s => s.b);
+    if (!tops.length) c = { x: 0, y: 0 };
+    else { c = { x: Math.max(...tops.map(b => b.x + b.w)) + 2 * STEP_X, y: Math.min(...tops.map(b => b.y)) }; side = 'below'; }
+  }
+  // slide in the placement direction until free
+  for (let i = 0; i < 200; i++) {
+    const me = { x: c.x, y: c.y, w, h };
+    const blk = sibs.find(s => hit(me, s.b, GAP - 0.5));
+    if (!blk) break;
+    const b = blk.b;
+    if (side === 'right') c.x = b.x + b.w + STEP_X; else if (side === 'left') c.x = b.x - STEP_X - w;
+    else if (side === 'below') c.y = b.y + b.h + GAP + 8; else c.y = b.y - GAP - 8 - h;
+  }
+  return { x: R(c.x / 4) * 4, y: R(c.y / 4) * 4 };
+}
+const rel = (b: Box, p: { x: number; y: number }): Box => ({ x: b.x - p.x, y: b.y - p.y, w: b.w, h: b.h });
+
+const isGroup = (n: DNode | undefined) => n?.type === 'group';
+
+/** Grow every container on the parent chain of `id` so it encloses its children with padding; a container that grew
+ *  or moved pushes its siblings away (cascade), then its own parent is fitted. Mutates `doc`. Returns ids moved. */
+export function fitContainers(doc: AppDiagram, id: string): string[] {
+  const moved = new Set<string>();
+  const byId = new Map(doc.nodes.map(n => [n.id, n]));
+  let cur = byId.get(id)?.parentId;
+  let guard = 0;
+  while (cur && guard++ < 20) {
+    const c = byId.get(cur); if (!isGroup(c)) break;
+    if (fitOne(doc, c!)) { moved.add(c!.id); for (const m of separate(doc, c!.id)) moved.add(m); }
+    cur = c!.parentId;
+  }
+  if (!byId.get(id)?.parentId) for (const m of separate(doc, id)) moved.add(m);
+  return [...moved];
+}
+
+/** Fit one container around its children. Returns true if its box changed. */
+export function fitOne(doc: AppDiagram, c: DNode): boolean {
+  const kids = doc.nodes.filter(n => n.parentId === c.id);
+  if (!kids.length) return false;
+  const bs = kids.map(k => ({ k, s: nodeSize(k) }));
+  const minX = Math.min(...bs.map(b => b.k.position.x)), minY = Math.min(...bs.map(b => b.k.position.y));
+  let dx = 0, dy = 0;
+  if (minX < PAD.side) dx = PAD.side - minX;
+  if (minY < PAD.top) dy = PAD.top - minY;
+  if (dx || dy) { for (const k of kids) k.position = { x: k.position.x + dx, y: k.position.y + dy }; c.position = { x: c.position.x - dx, y: c.position.y - dy }; }
+  const maxX = Math.max(...bs.map(b => b.k.position.x + b.s.w)), maxY = Math.max(...bs.map(b => b.k.position.y + b.s.h));
+  const w0 = (c.width ?? 0) + dx, h0 = (c.height ?? 0) + dy;
+  const w = Math.max(w0, maxX + PAD.side), h = Math.max(h0, maxY + PAD.bottom);
+  const changed = !!(dx || dy || w !== c.width || h !== c.height);
+  c.width = R(w); c.height = R(h);
+  return changed;
+}
+
+/** Push siblings of `fixed` (same parent) that sit closer than GAP, away along the dominant axis; cascades. */
+export function separate(doc: AppDiagram, fixed: string): string[] {
+  const byId = new Map(doc.nodes.map(n => [n.id, n]));
+  const f = byId.get(fixed); if (!f) return [];
+  const sibs = doc.nodes.filter(n => n.parentId === f.parentId && !/^tier-\d+-/.test(n.id));
+  const box = (n: DNode) => { const s = nodeSize(n); return { x: n.position.x, y: n.position.y, w: s.w, h: s.h }; };
+  const moved = new Set<string>(); const queue = [f.id];
+  for (let guard = 0; queue.length && guard < 400; guard++) {
+    const a = byId.get(queue.shift()!)!; const A = box(a);
+    for (const s of sibs) {
+      if (s.id === a.id || s.id === f.id) continue;
+      const B = box(s); if (!hit(A, B, GAP - 0.5)) continue;
+      // push direction: where B's centre lies relative to A (normalised by size), default right
+      const cx = (B.x + B.w / 2) - (A.x + A.w / 2), cy = (B.y + B.h / 2) - (A.y + A.h / 2);
+      const horiz = Math.abs(cx) / (A.w + B.w) >= Math.abs(cy) / (A.h + B.h);
+      if (horiz) s.position = { x: cx >= 0 ? A.x + A.w + GAP + 16 : A.x - GAP - 16 - B.w, y: s.position.y };
+      else s.position = { x: s.position.x, y: cy >= 0 ? A.y + A.h + GAP + 16 : A.y - GAP - 16 - B.h };
+      s.position = { x: R(s.position.x), y: R(s.position.y) };
+      moved.add(s.id); queue.push(s.id);
+    }
+  }
+  return [...moved];
+}
+
+// ---------------------------------------------------------------- routing (engine router, plain docs)
+const ancestors = (byId: Map<string, DNode>, id: string) => { const out: string[] = []; let n = byId.get(id); let g = 0; while (n && g++ < 50) { out.push(n.id); n = n.parentId ? byId.get(n.parentId) : undefined; } return out; };
+
+/** Route one edge: straight (floating) if the border-to-border line is clear, otherwise orthogonal around obstacles. */
+function routeOne(doc: AppDiagram, e: DEdge, abs: Map<string, Box>, byId: Map<string, DNode>, channels: Channels): P[] | undefined | null {
+  const A = abs.get(e.source), B = abs.get(e.target); if (!A || !B) return null;
+  const ra = toRect(A), rb = toRect(B);
+  const ex = new Set([...ancestors(byId, e.source), ...ancestors(byId, e.target)]);
+  const obs: Obstacle[] = [];
+  for (const n of doc.nodes) {
+    if (ex.has(n.id) || /^tier-\d+-/.test(n.id)) continue;
+    const b = abs.get(n.id); if (!b) continue;
+    if (n.type === 'group') obs.push({ id: n.id, r: inflate(toRect(b), 6) });
+    else obs.push({ id: n.id, r: inflate(toRect(b), 10) });
+  }
+  const ca = isGroup(byId.get(e.source)), cb = isGroup(byId.get(e.target));
+  let pa: P, pb: P;
+  if (!ca && !cb) { pa = borderToward(ra, ctr(rb)); pb = borderToward(rb, ctr(ra)); }
+  else if (!ca) { pb = containerAnchor(rb, ctr(ra)); pa = borderToward(ra, pb); }
+  else if (!cb) { pa = containerAnchor(ra, ctr(rb)); pb = borderToward(rb, pa); }
+  else { pa = containerAnchor(ra, ctr(rb)); pb = containerAnchor(rb, pa); }
+  if (polyClear([pa, pb], obs)) return !ca && !cb ? undefined : [pa, pb];
+  const s = ca ? pa : ctr(ra), t = cb ? pb : ctr(rb);
+  const r = orthoRoute(s, t, { srcRect: ca ? undefined : ra, tgtRect: cb ? undefined : rb, obstacles: obs, channels, group: e.id });
+  if (r && r.length >= 2) { channels.add(r, e.id); return r; }
+  return !ca && !cb ? undefined : [pa, pb];
+}
+
+/** Re-route the given edges (ids) in place. Edges with unknown endpoints are left alone (reported as dangling). */
+export function rerouteEdges(doc: AppDiagram, ids: Iterable<string>) {
+  const set = new Set(ids); if (!set.size) return;
+  const abs = boxesOf(doc); const byId = new Map(doc.nodes.map(n => [n.id, n]));
+  const channels = new Channels();
+  for (const e of doc.edges) if (!set.has(e.id) && e.data?.points?.length) channels.add(e.data.points, e.id);
+  for (const e of doc.edges) {
+    if (!set.has(e.id)) continue;
+    const pts = routeOne(doc, e, abs, byId, channels);
+    if (pts === null) continue;
+    e.data = { ...(e.data ?? {}), points: pts ? pts.map(p => ({ x: R(p.x), y: R(p.y) })) : undefined };
+    if (!e.data.points) delete e.data.points;
+  }
+}
+
+/** Edges whose geometry is stale after an edit: an endpoint (or an ancestor of it) moved/resized, the edge is new,
+ *  or its current polyline now passes through a box. */
+export function staleEdges(before: AppDiagram | undefined, after: AppDiagram): string[] {
+  const a0 = before ? boxesOf(before) : new Map<string, Box>(); const a1 = boxesOf(after);
+  const changed = (id: string) => { const p = a0.get(id), q = a1.get(id); return !p || !q || p.x !== q.x || p.y !== q.y || p.w !== q.w || p.h !== q.h; };
+  const old = new Map((before?.edges ?? []).map(e => [e.id, e]));
+  const boxes = after.nodes.filter(n => n.type === 'device' || n.type === 'note' || n.type === 'text').map(n => ({ id: n.id, r: inflate(toRect(a1.get(n.id)!), -2) }));
+  const out: string[] = [];
+  for (const e of after.edges) {
+    if (!old.has(e.id) || JSON.stringify(old.get(e.id)!.source + old.get(e.id)!.target) !== JSON.stringify(e.source + e.target) || changed(e.source) || changed(e.target)) { out.push(e.id); continue; }
+    const pts = e.data?.points; if (!pts || pts.length < 2) continue;
+    if (!polyClear(pts, boxes.filter(b => b.id !== e.source && b.id !== e.target))) out.push(e.id);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- quality gates
+export type Gates = { overlaps: number; edgesThruBoxes: number; outOfParent: number; dangling: number; cramped: number };
+export function gatesOf(doc: AppDiagram): Gates {
+  const ids = new Set(doc.nodes.map(n => n.id));
+  const dangling = doc.edges.filter(e => !ids.has(e.source) || !ids.has(e.target)).length;
+  if (!doc.nodes.length) return { overlaps: 0, edgesThruBoxes: 0, outOfParent: 0, dangling, cramped: 0 };
+  const m = checkDoc({ ...doc, edges: doc.edges.filter(e => ids.has(e.source) && ids.has(e.target)) });
+  return { overlaps: m.overlaps, edgesThruBoxes: m.edgesThruBoxes, outOfParent: m.outOfParent, dangling, cramped: crampedPairs(doc) };
+}
+/** sibling device/group pairs closer than GAP (informational; tier labels and stacked side panels excluded) */
+function crampedPairs(doc: AppDiagram) {
+  const abs = boxesOf(doc); const sib = new Map<string, DNode[]>();
+  for (const n of doc.nodes) if (n.type === 'device' || n.type === 'group') { const k = n.parentId ?? '_'; if (!sib.has(k)) sib.set(k, []); sib.get(k)!.push(n); }
+  let c = 0;
+  for (const ns of sib.values()) for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
+    const a = abs.get(ns[i].id)!, b = abs.get(ns[j].id)!; if (hit(a, b, GAP - 1) && !hit(a, b, 0)) c++;
+  }
+  return c;
+}
+export const gatesWorse = (a: Gates, b: Gates) =>
+  (['overlaps', 'edgesThruBoxes', 'outOfParent', 'dangling'] as const).filter(k => b[k] > a[k]).map(k => `${k} ${a[k]}→${b[k]}`);
+
+/** Finish a plain-doc edit: fit containers of touched nodes, re-route stale edges, order parents first. */
+export function settle(before: AppDiagram | undefined, doc: AppDiagram, touched: string[] = []) {
+  for (const id of touched) if (doc.nodes.some(n => n.id === id)) fitContainers(doc, id);
+  doc.nodes = sortParents(doc.nodes);
+  rerouteEdges(doc, staleEdges(before, doc));
+  return doc;
+}
+
+export const unionBox = (bs: Box[]): Box => {
+  const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y));
+  return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y };
+};

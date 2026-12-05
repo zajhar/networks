@@ -9,12 +9,13 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "agent": "tsx agent/cli.ts",
-    "test:agent": "tsx --test agent/*.test.ts",
+    "test:agent": "tsx --test agent/*.test.ts agent/canvas/*.test.ts",
     "typecheck:agent": "tsc -p tsconfig.agent.json"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.132",
     "@ai-sdk/google-vertex": "^5.0.154",
+    "@ai-sdk/react": "4.0.195",
     "@xyflow/react": "^13.0.3",
     "ai": "^7.1.0",
     "elkjs": "^0.12.2",

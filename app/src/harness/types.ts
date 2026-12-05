@@ -31,9 +31,10 @@ export type NoteData = {
   lines?: string[];                                    // bullet lines
   table?: { columns: string[]; rows: string[][] };     // BoM etc.
   tone?: Tone;
+  anchor?: string;     // copilot annotation: element it was placed next to
 };
 
-export type TextData = { text: string; size?: 'sm' | 'md' | 'lg' | 'xl'; tone?: Tone };
+export type TextData = { text: string; size?: 'sm' | 'md' | 'lg' | 'xl'; tone?: Tone; anchor?: string };
 
 export type LinkKind = 'physical' | 'lag' | 'overlay' | 'flow' | 'mgmt' | 'replication' | 'peering' | 'wan';
 

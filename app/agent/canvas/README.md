@@ -1,0 +1,144 @@
+# Canvas copilot (`app/agent/canvas/`)
+
+A conversational agent that works on the diagram open on the canvas, like the assistants in Figma or tldraw. It
+answers questions about the diagram (SPOF, flows, BoM consistency) without changing anything, makes small edits
+(nodes, links, notes, groups, moves, arrangement), and runs bigger actions (generate, tidy, extend a site). It is
+built on AI SDK 7 (`ToolLoopAgent`) and Gemini on Vertex AI (`@ai-sdk/google-vertex`). Model ids, env and
+telemetry come from `../model.ts`.
+
+**Status: offline only.** There are no GCP credentials on the development machine. Every run so far used the
+scripted mock model. No live Gemini run has been made (see "Unverified").
+
+## Architecture
+
+```
+browser (src/copilot/CopilotApp.tsx, ?copilot)                    server (agent/canvas/handler.ts)
+  owns CanvasState {doc, ir?, pins?}                                 POST /api/chat
+  useChat + DefaultChatTransport  ── messages + canvas ──────────▶  CanvasSession(copy of the canvas)
+       body: canvas, selection, viewport, mock                         ToolLoopAgent(tools, toolApproval, isStepCount(12))
+  onData('data-canvas') ◀── transient patch after each write ─────    prepareStep: inject text snapshot
+  applyPatch → state; undo/redo per turn                               each write tool: op → gates → commit | rollback
+  drag stop → dragPin (+ renderIR | settle)                         createUIMessageStream + writer.merge(createAgentUIStream)
+```
+
+| File | Role |
+|---|---|
+| `src/copilot/protocol.ts` | wire types (`CanvasState`, `CanvasPatch`, `CanvasChatBody`), `diffState`, `applyPatch`, `dragPin` (browser-safe) |
+| `src/copilot/geometry.ts` | relational placement (`place`), container growth (`fitContainers`), sibling separation, edge re-routing, gates |
+| `src/copilot/irdoc.ts` | `renderIR(dsl, pins)`: engine compile with user pins (`mergeDelta` + override), carries `ann.*` overlays |
+| `model.ts` | canvas model (IR units / plain groups, rows, links, flows, panels) + text snapshot + token estimate |
+| `irtext.ts` | line-level editor for Tier Rails IR text (insert/move/remove items, rewrite refs, clones, meshes) |
+| `ops.ts` | the edit operations, one per write tool, for both IR docs and plain docs |
+| `reads.ts` | read tools: find, get, trace path, design check (SPOF, BoM), layout report |
+| `session.ts` | `CanvasSession.write`: run op on a draft → hard lints + gates → commit and emit patch, or roll back |
+| `tools.ts` | AI SDK `tool()` definitions (flat zod schemas) + `approvalPolicy` |
+| `prompt.ts` | static system prompt (role, mental model, answer vs edit, rules, device-family table) |
+| `agent.ts` | `createCanvasAgent` (`ToolLoopAgent`), snapshot injection, copilot model/env |
+| `handler.ts` | `handleCanvasChat(Request) → Response` (Next.js / Vercel ready) and `canvasChatStream` |
+| `mock.ts` | scripted `MockLanguageModelV4` copilot for demos and tests |
+
+Two document kinds:
+- **Engine doc** (has `ir`): edits change the IR text and the engine recompiles. Generated diagrams are this kind.
+  User drags are stored as **pins** (absolute top-left) and applied through the engine's `mergeDelta` + override,
+  so the router routes around them. Free text and notes added by the copilot are `ann.*` overlay nodes that survive
+  recompiles.
+- **Plain doc** (React Flow JSON only, for example a hand-drawn canvas or a saved output in `public/out`): rows
+  are inferred from positions, and edits use code placement and the code router (`geometry.ts`).
+
+## Tools
+
+All schemas are flat objects of strings, numbers, booleans and string enums/arrays. Vertex tool calling uses an
+OpenAPI subset, so there are no unions and no records. Every write tool is one atomic `session.write` and returns
+`{ok, changes[], created[], warnings[], gates}`, or `{ok:false, error}` with guidance (unknown ids come with "did
+you mean").
+
+| Tool | Input (main fields) | Approval |
+|---|---|---|
+| `find_elements` | query, kind, group, limit | |
+| `get_element` | id (links, flows, risks, catalog facts) | |
+| `trace_path` | from, to | |
+| `check_design` | — (SPOF articulation points, BoM vs drawn, unlinked, lints, gates) | |
+| `layout_report` | — (text + ASCII map) | |
+| `add_node` | label, model, role, redundant, count, sublabel, badges, group, row, anchor, side | |
+| `update_nodes` | ids[], label, model, role, sublabel, badges, count, redundant | > 5 ids |
+| `add_link` / `update_link` | from, to, kind, label / id, label, kind, from, to | |
+| `add_annotation` | kind (text, note, panel_row), text, title, panel, cells[], anchor, side | |
+| `create_group` / `update_group` | label, members[], parent, anchor, side / id, label, tone | |
+| `move_nodes` | ids[], group, row, anchor, side (into or out of a group, or reorder in a row) | > 5 ids |
+| `arrange_groups` | group, relation (left_of, right_of, above, below, swap, same_row), target | |
+| `remove_elements` | ids[], reason | always |
+| `tidy_layout` | scope, resetPins, compose | when it would discard pins |
+| `generate_diagram` | prompt (runs `../pipeline.ts`) | when the canvas is not empty |
+| `extend_site` | source, label, copyExternalLinks ("add a third PoP like PoP 1") | |
+
+## Context strategy
+
+- The **system prompt is static** (`prompt.ts`): identical bytes for every request with the same knowledge pack, so
+  Vertex implicit caching can reuse it. It reuses `buildFamilyTable` from `../knowledge.ts`, so the catalog is
+  injected and not looked up through a tool (R2).
+- **The canvas goes in as text, not as a screenshot or raw React Flow JSON.** `prepareStep` puts a `<canvas>`
+  snapshot at the start of the latest user message. It is refreshed in place after each write, and older messages
+  carry none. The snapshot lists groups → rows → nodes, link ids, flows, panels, annotations, selection, viewport
+  and problems. It has no coordinates.
+- **Big diagrams are bounded.** Above 60 nodes, groups outside the selection and viewport collapse to one line
+  ("9 nodes (collapsed; find_elements group=gdn)"), and links are capped at 50. The 121-device test diagram
+  snapshots to under 1k tokens.
+- Ids are stable and readable: IR ids (`pop.pe`, `mesh:pop:spine-leaf`, `a--b`) on engine docs, and doc ids on
+  plain docs. A pair member (`pop.pe.1`) resolves to its unit.
+
+## Guardrails (and the evidence behind them)
+
+| Guardrail | Evidence |
+|---|---|
+| Tool loop is bounded (`isStepCount(12)`), driven by the user turn. There is no score to optimise and no self-critique loop. | free-running loops that optimise a lint or score deleted content (R1–R3; `knowledge/31-RECIPE.md` "Do NOT build"; `30` §5) |
+| The LLM never outputs coordinates or routes. It names an anchor + side, group or row, and code places (≥ 24 px gaps, groups grow, siblings move apart) and routes. | LLM pixels / routing lost to code; 4–7 links through boxes (`30` §6) |
+| Edits go through IR ops on engine docs, never through raw React Flow JSON. | IR ops 0/82 failures, 8× cheaper than JSON edits, which introduced hard errors (`30` §8) |
+| Every write is checked in code: engine hard lints (unknown refs, bad meshes) + gates (overlaps, links through boxes, out of parent, dangling). If one gets worse, the op rolls back and the model gets the reason. | recipe hard gates (`31` "Quality gates") |
+| Text snapshot + on-demand read tools, not screenshots. | screenshots no better than a ~1k-token text report (`30` §7) |
+| Removals, bulk edits (> 5), regenerating a non-empty canvas and discarding pins need the user's approval (AI SDK `toolApproval`). A denied tool is not retried (prompt rule). | content deletion in R1–R3 loops |
+| User drags are pins and are kept through edits, recompiles and tidy (unless the user approves `resetPins`). | recipe step 7 "store user drags" |
+| The client owns the state. The server edits a copy and streams patches, and undo restores the state from before the turn. | — |
+
+## Running it
+
+```bash
+cd app
+npm run dev                       # open http://localhost:5173/?copilot  (or "open in copilot" in the viewer)
+npm run test:agent                # offline tests (agent/*.test.ts + agent/canvas/*.test.ts)
+```
+
+- **Mock mode** (the default in the UI checkbox, or `DIAGRAM_COPILOT_MOCK=1`, or `{mock:true}` in the body): a
+  scripted `MockLanguageModelV4` reads the live session and plays fixed request shapes. These are "what's the
+  SPOF?", "add a firewall next to the selected node" (3 ops), "remove …" (approval), "add a third PoP like …",
+  "tidy the layout", and "generate …" (uses the replayed generator from `../fixtures/mock-models.ts`).
+- **Vertex**: set `GOOGLE_VERTEX_PROJECT` + `GOOGLE_VERTEX_LOCATION` and ADC (or `GOOGLE_VERTEX_API_KEY`), then
+  untick "mock". Optional: `DIAGRAM_COPILOT_MODEL` (default: the generation model from `../model.ts`) and
+  `DIAGRAM_COPILOT_THINKING_LEVEL` (default `low`). Without credentials, the server returns an error instead of
+  pretending.
+- **Next.js / Vercel**: `export const POST = (req: Request) => handleCanvasChat(req);`.
+
+## AI SDK APIs used
+
+`ToolLoopAgent` (`instructions`, `tools`, `toolApproval`, `stopWhen: isStepCount`, `prepareStep` messages
+override, `onStepEnd`, `telemetry`, `runtimeContext`), `tool` + zod `inputSchema`, `createAgentUIStream`,
+`createUIMessageStream` (`writer.write` transient `data-canvas` parts, `writer.merge`),
+`createUIMessageStreamResponse`, `readUIMessageStream` (tests), `MockLanguageModelV4` + `simulateReadableStream`
+(`ai/test`). Client: `useChat` (`@ai-sdk/react`), `DefaultChatTransport` (dynamic `body`), `onData`,
+`addToolApprovalResponse`, `sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses`.
+
+## Unverified and deferred
+
+1. **No live Gemini run.** These are all unmeasured: tool-choice quality, whether Gemini follows "answer vs edit"
+   and "ask when ambiguous", Vertex acceptance of these 18 tool schemas, latency, cost and cache hits. Next step:
+   a scripted conversation set (questions, 1-op and 3-op edits, ambiguous requests, removals) against Vertex,
+   scored on wrong-tool rate and unrequested changes.
+2. Thinking level `low` and `isStepCount(12)` are guesses.
+3. Approvals are not signed (`experimental_toolApprovalSecret` is unset). The server re-validates every write, but
+   a client could forge an approval. Set the secret before exposing the endpoint.
+4. Plain-doc placement is heuristic. Rows are inferred from y centres (±24 px). `arrange_groups` on plain docs
+   moves whole boxes and re-routes, but does not re-flow other groups.
+5. Engine docs: a new top-level group needs at least one member, because the engine does not render empty sites.
+   A user drag that creates overlaps is kept as the user's choice, and the gates then report it.
+6. Undo/redo is per turn and client-side only. Manual drags are not on the undo stack. Chat history and canvas are
+   not persisted.
+7. `tidy_layout compose=true` runs `../compose.ts` (one LLM call) and is untested live.

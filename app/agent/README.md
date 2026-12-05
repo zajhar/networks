@@ -148,6 +148,11 @@ rate. Explicit caching (`providerOptions.vertex.cachedContent`) is possible but 
   retrieval needs `minScore` 0.5 (uncalibrated) and keyword fallback needs ≥2 hits; otherwise no example is sent.
 - **Edits go through IR ops, never React Flow JSON.** 0/82 ops failed, and ops were 8× cheaper (30 §6).
 
+## Canvas copilot
+
+The conversational canvas agent (questions + granular edits on an open diagram, approvals, undo) lives in
+`canvas/`. See `canvas/README.md`.
+
 ## What is unverified / deferred
 
 1. **No live Gemini run.** Model ids, `thinkingLevel` values, Vertex structured output with these schemas, implicit
