@@ -1,0 +1,79 @@
+{
+ "name": "r8-p4-dec-1",
+ "p": "p4",
+ "v": "dec",
+ "rep": 1,
+ "ms": 37902,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1028,
+   "cachedInputTokens": 0,
+   "outputTokens": 1375,
+   "reasoningTokens": 1053,
+   "ms": 9867
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 2,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 689
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5959,
+   "cachedInputTokens": 0,
+   "outputTokens": 4347,
+   "reasoningTokens": 3187,
+   "ms": 27293
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 5,
+ "nodes": 34,
+ "edges": 44,
+ "dslLines": 60,
+ "briefWords": 161,
+ "crossLinks": 7,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Main DC with 2 spines, 1 pair compute leaves, 1 pair border leaves."
+  },
+  {
+   "id": "R2",
+   "text": "DR site with 1 leaf pair acting as collapsed core / WAN edge."
+  },
+  {
+   "id": "R3",
+   "text": "Internet edge with firewall HA pair and dual ISPs."
+  },
+  {
+   "id": "R4",
+   "text": "100G WAN link connecting Main DC border leaves to DR site leaves."
+  },
+  {
+   "id": "R5",
+   "text": "BoM table with Arista models, top risks, and Day-2 operations."
+  }
+ ],
+ "plan": [
+  "Top row for Internet and ISPs. Main DC at (0,1), DR site at (1,1) for a clean horizontal DCI.",
+  "Tiers logically flow from External > Security (FWs) > Edge > Spine > Compute > Workloads.",
+  "DR site omits security, spine, and compute leaf tiers, placing its collapsed edge on the 'edge' tier to align with Main DC borders.",
+  "R-series (7280R3) used for WAN/Edge (deep buffer, MACsec), X-series (7060X5/7050X4) for Main DC Spines and Leaves.",
+  "Flow 1 follows North-South internet traffic; Flow 2 shows VM/App replication across the WAN."
+ ]
+}

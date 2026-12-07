@@ -1,0 +1,90 @@
+{
+ "name": "r8-p1-dec-1",
+ "p": "p1",
+ "v": "dec",
+ "rep": 1,
+ "ms": 47035,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1327,
+   "cachedInputTokens": 0,
+   "outputTokens": 2201,
+   "reasoningTokens": 1711,
+   "ms": 14797
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 351
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 6213,
+   "cachedInputTokens": 0,
+   "outputTokens": 5102,
+   "reasoningTokens": 3822,
+   "ms": 31833
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 8,
+ "nodes": 36,
+ "edges": 43,
+ "dslLines": 60,
+ "briefWords": 191,
+ "crossLinks": 2,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Open Connect PoP with massive N-S video egress (deep buffer OCA leaves, VOQ spines)."
+  },
+  {
+   "id": "R2",
+   "text": "Peering edge for heavy IXP/transit BGP peering (FlexRoute)."
+  },
+  {
+   "id": "R3",
+   "text": "Strict separation from AWS control plane via Direct Connect to PoP spine."
+  },
+  {
+   "id": "R4",
+   "text": "Studio media production fabric (low-latency E-W, shallow buffer X-Series)."
+  },
+  {
+   "id": "R5",
+   "text": "Accurate Arista platforms (7800R3, 7280R3, 7060X5, 7050X4) with silicon justification."
+  },
+  {
+   "id": "R6",
+   "text": "End-to-end traffic flows (AWS control -> OCA, OCA video -> ISP, Studio E-W)."
+  },
+  {
+   "id": "R7",
+   "text": "Management via CloudVision, AVD GitOps, gNMI streaming telemetry."
+  },
+  {
+   "id": "R8",
+   "text": "BoM table, Top 3 risks, and Day-2 operations panels."
+  }
+ ],
+ "plan": [
+  "External zone (Internet/AWS) spans the top. Two main sites below: Open Connect PoP (Col 0) and Studio Production (Col 1).",
+  "PoP uses exclusively R-series (deep buffer, VOQ, AlgoMatch) to handle egress microbursts and speed mismatches.",
+  "Studio uses X-series (Tomahawk/Trident, shallow buffer) for low-latency east-west render flows via EVPN-VXLAN.",
+  "Ops band at the bottom links via gNMI to the fabrics for real-time microburst detection and AVD GitOps rendering."
+ ]
+}

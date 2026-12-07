@@ -1,0 +1,78 @@
+{
+ "name": "r8-p4-notes-1",
+ "p": "p4",
+ "v": "notes",
+ "rep": 1,
+ "ms": 59414,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1017,
+   "cachedInputTokens": 0,
+   "outputTokens": 2740,
+   "reasoningTokens": 1740,
+   "ms": 22736
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 445
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 6637,
+   "cachedInputTokens": 0,
+   "outputTokens": 5994,
+   "reasoningTokens": 4946,
+   "ms": 36219
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 5,
+ "nodes": 30,
+ "edges": 34,
+ "dslLines": 53,
+ "briefWords": 500,
+ "crossLinks": 2,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Primary DC with 2 spines, 2 border leaves (MLAG pair), and 2 compute leaves (MLAG pair)."
+  },
+  {
+   "id": "R2",
+   "text": "Pair of firewalls at the internet edge attached to the primary DC border leaves."
+  },
+  {
+   "id": "R3",
+   "text": "Dual ISPs providing internet connectivity."
+  },
+  {
+   "id": "R4",
+   "text": "Small DR site with a single collapsed leaf/border pair connected over a WAN link."
+  },
+  {
+   "id": "R5",
+   "text": "BoM table with role, model, and quantity; top risks, and design notes."
+  }
+ ],
+ "plan": [
+  "Canvas: Internet zone on top, DC1 and DR side-by-side in row 1, OOB management band at the bottom.",
+  "DC1 uses standard tiers: edge (7280R3 with adjacent FW), spine (7060X5), leaf (7050X3), workloads (svc).",
+  "DR site collapses edge and leaf into a single 7280R3 tier aligned with DC1's edge for a straight WAN link.",
+  "Flows: N-S user traffic bounces from border to FW before hitting the spine. E-W replication goes over WAN."
+ ]
+}

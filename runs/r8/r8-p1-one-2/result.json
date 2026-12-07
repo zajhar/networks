@@ -1,0 +1,80 @@
+{
+ "name": "r8-p1-one-2",
+ "p": "p1",
+ "v": "one",
+ "rep": 2,
+ "ms": 45654,
+ "usage": [
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 2,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 829
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5694,
+   "cachedInputTokens": 0,
+   "outputTokens": 7907,
+   "reasoningTokens": 6652,
+   "ms": 44773
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 8,
+ "nodes": 31,
+ "edges": 35,
+ "dslLines": 57,
+ "briefWords": 0,
+ "crossLinks": 3,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Open Connect PoP with massive north-south video egress"
+  },
+  {
+   "id": "R2",
+   "text": "Heavy IXP and transit BGP peering"
+  },
+  {
+   "id": "R3",
+   "text": "Strict separation from AWS control plane via Direct Connect"
+  },
+  {
+   "id": "R4",
+   "text": "Low-latency E/W fabric for studio media production"
+  },
+  {
+   "id": "R5",
+   "text": "Platform mapping justifying R-Series (deep buffer) vs X-Series (shallow buffer)"
+  },
+  {
+   "id": "R6",
+   "text": "Resiliency: eBGP L3LS, EVPN-VXLAN, LACP LAGs, RPKI, graceful shutdown"
+  },
+  {
+   "id": "R7",
+   "text": "Day-2 Ops: CloudVision, AVD (GitOps), gNMI streaming telemetry"
+  },
+  {
+   "id": "R8",
+   "text": "BoM table, end-to-end traffic flow, and Top 3 architectural risks"
+  }
+ ],
+ "plan": [
+  "Internet and AWS Cloud sit in a top zone. The Open Connect PoP (span 2) absorbs egress microbursts and full tables using R-Series 7800R3/7280R3 (VOQ, FlexRoute).",
+  "The OCA leaves use X-Series 7050X4, relying on dense 100G host ports where shallow buffers suffice before hitting the deep-buffer spine.",
+  "Studio Production sits beside the PoP, utilizing a dedicated, ultra-low latency X-Series fabric (7060X5) for east-west media rendering.",
+  "An ops band at the bottom drives CloudVision and telemetry. The traffic flow traces an AWS control request to an OCA, then the video payload out to an ISP."
+ ]
+}

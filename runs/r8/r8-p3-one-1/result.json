@@ -1,0 +1,72 @@
+{
+ "name": "r8-p3-one-1",
+ "p": "p3",
+ "v": "one",
+ "rep": 1,
+ "ms": 51926,
+ "usage": [
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 366
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5650,
+   "cachedInputTokens": 0,
+   "outputTokens": 9276,
+   "reasoningTokens": 7814,
+   "ms": 51442
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 6,
+ "nodes": 32,
+ "edges": 30,
+ "dslLines": 64,
+ "briefWords": 0,
+ "crossLinks": 4,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "2,048 GPUs AI cluster (256 servers x 8 GPUs) with 400G per GPU backend network."
+  },
+  {
+   "id": "R2",
+   "text": "Dedicated non-blocking backend RoCEv2 fabric with rail-optimized leaves."
+  },
+  {
+   "id": "R3",
+   "text": "Separate frontend network for scheduling and separate high-throughput storage network."
+  },
+  {
+   "id": "R4",
+   "text": "Justify hardware choices (7800R4 vs 7060X6 vs 7060X5) for buffer and radix in BoM."
+  },
+  {
+   "id": "R5",
+   "text": "Address RoCEv2 congestion, load balancing, failure domains, and telemetry in notes."
+  },
+  {
+   "id": "R6",
+   "text": "Separate visual flows for the GPU collective path and checkpointing path."
+  }
+ ],
+ "plan": [
+  "Top plane is the dedicated RoCEv2 backend (7800R4 deep buffer spines to handle incast, 7060X6 rail leaves for low latency).",
+  "Compute tier in the middle bridges the backend and frontend/storage networks (natural vertical traffic flow).",
+  "Frontend (job scheduling) uses 7060X5 (high radix IP fabric); Storage uses 7280R3 for necessary VOQ checkpoint absorption.",
+  "Operations band at the bottom provides CloudVision monitoring, gNMI telemetry, and OOB access to all planes."
+ ]
+}

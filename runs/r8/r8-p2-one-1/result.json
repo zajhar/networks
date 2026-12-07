@@ -1,0 +1,76 @@
+{
+ "name": "r8-p2-one-1",
+ "p": "p2",
+ "v": "one",
+ "rep": 1,
+ "ms": 31561,
+ "usage": [
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 272
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 4350,
+   "cachedInputTokens": 0,
+   "outputTokens": 5291,
+   "reasoningTokens": 3744,
+   "ms": 30994
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 7,
+ "nodes": 60,
+ "edges": 88,
+ "dslLines": 71,
+ "briefWords": 0,
+ "crossLinks": 16,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Global YouTube-style video platform: 2 regional DCs, 2 edge PoPs."
+  },
+  {
+   "id": "R2",
+   "text": "Separate upload, queues, GPU transcode, metadata, object storage, origin, CDN edge."
+  },
+  {
+   "id": "R3",
+   "text": "Hardware choice: R-Series for buffering/WAN, X-Series for latency/radix."
+  },
+  {
+   "id": "R4",
+   "text": "End-to-end flows for Upload-to-publish and Viewer-to-edge playback."
+  },
+  {
+   "id": "R5",
+   "text": "Traffic types: latency-sensitive app, bulk video, storage repl, streaming."
+  },
+  {
+   "id": "R6",
+   "text": "Features: segmentation, congestion visibility, automated mgmt (CloudVision)."
+  },
+  {
+   "id": "R7",
+   "text": "Network BoM, Top 3 Risks, and Day-2 operations panels."
+  }
+ ],
+ "plan": [
+  "2x4 macro grid. Row 0: Global Internet (span 2). Row 1: Edge PoP 1 & 2 side-by-side.",
+  "Row 2: Regional DC 1 & 2 side-by-side. Row 3: Management band (span 2).",
+  "R-Series used for CDN Edge, DC Border, and Storage Leaf (deep buffer for heavy egress/incast).",
+  "X-Series used for DC Spine, App Leaf, and GPU Leaf (low latency, high radix)."
+ ]
+}

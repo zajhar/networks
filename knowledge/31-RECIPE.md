@@ -227,7 +227,7 @@ implementation is in `app/agent/canvas/` (see its README).
 | Anti-pattern | Evidence |
 |---|---|
 | Free-running agent loop optimising lint/score | deleted content to raise the score (R1 P2, R2 2/6 runs, R3 pairs → xN) |
-| Multi-stage pipeline (knowledge → topology → diagram, brief → diagram) | worst or near-worst in R1 and R2 |
+| Multi-stage pipeline (knowledge → topology → diagram, brief → diagram, design brief as context) | worst or near-worst in R1 and R2; R8 −0.75 / −0.81 paired, 3–4 W of 16 |
 | Parallel per-site generation + merge | broke all outputs at the seams; no gain after fixing |
 | Best-of-N with an LLM selector | 5.25 vs mean 5.44; position bias |
 | Content critic → patch | −0.08 paired; layout gets denser |

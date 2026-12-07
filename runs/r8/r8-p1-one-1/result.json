@@ -1,0 +1,64 @@
+{
+ "name": "r8-p1-one-1",
+ "p": "p1",
+ "v": "one",
+ "rep": 1,
+ "ms": 45533,
+ "usage": [
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 2,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 762
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5694,
+   "cachedInputTokens": 0,
+   "outputTokens": 7561,
+   "reasoningTokens": 6188,
+   "ms": 44511
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 4,
+ "nodes": 41,
+ "edges": 56,
+ "dslLines": 77,
+ "briefWords": 0,
+ "crossLinks": 17,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Open Connect massive N-S video egress with strict AWS control plane separation."
+  },
+  {
+   "id": "R2",
+   "text": "Peering edge (7800R3) and core/spine (7280R3) using deep-buffer VOQ for microbursts and full tables."
+  },
+  {
+   "id": "R3",
+   "text": "OCA leaf (7050X4) and Studio fabric (7060X5) using shallow-buffer X-Series."
+  },
+  {
+   "id": "R4",
+   "text": "BoM table, Day-2 operations, top 3 architectural risks + mitigations, end-to-end flows."
+  }
+ ],
+ "plan": [
+  "3-column layout. Column 0: AWS and Studio media production (East-West focus).",
+  "Columns 1 & 2: Open Connect PoP West and East (mirrored) sitting under the Internet/IXP zone.",
+  "Global tiers align the architecture: External > Peering Edge > Spine/Core > Leaf > Services.",
+  "Two distinct flows map the AWS control-plane signaling down to the OCA, and the massive video egress up to the ISP."
+ ]
+}

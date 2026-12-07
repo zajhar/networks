@@ -1,0 +1,82 @@
+{
+ "name": "r8-p1-dec-2",
+ "p": "p1",
+ "v": "dec",
+ "rep": 2,
+ "ms": 44423,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1327,
+   "cachedInputTokens": 0,
+   "outputTokens": 2554,
+   "reasoningTokens": 2162,
+   "ms": 16226
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 285
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 6116,
+   "cachedInputTokens": 0,
+   "outputTokens": 4803,
+   "reasoningTokens": 3509,
+   "ms": 27863
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 6,
+ "nodes": 34,
+ "edges": 38,
+ "dslLines": 62,
+ "briefWords": 164,
+ "crossLinks": 5,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Open Connect PoP with deep-buffer R-Series to absorb massive N/S egress microbursts and speed mismatches"
+  },
+  {
+   "id": "R2",
+   "text": "Heavy BGP peering edge with FlexRoute full internet tables, RPKI, and graceful shutdown"
+  },
+  {
+   "id": "R3",
+   "text": "Low-latency E/W EVPN fabric for Studio Production using shallow-buffer X-Series"
+  },
+  {
+   "id": "R4",
+   "text": "Strict separation from the AWS control plane via Direct Connect to the PoP core"
+  },
+  {
+   "id": "R5",
+   "text": "Day-2 Ops powered by CloudVision, AVD GitOps automation, and gNMI streaming telemetry"
+  },
+  {
+   "id": "R6",
+   "text": "BoM table, Top 3 Risks with mitigations, and detailed E2E traffic flows (AWS to OCA, OCA to Users)"
+  }
+ ],
+ "plan": [
+  "Two top-level external zones: Internet (left) and AWS Region (right). ",
+  "Two main sites below: Open Connect PoP (left, matching Internet for straight N/S flows) and Studio Production (right).",
+  "PoP uses R-Series (7280R3A/7800R3) for deep buffers and routing scale; Studio uses X-Series (7060X5/7050X4) for low latency.",
+  "Bottom band for CloudVision Ops. End-to-end flows clearly map AWS manifest delivery and massive video egress."
+ ]
+}

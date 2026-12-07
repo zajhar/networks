@@ -79,7 +79,8 @@ export async function retrieveExample(prompt: string, examples: Example[], o: Re
 
 /** The per-request user message: retrieved archetype example (as a second example) + the user's request.
  *  Kept OUT of the system prompt so the system prefix stays byte-identical (cacheable). */
-export function buildUserMessage(prompt: string, r: Retrieved) {
+export function buildUserMessage(prompt: string, r: Retrieved, brief?: string) {
   const ex = r.example ? `## Second example (closest archetype: ${r.example.archetype}) — reuse its structure only where it fits\n\`\`\`\n${r.example.text.trim()}\n\`\`\`\n\n` : '';
-  return `${ex}## User request\n${prompt.trim()}\n\nWrite the requirement checklist (%% R1..), the %% PLAN lines, then the DSL.`;
+  const notes = brief ? `## Architect's design notes (context for your decisions, NOT a list of things to draw: draw what the user request needs)\n${brief.trim()}\n\n` : '';
+  return `${ex}${notes}## User request\n${prompt.trim()}\n\nWrite the requirement checklist (%% R1..), the %% PLAN lines, then the DSL.`;
 }

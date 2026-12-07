@@ -1,0 +1,90 @@
+{
+ "name": "r8-p2-dec-1",
+ "p": "p2",
+ "v": "dec",
+ "rep": 1,
+ "ms": 60431,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1147,
+   "cachedInputTokens": 0,
+   "outputTokens": 2767,
+   "reasoningTokens": 2337,
+   "ms": 18387
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 296
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 4809,
+   "cachedInputTokens": 0,
+   "outputTokens": 7506,
+   "reasoningTokens": 6158,
+   "ms": 41558
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 8,
+ "nodes": 50,
+ "edges": 75,
+ "dslLines": 81,
+ "briefWords": 188,
+ "crossLinks": 6,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Support for massive global scale (10M daily uploads, 5M concurrent viewers)."
+  },
+  {
+   "id": "R2",
+   "text": "2 Regional DCs + 2 Edge PoPs for ingest and delivery tiering."
+  },
+  {
+   "id": "R3",
+   "text": "Separation of upload queues, GPU workers, and object storage."
+  },
+  {
+   "id": "R4",
+   "text": "Hardware selection based on role: R-Series (deep buffer) vs X-Series (low latency)."
+  },
+  {
+   "id": "R5",
+   "text": "Dedicated upload-to-publish flow tracking ingress to storage replication."
+  },
+  {
+   "id": "R6",
+   "text": "Dedicated playback flow tracking viewer to origin pull."
+  },
+  {
+   "id": "R7",
+   "text": "Network automation, microburst telemetry (LANZ), and hitless upgrades via CloudVision."
+  },
+  {
+   "id": "R8",
+   "text": "BoM, Top 3 Risks, and Day-2 Operations panels included."
+  }
+ ],
+ "plan": [
+  "Macro grid uses 2 columns. Row 0: Internet (span 2). Row 1: Edge PoPs. Row 2: DCs. Row 3: Management.",
+  "DC uses a 4-tier model (edge, spine, leaf, svc). Edge and Storage use deep buffer R-Series for incast/WAN.",
+  "Compute uses shallow buffer X-Series for low-latency transcoding and API routing.",
+  "Explicit links drawn to seamlessly support the two distinct multi-site application flows."
+ ]
+}

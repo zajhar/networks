@@ -1,0 +1,78 @@
+{
+ "name": "r8-p2-dec-2",
+ "p": "p2",
+ "v": "dec",
+ "rep": 2,
+ "ms": 55016,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1147,
+   "cachedInputTokens": 0,
+   "outputTokens": 2126,
+   "reasoningTokens": 1726,
+   "ms": 15690
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 360
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 4779,
+   "cachedInputTokens": 0,
+   "outputTokens": 6406,
+   "reasoningTokens": 5117,
+   "ms": 38564
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 5,
+ "nodes": 45,
+ "edges": 61,
+ "dslLines": 60,
+ "briefWords": 185,
+ "crossLinks": 7,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Two regional DCs (RDC1, RDC2) and two representative edge PoPs (PoP1, PoP2)."
+  },
+  {
+   "id": "R2",
+   "text": "Separation of latency-sensitive compute/metadata from bulk video storage delivery."
+  },
+  {
+   "id": "R3",
+   "text": "End-to-end flows mapped for Upload-to-Publish and Viewer Playback (cache miss)."
+  },
+  {
+   "id": "R4",
+   "text": "Hardware selection matching buffering needs (R-Series for storage/edge, X-Series for compute)."
+  },
+  {
+   "id": "R5",
+   "text": "Panels for BoM, top risks, and Day-2 telemetry/automation operations."
+  }
+ ],
+ "plan": [
+  "4-column layout: PoP1 (0), RDC1 (1), RDC2 (2), PoP2 (3) to logically distribute Edge and Core.",
+  "Spanning Internet zone on top (row 0), spanning Ops band at bottom (row 2).",
+  "Flow 1 (Upload): User -> PoP1 -> RDC1 Spine -> Compute Leaf -> Queue API.",
+  "Flow 2 (Playback): Viewer -> PoP2 -> CDN -> (miss) -> PoP2 Edge -> RDC2 Spine -> Storage Leaf -> Origin."
+ ]
+}

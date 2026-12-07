@@ -1,0 +1,78 @@
+{
+ "name": "r8-p4-dec-2",
+ "p": "p4",
+ "v": "dec",
+ "rep": 2,
+ "ms": 45651,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1028,
+   "cachedInputTokens": 0,
+   "outputTokens": 1928,
+   "reasoningTokens": 1612,
+   "ms": 14675
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 268
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5953,
+   "cachedInputTokens": 0,
+   "outputTokens": 4971,
+   "reasoningTokens": 4161,
+   "ms": 30635
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 5,
+ "nodes": 26,
+ "edges": 31,
+ "dslLines": 46,
+ "briefWords": 160,
+ "crossLinks": 0,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Main Data Centre (MDC) with 2 spines and 4 leaves (2 MLAG pairs)"
+  },
+  {
+   "id": "R2",
+   "text": "Small DR site with a collapsed core/leaf MLAG pair"
+  },
+  {
+   "id": "R3",
+   "text": "Internet edge with an HA firewall pair and dual ISPs"
+  },
+  {
+   "id": "R4",
+   "text": "WAN link directly connecting MDC spines to DR leaves"
+  },
+  {
+   "id": "R5",
+   "text": "Complete flows showing user inbound and DR replication paths"
+  }
+ ],
+ "plan": [
+  "Top macro row (0) holds the Internet zone spanning both columns.",
+  "Main DC goes in row 1, col 0; DR site in row 1, col 1 for a short horizontal WAN link.",
+  "Tiers align across sites: edge (Firewalls), spine (MDC Spines), leaf (MDC & DR leaves), svc (Compute).",
+  "X-series SKUs: 7060X5 for MDC Spines, 7050X3 for all leaves/collapsed cores."
+ ]
+}

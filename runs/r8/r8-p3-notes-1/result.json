@@ -1,0 +1,86 @@
+{
+ "name": "r8-p3-notes-1",
+ "p": "p3",
+ "v": "notes",
+ "rep": 1,
+ "ms": 72570,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1160,
+   "cachedInputTokens": 0,
+   "outputTokens": 4265,
+   "reasoningTokens": 3305,
+   "ms": 29374
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 364
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 6639,
+   "cachedInputTokens": 0,
+   "outputTokens": 7465,
+   "reasoningTokens": 5986,
+   "ms": 42762
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 7,
+ "nodes": 32,
+ "edges": 31,
+ "dslLines": 68,
+ "briefWords": 472,
+ "crossLinks": 11,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "AI cluster of 2,048 GPUs (256 nodes, 8x 400G per node)."
+  },
+  {
+   "id": "R2",
+   "text": "Dedicated non-blocking backend (scale-out) fabric with rail-optimized leaves."
+  },
+  {
+   "id": "R3",
+   "text": "Separate frontend network for job scheduling and high-throughput storage network for parallel FS."
+  },
+  {
+   "id": "R4",
+   "text": "Justify Arista SKUs (7800R4, 7060X6, 7060X5) based on buffer depth and radix needs."
+  },
+  {
+   "id": "R5",
+   "text": "Detail RoCEv2 congestion control, DLB, failure domains, and CloudVision telemetry."
+  },
+  {
+   "id": "R6",
+   "text": "Separate flow paths for GPU-to-GPU all-reduce and compute-to-storage checkpointing."
+  },
+  {
+   "id": "R7",
+   "text": "Bill of Materials and Top 3 risks."
+  }
+ ],
+ "plan": [
+  "Vertical stacked layout. The backend RoCEv2 fabric sits at the top (span 2), built on low-latency, shallow-buffer Tomahawk4/5 X-series for 1:1 rail mapping and hardware DLB.",
+  "Compute tier in the middle, split into two pods to clearly visualize the GPU-to-GPU cross-pod collective flows.",
+  "Shared Stateful Fabric at the bottom for frontend/storage. It uses Jericho3 R-series modular spines (7800R4) for deep VOQ buffers to absorb parallel FS checkpoint incast.",
+  "Out-of-band management band at the very bottom for CVP LANZ telemetry, BMC, and switch management."
+ ]
+}

@@ -1,0 +1,82 @@
+{
+ "name": "r8-p2-notes-2",
+ "p": "p2",
+ "v": "notes",
+ "rep": 2,
+ "ms": 80495,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1136,
+   "cachedInputTokens": 0,
+   "outputTokens": 3113,
+   "reasoningTokens": 2207,
+   "ms": 22879
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 258
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5285,
+   "cachedInputTokens": 0,
+   "outputTokens": 9496,
+   "reasoningTokens": 7987,
+   "ms": 56757
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 6,
+ "nodes": 54,
+ "edges": 85,
+ "dslLines": 66,
+ "briefWords": 447,
+ "crossLinks": 13,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Two Regional Data Centers (RDC) and two Edge PoPs for global distribution and CDN caching."
+  },
+  {
+   "id": "R2",
+   "text": "Separate tiers for Edge, DCI/Core, Spine, and specialized Compute vs. Storage Leaves."
+  },
+  {
+   "id": "R3",
+   "text": "Distinction between stateless app/transcoding and stateful bulk object storage tiers."
+  },
+  {
+   "id": "R4",
+   "text": "End-to-end flow traces for Upload-to-Publish (transcoding) and Viewer-to-Edge (cache miss)."
+  },
+  {
+   "id": "R5",
+   "text": "Bill of Materials table contrasting R-Series (deep buffer) vs X-Series (low latency)."
+  },
+  {
+   "id": "R6",
+   "text": "Top 3 risks flagged on specific components, with Day-2 operations explicitly noted."
+  }
+ ],
+ "plan": [
+  "Column 0 holds Viewers, PoP1, and RDC1 (Playback path); Column 1 holds Creators, PoP2, and RDC2 (Upload path) for vertical layouts.",
+  "Tiers cascade cleanly: Internet -> PoP Edge -> CDN Cache -> RDC Core -> Spine -> Leaf -> Services.",
+  "Storage leaves utilize 7280R3 to absorb incast; Compute leaves use 7050X4 for high-density 25G.",
+  "Groups internally structure the RDC Services tier into \"App & Processing\" vs \"Object Storage\"."
+ ]
+}

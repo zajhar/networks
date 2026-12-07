@@ -1,0 +1,64 @@
+{
+ "name": "r8-p4-one-2",
+ "p": "p4",
+ "v": "one",
+ "rep": 2,
+ "ms": 46594,
+ "usage": [
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 296
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5608,
+   "cachedInputTokens": 0,
+   "outputTokens": 6043,
+   "reasoningTokens": 5158,
+   "ms": 46151
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 4,
+ "nodes": 30,
+ "edges": 31,
+ "dslLines": 51,
+ "briefWords": 0,
+ "crossLinks": 2,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Primary DC with 2 spines and 4 leaves (2 MLAG pairs)"
+  },
+  {
+   "id": "R2",
+   "text": "Internet edge with a pair of firewalls and dual ISPs"
+  },
+  {
+   "id": "R3",
+   "text": "Small DR site connected via WAN to a single leaf pair"
+  },
+  {
+   "id": "R4",
+   "text": "BoM, risks, and Day-2 operations panels"
+  }
+ ],
+ "plan": [
+  "Top zone 'net' spans 2 columns for ISPs and internet users.",
+  "Primary DC in col 0 with FW at edge tier, Spines (7060X5), and two Leaf pairs (7050X4).",
+  "DR site in col 1 uses only the leaf tier for its single pair (collapsed core).",
+  "WAN connects Primary Spines to DR Leaves; flow shows end-to-end user access."
+ ]
+}

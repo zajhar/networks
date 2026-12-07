@@ -1,0 +1,79 @@
+{
+ "name": "r8-p1-notes-1",
+ "p": "p1",
+ "v": "notes",
+ "rep": 1,
+ "ms": 63173,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1316,
+   "cachedInputTokens": 0,
+   "outputTokens": 2803,
+   "reasoningTokens": 1878,
+   "ms": 22618
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 325
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 6648,
+   "cachedInputTokens": 0,
+   "outputTokens": 7231,
+   "reasoningTokens": 5987,
+   "ms": 40208
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 5,
+ "nodes": 37,
+ "edges": 45,
+ "dslLines": 61,
+ "briefWords": 491,
+ "crossLinks": 9,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Split-plane architecture separating AWS control/signaling from Open Connect data egress"
+  },
+  {
+   "id": "R2",
+   "text": "Heavy IXP and transit BGP peering at the edge with strict RPKI and graceful shutdown"
+  },
+  {
+   "id": "R3",
+   "text": "Low-latency east-west EVPN-VXLAN fabric for studio media production"
+  },
+  {
+   "id": "R4",
+   "text": "Deep-buffer VOQ R-Series for peering/egress microbursts vs shallow-buffer X-Series for studio"
+  },
+  {
+   "id": "R5",
+   "text": "BoM table, end-to-end traffic flows, top risks, and Day-2 operations with CloudVision"
+  }
+ ],
+ "plan": [
+  "Top zone holds AWS control plane and public Internet (ISPs/IXPs).",
+  "Main tier splits into Open Connect PoP (left) and Studio Production (right).",
+  "OC PoP uses R-Series (7800R3/7280R3) to absorb massive video egress and full routing tables.",
+  "Studio uses X-Series (7060X5/7050X4) for ultra-low latency media workflows.",
+  "Two flows demonstrate the split plane: AWS control signaling vs the actual OCA video egress path."
+ ]
+}

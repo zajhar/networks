@@ -1,0 +1,94 @@
+{
+ "name": "r8-p3-notes-2",
+ "p": "p3",
+ "v": "notes",
+ "rep": 2,
+ "ms": 72562,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1160,
+   "cachedInputTokens": 0,
+   "outputTokens": 3859,
+   "reasoningTokens": 2901,
+   "ms": 27074
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 293
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 6637,
+   "cachedInputTokens": 0,
+   "outputTokens": 7959,
+   "reasoningTokens": 6512,
+   "ms": 45157
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 9,
+ "nodes": 27,
+ "edges": 19,
+ "dslLines": 58,
+ "briefWords": 491,
+ "crossLinks": 0,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Design an AI training cluster network for 2,048 GPUs (256 servers x 8 GPUs)."
+  },
+  {
+   "id": "R2",
+   "text": "Dedicated non-blocking backend scale-out fabric with rail-optimized leaves."
+  },
+  {
+   "id": "R3",
+   "text": "Separate frontend network for storage access and job scheduling."
+  },
+  {
+   "id": "R4",
+   "text": "High-throughput storage network for parallel filesystem."
+  },
+  {
+   "id": "R5",
+   "text": "Dedicated out-of-band (OOB) management network."
+  },
+  {
+   "id": "R6",
+   "text": "Select and justify 7800R4 vs 7060X6 vs 7060X5 for each role based on buffers and radix."
+  },
+  {
+   "id": "R7",
+   "text": "Cover RoCEv2 (PFC/ECN/DCQCN), DLB for elephant flows, and telemetry."
+  },
+  {
+   "id": "R8",
+   "text": "Map GPU-to-GPU collective path and checkpoint-to-storage paths separately."
+  },
+  {
+   "id": "R9",
+   "text": "Include a BoM and top three risks."
+  }
+ ],
+ "plan": [
+  "Use a top-down layout: Backend RoCEv2 plane on top, AI compute in the middle, Frontend/Storage below, OOB band at the bottom.",
+  "Backend relies on 7060X6 (Tomahawk 5) for ultra-low latency and massive 800G radix to minimize hops.",
+  "Frontend/Storage uses deep-buffer R-series (7280R3A leaves, 7800R4 spines) to absorb TCP incast from 256 nodes simultaneously writing checkpoints.",
+  "Compute is split into two logical pods to visually demonstrate the backend GPU collective flow vs the frontend storage flow."
+ ]
+}

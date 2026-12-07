@@ -113,6 +113,7 @@ This file consolidates 5 experiment rounds (2026-12-04). Detailed reports: `20-�
 | **Constructive ops agent with requirement checklist** (T-ops) | **R3 6.46, best of R3** | ≈ +1.0 vs one-shot; **≈ +0.8 vs same agent without checklist** |
 | Constructive ops agent, no checklist (T-nocov) | R3 5.69 | +0.25 vs one-shot (noise) |
 | 2-stage: brief → diagram (R2) / 3-stage: knowledge → topology → diagram (R1) | R2 5.42; R1 last on P2 | details lost between stages |
+| 2-stage, brief as context only, call 2 sees the full prompt (R8, `34-two-stage-brief.md`) | notes 3/11/2 −0.81; dec 4/12 −0.75 (blind pairwise vs one-shot) | brief's decisions override the user's wording (merged fabrics, wrong SKU family); +19–46 % cost |
 | Planner + parallel per-site writers + code merge (PAR) | R3 3.33 broken → 5.67 after merge fix (judged separately) | fragile seams |
 | Agent loop optimising lint (compile + lint, ≤4 drafts) (R1 V3, R2 C-agent) | R2 5.58 | **deleted content to raise lint** (2/6 runs) |
 | Extended "think first" prompt (A-think) | not measured | blocked by a safety-filter false positive |
@@ -132,7 +133,7 @@ This file consolidates 5 experiment rounds (2026-12-04). Detailed reports: `20-�
 
 **Multi-stage pipelines**
 - ➖ Each stage compresses; flows, sizing and details get lost.
-- ➖ "The more steps, the dumber" was confirmed twice.
+- ➖ "The more steps, the dumber" was confirmed three times (R1, R2, R8). In R8 the brief did not inflate the diagram; call 2 obeyed decisions in the brief that contradicted the request.
 
 **Parallel decomposition**
 - ➕ Parallel latency.

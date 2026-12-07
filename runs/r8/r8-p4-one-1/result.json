@@ -1,0 +1,64 @@
+{
+ "name": "r8-p4-one-1",
+ "p": "p4",
+ "v": "one",
+ "rep": 1,
+ "ms": 34199,
+ "usage": [
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 311
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5608,
+   "cachedInputTokens": 0,
+   "outputTokens": 5541,
+   "reasoningTokens": 4529,
+   "ms": 33779
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 4,
+ "nodes": 33,
+ "edges": 40,
+ "dslLines": 55,
+ "briefWords": 0,
+ "crossLinks": 6,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "One primary data centre with 2 spines and 4 leaves (2 MLAG pairs)"
+  },
+  {
+   "id": "R2",
+   "text": "Internet edge with a pair of firewalls and two ISPs"
+  },
+  {
+   "id": "R3",
+   "text": "Small DR site connected via WAN, using a single leaf pair"
+  },
+  {
+   "id": "R4",
+   "text": "BoM table with Arista models, top risks panel, Day-2 panel"
+  }
+ ],
+ "plan": [
+  "Top zone for ISPs spanning both columns.",
+  "Primary DC in col 0. FWs in the edge tier, 2x 7060X5 spines, border + compute leaf pairs.",
+  "DR site in col 1. No spines, just one 7280R3 MLAG pair acting as collapsed core / WAN edge.",
+  "Management band at the bottom. Flows map inbound user traffic and DB replication."
+ ]
+}

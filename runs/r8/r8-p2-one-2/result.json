@@ -1,0 +1,72 @@
+{
+ "name": "r8-p2-one-2",
+ "p": "p2",
+ "v": "one",
+ "rep": 2,
+ "ms": 55503,
+ "usage": [
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 298
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 4350,
+   "cachedInputTokens": 0,
+   "outputTokens": 10188,
+   "reasoningTokens": 8611,
+   "ms": 54876
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 6,
+ "nodes": 60,
+ "edges": 88,
+ "dslLines": 75,
+ "briefWords": 0,
+ "crossLinks": 13,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Two regional data centres (primary + secondary) with DCI."
+  },
+  {
+   "id": "R2",
+   "text": "Two representative edge PoPs for CDN delivery."
+  },
+  {
+   "id": "R3",
+   "text": "Separate roles for ingress, transcoding (GPU), metadata, object storage, and CDN edge."
+  },
+  {
+   "id": "R4",
+   "text": "Explicit R-Series vs X-Series hardware selection based on buffer and latency requirements."
+  },
+  {
+   "id": "R5",
+   "text": "End-to-end flows for upload-to-publish, viewer playback, and origin cache misses."
+  },
+  {
+   "id": "R6",
+   "text": "Panels for BoM, risks, Day-2 operations, and design notes."
+  }
+ ],
+ "plan": [
+  "Internet and user zone spans the top row to act as a global source/sink.",
+  "Edge PoPs sit in row 1, directly above their corresponding regional DCs in row 2, giving straight vertical backhaul links.",
+  "DCs segregate workloads into App (X-series), GPU (X-series), and Storage (R-series) leaves to align hardware strengths.",
+  "Global management band spans the bottom row to collect telemetry from all sites."
+ ]
+}

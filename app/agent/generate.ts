@@ -1,7 +1,8 @@
 // Step 1: ONE streaming call -> requirement checklist (%% R1..Rn) + PLAN (%% PLAN:) + Tier Rails DSL.
 // DSL rather than JSON because it streams line by line (render site by site) and is the format the engine parses;
 // R2 showed DSL ≈ JSON ≈ YAML when the engine owns geometry (knowledge/30 §2). One call, never split into stages
-// (knowledge/30 §4: multi-stage and parallel per-site generation were worse / fragile).
+// (knowledge/30 §4: multi-stage and parallel per-site generation were worse / fragile; R8, knowledge/34: a separate
+// design-brief call as context lost 3-4 W of 16, -0.8, because call 2 obeys the brief over the user).
 import { streamText, type LanguageModel } from 'ai';
 import { callSettings, TIMEOUTS, type RunContext } from './model';
 

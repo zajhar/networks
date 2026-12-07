@@ -41,6 +41,8 @@ export type PipelineOpts = {
   onLine?: (line: string, kind: LineKind) => void;   // streamed generation lines
   onPartialDoc?: (doc: any) => void;                  // progressive render: compiled doc after each completed site
   onLog?: (e: LogEntry) => void;
+  /** experiment (knowledge/34): design notes from a separate first call, given to step 1 as context. Default: none. */
+  designBrief?: string;
 };
 
 /** Short, key-free error text for logs (APICallError messages carry no credentials; response bodies are not logged). */
@@ -84,7 +86,7 @@ export async function generateDiagram(prompt: string, opts: PipelineOpts = {}): 
   // 1. generate (stream; progressive render on each completed site block)
   let acc = '';
   const gen = await generateDsl({
-    model: models.generate, system, user: buildUserMessage(prompt, retrieved), ctx, abortSignal: opts.abortSignal,
+    model: models.generate, system, user: buildUserMessage(prompt, retrieved, opts.designBrief), ctx, abortSignal: opts.abortSignal,
     onLine: (line, kind) => {
       opts.onLine?.(line, kind); acc += line + '\n';
       if (opts.onPartialDoc && /^\s*end\s*$/.test(line)) compile(acc).then(d => opts.onPartialDoc!(d), () => { /* partial DSL may not compile yet */ });

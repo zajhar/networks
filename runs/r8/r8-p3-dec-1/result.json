@@ -1,0 +1,82 @@
+{
+ "name": "r8-p3-dec-1",
+ "p": "p3",
+ "v": "dec",
+ "rep": 1,
+ "ms": 75338,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1171,
+   "cachedInputTokens": 0,
+   "outputTokens": 3632,
+   "reasoningTokens": 3174,
+   "ms": 22381
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 368
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 6137,
+   "cachedInputTokens": 0,
+   "outputTokens": 8595,
+   "reasoningTokens": 7311,
+   "ms": 52529
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 6,
+ "nodes": 25,
+ "edges": 19,
+ "dslLines": 62,
+ "briefWords": 195,
+ "crossLinks": 6,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "AI Data Center with 2,048 GPUs (256x 8-GPU servers), 400G per GPU"
+  },
+  {
+   "id": "R2",
+   "text": "Dedicated non-blocking RoCEv2 backend fabric (rail-optimized)"
+  },
+  {
+   "id": "R3",
+   "text": "Separate frontend/storage network for job scheduling and parallel FS"
+  },
+  {
+   "id": "R4",
+   "text": "Justify hardware selection (7800R4 vs 7060X6 vs 7050X4) for buffer and radix profiles"
+  },
+  {
+   "id": "R5",
+   "text": "Show RoCEv2 congestion, DLB, telemetry, failure domains, BoM and risks"
+  },
+  {
+   "id": "R6",
+   "text": "Show GPU-to-GPU and Checkpoint-to-storage traffic flows"
+  }
+ ],
+ "plan": [
+  "2-column layout to clearly separate the AI Backend (col 0) from the Storage/Frontend (col 1).",
+  "Backend connects vertically to compute pods. Frontend/Storage Clos sits alongside.",
+  "Compute nodes are split into two representative groups to cleanly demonstrate flow traversal.",
+  "Hardware: R4 deep buffers (VOQ) handle RoCE and storage incast; X6 Tomahawk5 for ultra-low latency compute leaf."
+ ]
+}

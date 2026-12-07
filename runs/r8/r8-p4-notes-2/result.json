@@ -1,0 +1,82 @@
+{
+ "name": "r8-p4-notes-2",
+ "p": "p4",
+ "v": "notes",
+ "rep": 2,
+ "ms": 59784,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1017,
+   "cachedInputTokens": 0,
+   "outputTokens": 2997,
+   "reasoningTokens": 1983,
+   "ms": 24081
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 261
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 6651,
+   "cachedInputTokens": 4146,
+   "outputTokens": 6216,
+   "reasoningTokens": 5158,
+   "ms": 35401
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 6,
+ "nodes": 34,
+ "edges": 45,
+ "dslLines": 57,
+ "briefWords": 463,
+ "crossLinks": 5,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Primary DC with spine-leaf topology (2 spines, 4 leaves across 2 MLAG pairs)."
+  },
+  {
+   "id": "R2",
+   "text": "Internet edge with dual ISPs, border routers, and a firewall HA pair."
+  },
+  {
+   "id": "R3",
+   "text": "Small DR site utilizing a collapsed edge/leaf architecture."
+  },
+  {
+   "id": "R4",
+   "text": "WAN link connecting the Primary DC and DR site."
+  },
+  {
+   "id": "R5",
+   "text": "Inbound customer flow traversing firewalls; E-W storage replication flow traversing WAN."
+  },
+  {
+   "id": "R6",
+   "text": "Panels for BoM (Arista models + roles), risks, and Day-2 operations."
+  }
+ ],
+ "plan": [
+  "Top macro row for Internet/WAN zones spanning both columns.",
+  "Primary DC in col 0, smaller DR site in col 1. DR leaves spine and leaf tiers empty to demonstrate collapsed roles.",
+  "Primary DC firewalls are sandwiched for North-South Internet flows, while a direct Border-to-Spine link handles WAN/bypass traffic.",
+  "OOB Management band at the bottom spans across both sites to provide out-of-band connectivity."
+ ]
+}

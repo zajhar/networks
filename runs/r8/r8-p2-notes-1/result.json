@@ -1,0 +1,83 @@
+{
+ "name": "r8-p2-notes-1",
+ "p": "p2",
+ "v": "notes",
+ "rep": 1,
+ "ms": 66305,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1136,
+   "cachedInputTokens": 0,
+   "outputTokens": 3090,
+   "reasoningTokens": 2255,
+   "ms": 23182
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 371
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 5214,
+   "cachedInputTokens": 0,
+   "outputTokens": 7095,
+   "reasoningTokens": 5698,
+   "ms": 42608
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 6,
+ "nodes": 45,
+ "edges": 65,
+ "dslLines": 63,
+ "briefWords": 452,
+ "crossLinks": 8,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Two regional Data Centers and two Edge PoPs with Anycast internet peering."
+  },
+  {
+   "id": "R2",
+   "text": "Separation of latency-sensitive GPU/App tiers (X-Series) and bulk storage/WAN tiers (R-Series)."
+  },
+  {
+   "id": "R3",
+   "text": "Upload-to-publish flow explicitly tracking user upload, GPU transcoding, and storage write."
+  },
+  {
+   "id": "R4",
+   "text": "Viewer-to-edge playback flow tracking edge caching and origin pull."
+  },
+  {
+   "id": "R5",
+   "text": "Out-of-band management band with CloudVision automation and telemetry."
+  },
+  {
+   "id": "R6",
+   "text": "Network BoM table, Top 3 Risks panel, and Design Notes covering congestion/failure containment."
+  }
+ ],
+ "plan": [
+  "4-row macro grid. Row 0: Global Internet (span=2). Row 1: Edge PoPs side-by-side. ",
+  "Row 2: Regional DCs side-by-side (mirrored with like=). Row 3: Ops/Management band.",
+  "Edge tier uses 7280R3A (Internet routing + buffer). DC Spines use 7800R3 (VOQ for bulk flows).",
+  "DC Leaves split into 7060X5 for compute/GPU and 7280R3 for Storage origin to absorb incast.",
+  "Explicit EVPN-VXLAN VRF segmentation groups represented via colored service boxes."
+ ]
+}

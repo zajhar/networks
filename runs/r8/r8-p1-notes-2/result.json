@@ -1,0 +1,78 @@
+{
+ "name": "r8-p1-notes-2",
+ "p": "p1",
+ "v": "notes",
+ "rep": 2,
+ "ms": 64568,
+ "usage": [
+  {
+   "step": "brief",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 1316,
+   "cachedInputTokens": 0,
+   "outputTokens": 2875,
+   "reasoningTokens": 1834,
+   "ms": 20744
+  },
+  {
+   "step": "retrieve",
+   "model": "gemini-embedding-001",
+   "calls": 1,
+   "inputTokens": 0,
+   "cachedInputTokens": 0,
+   "outputTokens": 0,
+   "reasoningTokens": 0,
+   "ms": 322
+  },
+  {
+   "step": "generate",
+   "model": "gemini-3.1-pro-preview",
+   "calls": 1,
+   "inputTokens": 6764,
+   "cachedInputTokens": 0,
+   "outputTokens": 7802,
+   "reasoningTokens": 6611,
+   "ms": 43439
+  }
+ ],
+ "gates": {
+  "pass": true,
+  "failures": []
+ },
+ "req": 5,
+ "nodes": 34,
+ "edges": 39,
+ "dslLines": 56,
+ "briefWords": 540,
+ "crossLinks": 13,
+ "hardLeft": 0,
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Split-plane architecture: massive N-S Open Connect video egress + E-W Studio production."
+  },
+  {
+   "id": "R2",
+   "text": "Deep-buffer R-series (7800R3/7280R3) with FlexRoute/VOQ/AlgoMatch for peering and OCA."
+  },
+  {
+   "id": "R3",
+   "text": "Shallow-buffer X-series (7060X5/7050X4) with EVPN-VXLAN for low-latency studio media."
+  },
+  {
+   "id": "R4",
+   "text": "Strict separation of AWS control plane via dedicated 7280R3 Direct Connect leaves."
+  },
+  {
+   "id": "R5",
+   "text": "Day-2 ops (CloudVision, AVD, telemetry), top risks, hardware BoM, and end-to-end flow panels."
+  }
+ ],
+ "plan": [
+  "External transit/cloud zone on top row.",
+  "Row 1 split: Open Connect PoP (col 0-1) for N-S video, Studio Media (col 2) for E-W rendering.",
+  "Tiers global alignment ensures Peering Edge sits above Fabric Spine, mirroring their topological roles.",
+  "Bottom management band captures AVD GitOps, CloudVision, and OOB telemetry for all domains."
+ ]
+}

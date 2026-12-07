@@ -1,0 +1,1260 @@
+{
+ "meta": {
+  "title": "Small Enterprise Network: Primary & DR",
+  "concept": "tier-rails",
+  "prompt": "",
+  "notes": "PLAN: R1: Main Data Centre (MDC) with 2 spines and 4 leaves (2 MLAG pairs) / R2: Small DR site with a collapsed core/leaf MLAG pair / R3: Internet edge with an HA firewall pair and dual ISPs / R4: WAN link directly connecting MDC spines to DR leaves / R5: Complete flows showing user inbound and DR replication paths / PLAN: Top macro row (0) holds the Internet zone spanning both columns. / PLAN: Main DC goes in row 1, col 0; DR site in row 1, col 1 for a short horizontal WAN link. / PLAN: Tiers align across sites: edge (Firewalls), spine (MDC Spines), leaf (MDC & DR leaves), svc (Compute). / PLAN: X-series SKUs: 7060X5 for MDC Spines, 7050X3 for all leaves/collapsed cores."
+ },
+ "nodes": [
+  {
+   "id": "net",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "width": 1464,
+   "height": 168,
+   "zIndex": -2,
+   "data": {
+    "label": "Internet & carriers",
+    "tone": "slate",
+    "variant": "zone"
+   }
+  },
+  {
+   "id": "mdc",
+   "type": "group",
+   "position": {
+    "x": 0,
+    "y": 272
+   },
+   "width": 904,
+   "height": 696,
+   "zIndex": -2,
+   "data": {
+    "label": "Main Data Centre",
+    "tone": "blue",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "dr",
+   "type": "group",
+   "position": {
+    "x": 1000,
+    "y": 272
+   },
+   "width": 464,
+   "height": 696,
+   "zIndex": -2,
+   "data": {
+    "label": "DR Site",
+    "tone": "teal",
+    "variant": "site"
+   }
+  },
+  {
+   "id": "tier-0-ext",
+   "type": "text",
+   "position": {
+    "x": -84,
+    "y": 88
+   },
+   "selectable": false,
+   "data": {
+    "text": "EXTERNAL",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-edge",
+   "type": "text",
+   "position": {
+    "x": -121,
+    "y": 360
+   },
+   "selectable": false,
+   "data": {
+    "text": "INTERNET EDGE",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-spine",
+   "type": "text",
+   "position": {
+    "x": -61,
+    "y": 536
+   },
+   "selectable": false,
+   "data": {
+    "text": "SPINE",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-leaf",
+   "type": "text",
+   "position": {
+    "x": -54,
+    "y": 712
+   },
+   "selectable": false,
+   "data": {
+    "text": "LEAF",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "tier-1-svc",
+   "type": "text",
+   "position": {
+    "x": -91,
+    "y": 888
+   },
+   "selectable": false,
+   "data": {
+    "text": "WORKLOADS",
+    "size": "sm",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "title",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -112
+   },
+   "data": {
+    "text": "Small Enterprise Network: Primary & DR",
+    "size": "xl"
+   }
+  },
+  {
+   "id": "subtitle",
+   "type": "text",
+   "position": {
+    "x": 0,
+    "y": -64
+   },
+   "data": {
+    "text": "L3 Spines, MLAG Leaves, Collapsed DR over WAN",
+    "size": "md",
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "legend",
+   "type": "note",
+   "position": {
+    "x": 1560,
+    "y": 0
+   },
+   "width": 400,
+   "data": {
+    "title": "Legend",
+    "lines": [
+     "thick dark solid — LAG / MLAG peer-link",
+     "thin grey solid — physical link",
+     "blue solid — external peering / transit",
+     "slate long-dash — WAN / DCI / backbone",
+     "thick horizontal rail — collapsed full mesh (bus)",
+     "blue device — X-series, low latency / high radix",
+     "numbered arrows — flow steps (see flow cards)",
+     "⚠n badge — risk n (see risks)",
+     "×N — representative node for N instances"
+    ],
+    "tone": "slate"
+   }
+  },
+  {
+   "id": "flownote0",
+   "type": "note",
+   "position": {
+    "x": 1560,
+    "y": 248
+   },
+   "width": 400,
+   "data": {
+    "title": "Flow: User Inbound",
+    "lines": [
+     "1. Users → Dual ISPs",
+     "2. Dual ISPs → HA Firewalls",
+     "3. HA Firewalls → Spine",
+     "4. Spine → Compute Leaf A",
+     "5. Compute Leaf A → Compute nodes"
+    ],
+    "tone": "red"
+   }
+  },
+  {
+   "id": "flownote1",
+   "type": "note",
+   "position": {
+    "x": 1560,
+    "y": 424
+   },
+   "width": 400,
+   "data": {
+    "title": "Flow: DR Replication",
+    "lines": [
+     "1. Compute nodes → Compute Leaf B",
+     "2. Compute Leaf B → Spine",
+     "3. Spine → Collapsed Leaf",
+     "4. Collapsed Leaf → DR Workloads"
+    ],
+    "tone": "purple"
+   }
+  },
+  {
+   "id": "panel0",
+   "type": "note",
+   "position": {
+    "x": 1560,
+    "y": 576
+   },
+   "width": 400,
+   "data": {
+    "title": "Bill of materials",
+    "table": {
+     "columns": [
+      "Role",
+      "Model",
+      "Qty",
+      "Why"
+     ],
+     "rows": [
+      [
+       "MDC Spine",
+       "7060X5",
+       "2",
+       "Core routing & aggregation"
+      ],
+      [
+       "MDC Leaf",
+       "7050X3",
+       "4",
+       "Compute access, MLAG"
+      ],
+      [
+       "DR Collapsed",
+       "7050X3",
+       "2",
+       "DR compute access, MLAG"
+      ]
+     ]
+    },
+    "tone": "blue"
+   }
+  },
+  {
+   "id": "panel1",
+   "type": "note",
+   "position": {
+    "x": 1560,
+    "y": 784
+   },
+   "width": 400,
+   "data": {
+    "title": "Top 3 risks",
+    "lines": [
+     "⚠1 Firewalls are inline for all external traffic; scale for peak",
+     "⚠2 Single WAN link fate-sharing between MDC and DR",
+     "⚠3 DR site collapsed design lacks dedicated spine tier isolation"
+    ],
+    "tone": "red"
+   }
+  },
+  {
+   "id": "panel2",
+   "type": "note",
+   "position": {
+    "x": 1560,
+    "y": 952
+   },
+   "width": 400,
+   "data": {
+    "title": "Day-2 operations",
+    "lines": [
+     "CloudVision for config management and MLAG hitless upgrades",
+     "Streaming telemetry for proactive latency monitoring"
+    ],
+    "tone": "green"
+   }
+  },
+  {
+   "id": "net.usr",
+   "type": "device",
+   "parentId": "net",
+   "position": {
+    "x": 200,
+    "y": 64
+   },
+   "data": {
+    "label": "Users",
+    "icon": "user",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "net.isp",
+   "type": "device",
+   "parentId": "net",
+   "position": {
+    "x": 384,
+    "y": 64
+   },
+   "data": {
+    "label": "Dual ISPs",
+    "icon": "internet",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "mdc.fw",
+   "type": "device",
+   "parentId": "mdc",
+   "position": {
+    "x": 376,
+    "y": 64
+   },
+   "data": {
+    "label": "HA Firewalls",
+    "icon": "firewall",
+    "badges": [
+     "⚠1"
+    ],
+    "width": 152,
+    "height": 64
+   }
+  },
+  {
+   "id": "mdc.sp.1",
+   "type": "device",
+   "parentId": "mdc",
+   "position": {
+    "x": 288,
+    "y": 240
+   },
+   "data": {
+    "label": "Spine 1",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "mdc.sp.2",
+   "type": "device",
+   "parentId": "mdc",
+   "position": {
+    "x": 480,
+    "y": 240
+   },
+   "data": {
+    "label": "Spine 2",
+    "model": "7060X5",
+    "icon": "spine",
+    "tone": "blue",
+    "width": 144,
+    "height": 64
+   }
+  },
+  {
+   "id": "mdc.cl1.1",
+   "type": "device",
+   "parentId": "mdc",
+   "position": {
+    "x": 32,
+    "y": 416
+   },
+   "data": {
+    "label": "Compute Leaf A 1",
+    "model": "7050X3",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 176,
+    "height": 64
+   }
+  },
+  {
+   "id": "mdc.cl1.2",
+   "type": "device",
+   "parentId": "mdc",
+   "position": {
+    "x": 256,
+    "y": 416
+   },
+   "data": {
+    "label": "Compute Leaf A 2",
+    "model": "7050X3",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 176,
+    "height": 64
+   }
+  },
+  {
+   "id": "mdc.cl2.1",
+   "type": "device",
+   "parentId": "mdc",
+   "position": {
+    "x": 472,
+    "y": 416
+   },
+   "data": {
+    "label": "Compute Leaf B 1",
+    "model": "7050X3",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 176,
+    "height": 64
+   }
+  },
+  {
+   "id": "mdc.cl2.2",
+   "type": "device",
+   "parentId": "mdc",
+   "position": {
+    "x": 696,
+    "y": 416
+   },
+   "data": {
+    "label": "Compute Leaf B 2",
+    "model": "7050X3",
+    "icon": "leaf",
+    "tone": "blue",
+    "width": 176,
+    "height": 64
+   }
+  },
+  {
+   "id": "mdc.cmp",
+   "type": "device",
+   "parentId": "mdc",
+   "position": {
+    "x": 376,
+    "y": 592
+   },
+   "data": {
+    "label": "Compute nodes",
+    "sublabel": "×40",
+    "icon": "server",
+    "width": 160,
+    "height": 64
+   }
+  },
+  {
+   "id": "dr.cl.1",
+   "type": "device",
+   "parentId": "dr",
+   "position": {
+    "x": 32,
+    "y": 416
+   },
+   "data": {
+    "label": "Collapsed Leaf 1",
+    "model": "7050X3",
+    "icon": "leaf",
+    "tone": "blue",
+    "badges": [
+     "⚠2"
+    ],
+    "width": 176,
+    "height": 64
+   }
+  },
+  {
+   "id": "dr.cl.2",
+   "type": "device",
+   "parentId": "dr",
+   "position": {
+    "x": 256,
+    "y": 416
+   },
+   "data": {
+    "label": "Collapsed Leaf 2",
+    "model": "7050X3",
+    "icon": "leaf",
+    "tone": "blue",
+    "badges": [
+     "⚠2"
+    ],
+    "width": 176,
+    "height": 64
+   }
+  },
+  {
+   "id": "dr.cmp",
+   "type": "device",
+   "parentId": "dr",
+   "position": {
+    "x": 152,
+    "y": 592
+   },
+   "data": {
+    "label": "DR Workloads",
+    "sublabel": "×10",
+    "icon": "server",
+    "width": 160,
+    "height": 64
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "source": "mdc.sp.1",
+   "target": "mdc.sp.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "labelPos": {
+     "x": 456,
+     "y": 544
+    },
+    "width": 2
+   }
+  },
+  {
+   "id": "e1",
+   "source": "mdc.cl1.1",
+   "target": "mdc.cl1.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "labelPos": {
+     "x": 232,
+     "y": 720
+    },
+    "width": 2
+   }
+  },
+  {
+   "id": "e2",
+   "source": "mdc.cl2.1",
+   "target": "mdc.cl2.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "labelPos": {
+     "x": 672,
+     "y": 720
+    },
+    "width": 2
+   }
+  },
+  {
+   "id": "e3",
+   "source": "dr.cl.1",
+   "target": "dr.cl.2",
+   "type": "link",
+   "zIndex": 2,
+   "data": {
+    "kind": "lag",
+    "label": "MLAG",
+    "labelPos": {
+     "x": 1232,
+     "y": 720
+    },
+    "width": 2
+   }
+  },
+  {
+   "id": "e4",
+   "source": "mdc.sp.1",
+   "target": "mdc.cl1.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "full mesh ×8 · 100G",
+    "labelPos": {
+     "x": 452,
+     "y": 632
+    },
+    "width": 4,
+    "points": [
+     {
+      "x": 112,
+      "y": 632
+     },
+     {
+      "x": 792,
+      "y": 632
+     }
+    ]
+   }
+  },
+  {
+   "id": "e5",
+   "source": "mdc.sp.1",
+   "target": "mdc.cl1.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 360,
+      "y": 576
+     },
+     {
+      "x": 360,
+      "y": 632
+     }
+    ]
+   }
+  },
+  {
+   "id": "e6",
+   "source": "mdc.sp.2",
+   "target": "mdc.cl1.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 552,
+      "y": 576
+     },
+     {
+      "x": 552,
+      "y": 632
+     }
+    ]
+   }
+  },
+  {
+   "id": "e7",
+   "source": "mdc.sp.1",
+   "target": "mdc.cl1.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 120,
+      "y": 632
+     },
+     {
+      "x": 120,
+      "y": 688
+     }
+    ]
+   }
+  },
+  {
+   "id": "e8",
+   "source": "mdc.sp.1",
+   "target": "mdc.cl1.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 344,
+      "y": 632
+     },
+     {
+      "x": 344,
+      "y": 688
+     }
+    ]
+   }
+  },
+  {
+   "id": "e9",
+   "source": "mdc.sp.1",
+   "target": "mdc.cl2.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 560,
+      "y": 632
+     },
+     {
+      "x": 560,
+      "y": 688
+     }
+    ]
+   }
+  },
+  {
+   "id": "e10",
+   "source": "mdc.sp.1",
+   "target": "mdc.cl2.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "width": 1.5,
+    "points": [
+     {
+      "x": 784,
+      "y": 632
+     },
+     {
+      "x": 784,
+      "y": 688
+     }
+    ]
+   }
+  },
+  {
+   "id": "e11",
+   "source": "dr.cl.1",
+   "target": "dr.cmp",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "25G",
+    "labelPos": {
+     "x": 1176,
+     "y": 808
+    }
+   }
+  },
+  {
+   "id": "e12",
+   "source": "dr.cl.2",
+   "target": "dr.cmp",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e13",
+   "source": "mdc.fw",
+   "target": "mdc.sp.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "10G",
+    "labelPos": {
+     "x": 406,
+     "y": 456
+    }
+   }
+  },
+  {
+   "id": "e14",
+   "source": "mdc.fw",
+   "target": "mdc.sp.2",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical"
+   }
+  },
+  {
+   "id": "e15",
+   "source": "net.usr",
+   "target": "net.isp",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "physical",
+    "label": "HTTPS",
+    "labelPos": {
+     "x": 360,
+     "y": 96
+    }
+   }
+  },
+  {
+   "id": "e16",
+   "source": "net.isp",
+   "target": "mdc.fw",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "peering",
+    "label": "Transit",
+    "labelPos": {
+     "x": 454,
+     "y": 232
+    }
+   }
+  },
+  {
+   "id": "e17",
+   "source": "mdc.cl2.1",
+   "target": "mdc.cmp",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "25G",
+    "labelPos": {
+     "x": 508,
+     "y": 808
+    }
+   }
+  },
+  {
+   "id": "e18",
+   "source": "mdc.cl2.2",
+   "target": "mdc.cmp",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e19",
+   "source": "mdc.cl1.1",
+   "target": "mdc.cmp",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag",
+    "label": "25G",
+    "labelPos": {
+     "x": 288,
+     "y": 808
+    }
+   }
+  },
+  {
+   "id": "e20",
+   "source": "mdc.cl1.2",
+   "target": "mdc.cmp",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "lag"
+   }
+  },
+  {
+   "id": "e23",
+   "source": "mdc.sp.2",
+   "target": "dr.cl.1",
+   "type": "link",
+   "zIndex": 1,
+   "data": {
+    "kind": "wan",
+    "label": "WAN 100G",
+    "labelPos": {
+     "x": 896,
+     "y": 564
+    },
+    "points": [
+     {
+      "x": 624,
+      "y": 544
+     },
+     {
+      "x": 896,
+      "y": 544
+     },
+     {
+      "x": 896,
+      "y": 720
+     },
+     {
+      "x": 1032,
+      "y": 720
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-user-0-0",
+   "source": "net.usr",
+   "target": "net.isp",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 1,
+    "arrow": true,
+    "points": [
+     {
+      "x": 344,
+      "y": 102
+     },
+     {
+      "x": 363,
+      "y": 102
+     },
+     {
+      "x": 365,
+      "y": 102
+     },
+     {
+      "x": 384,
+      "y": 102
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-user-1-0",
+   "source": "net.isp",
+   "target": "mdc.fw",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 2,
+    "arrow": true,
+    "points": [
+     {
+      "x": 449.5,
+      "y": 127.9
+     },
+     {
+      "x": 448.4,
+      "y": 201.8
+     },
+     {
+      "x": 448.4,
+      "y": 203.8
+     },
+     {
+      "x": 446.5,
+      "y": 335.9
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-user-2-0",
+   "source": "mdc.fw",
+   "target": "mdc.sp.1",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 3,
+    "arrow": true,
+    "points": [
+     {
+      "x": 430,
+      "y": 397.2
+     },
+     {
+      "x": 416.4,
+      "y": 423.2
+     },
+     {
+      "x": 415.4,
+      "y": 425
+     },
+     {
+      "x": 371.4,
+      "y": 509.2
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-user-3-0",
+   "source": "mdc.sp.1",
+   "target": "mdc.cl1.1",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 4,
+    "arrow": true,
+    "points": [
+     {
+      "x": 354,
+      "y": 576
+     },
+     {
+      "x": 354,
+      "y": 626
+     },
+     {
+      "x": 229,
+      "y": 626
+     },
+     {
+      "x": 227,
+      "y": 626
+     },
+     {
+      "x": 114,
+      "y": 626
+     },
+     {
+      "x": 114,
+      "y": 688
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-user-4-0",
+   "source": "mdc.cl1.1",
+   "target": "mdc.cmp",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#b91c1c",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "red",
+    "step": 5,
+    "arrow": true,
+    "points": [
+     {
+      "x": 178.3,
+      "y": 757.3
+     },
+     {
+      "x": 254.4,
+      "y": 797.2
+     },
+     {
+      "x": 256.2,
+      "y": 798.1
+     },
+     {
+      "x": 392.1,
+      "y": 869.3
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-repl-0-0",
+   "source": "mdc.cmp",
+   "target": "mdc.cl2.1",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#7e22ce",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "purple",
+    "step": 1,
+    "arrow": true,
+    "points": [
+     {
+      "x": 480.1,
+      "y": 867.1
+     },
+     {
+      "x": 495.4,
+      "y": 841
+     },
+     {
+      "x": 496.5,
+      "y": 839.3
+     },
+     {
+      "x": 546.3,
+      "y": 755.1
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-repl-1-0",
+   "source": "mdc.cl2.1",
+   "target": "mdc.sp.1",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#7e22ce",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "purple",
+    "step": 2,
+    "arrow": true,
+    "points": [
+     {
+      "x": 566,
+      "y": 688
+     },
+     {
+      "x": 566,
+      "y": 626
+     },
+     {
+      "x": 554.1,
+      "y": 626
+     },
+     {
+      "x": 552.1,
+      "y": 626
+     },
+     {
+      "x": 366,
+      "y": 626
+     },
+     {
+      "x": 366,
+      "y": 576
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-repl-2-0",
+   "source": "mdc.sp.2",
+   "target": "dr.cl.1",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#7e22ce",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "purple",
+    "step": 3,
+    "arrow": true,
+    "points": [
+     {
+      "x": 624,
+      "y": 550
+     },
+     {
+      "x": 676.3,
+      "y": 550
+     },
+     {
+      "x": 728.6,
+      "y": 550
+     },
+     {
+      "x": 833.2,
+      "y": 550
+     },
+     {
+      "x": 835.2,
+      "y": 550
+     },
+     {
+      "x": 890,
+      "y": 550
+     },
+     {
+      "x": 890,
+      "y": 726
+     },
+     {
+      "x": 1032,
+      "y": 726
+     }
+    ]
+   }
+  },
+  {
+   "id": "flow-repl-3-0",
+   "source": "dr.cl.1",
+   "target": "dr.cmp",
+   "type": "link",
+   "zIndex": 5,
+   "markerEnd": {
+    "type": "arrowclosed",
+    "color": "#7e22ce",
+    "width": 16,
+    "height": 16
+   },
+   "data": {
+    "kind": "flow",
+    "tone": "purple",
+    "step": 4,
+    "arrow": true,
+    "points": [
+     {
+      "x": 1135.3,
+      "y": 755.2
+     },
+     {
+      "x": 1151.9,
+      "y": 781.3
+     },
+     {
+      "x": 1152.9,
+      "y": 782.9
+     },
+     {
+      "x": 1206.6,
+      "y": 867.2
+     }
+    ]
+   }
+  }
+ ]
+}
