@@ -1,0 +1,163 @@
+{
+ "id": "T19",
+ "kind": "edit",
+ "pass": true,
+ "fails": [],
+ "steps": 3,
+ "calls": 3,
+ "input": 18945,
+ "output": 513,
+ "reasoning": 0,
+ "ms": 13953,
+ "approvals": 1,
+ "tools": [
+  "add_node",
+  "add_node",
+  "add_node",
+  "add_node",
+  "remove_elements",
+  "add_link",
+  "add_link",
+  "add_link",
+  "add_link"
+ ],
+ "says": [
+  "In both DCs, put a pair of firewalls between the DC Border and the DC Spine, replacing the direct Border–Spine link."
+ ],
+ "text": "Inserted firewall pairs between the DC Border and DC Spine in both data centers.\n\n- **Added firewall pairs**: `dc1.dcfirewall` and `dc2.dcfirewall` (role `firewall`, redundant pairs in core tier)\n- **Removed direct links**: `dc1.be--dc1.sp` and `dc2.be--dc2.sp`\n- **Added transit links**:\n  - `dc1.be` ↔ `dc1.dcfirewall` (100G LAG)\n  - `dc1.dcfirewall` ↔ `dc1.sp` (100G LAG)\n  - `dc2.be` ↔ `dc2.dcfirewall` (100G LAG)\n  - `dc2.dcfirewall` ↔ `dc2.sp` (100G LAG)",
+ "toolCalls": [
+  {
+   "tool": "add_node",
+   "state": "output-available",
+   "input": {
+    "label": "DC Firewall",
+    "role": "firewall",
+    "group": "dc1",
+    "row": "core",
+    "redundant": true
+   },
+   "ok": true,
+   "changes": [
+    "Added pair dc1.dcfirewall \"DC Firewall\" in dc1 (row core)"
+   ]
+  },
+  {
+   "tool": "add_node",
+   "state": "output-available",
+   "input": {
+    "label": "DC Firewall",
+    "role": "firewall",
+    "group": "dc2",
+    "row": "core",
+    "redundant": true
+   },
+   "ok": true,
+   "changes": [
+    "Added pair dc2.dcfirewall \"DC Firewall\" in dc2 (row core)"
+   ]
+  },
+  {
+   "tool": "add_node",
+   "state": "output-available",
+   "input": {
+    "label": "DC Firewall",
+    "role": "firewall",
+    "group": "dc1",
+    "row": "core",
+    "redundant": true
+   },
+   "ok": true,
+   "changes": [
+    "Added pair dc1.dcfirewall \"DC Firewall\" in dc1 (row core)"
+   ]
+  },
+  {
+   "tool": "add_node",
+   "state": "output-available",
+   "input": {
+    "label": "DC Firewall",
+    "role": "firewall",
+    "group": "dc2",
+    "row": "core",
+    "redundant": true
+   },
+   "ok": true,
+   "changes": [
+    "Added pair dc2.dcfirewall \"DC Firewall\" in dc2 (row core)"
+   ]
+  },
+  {
+   "tool": "remove_elements",
+   "state": "output-available",
+   "input": {
+    "ids": [
+     "dc1.be--dc1.sp",
+     "dc2.be--dc2.sp"
+    ],
+    "reason": "Replace direct Border-Spine links with firewall transit in DC1 and DC2"
+   },
+   "ok": true,
+   "changes": [
+    "Removed link dc1.be--dc1.sp",
+    "Removed link dc2.be--dc2.sp"
+   ]
+  },
+  {
+   "tool": "add_link",
+   "state": "output-available",
+   "input": {
+    "from": "dc1.be",
+    "to": "dc1.dcfirewall",
+    "kind": "lag",
+    "label": "100G"
+   },
+   "ok": true,
+   "changes": [
+    "Added link dc1.be → dc1.dcfirewall (lag, \"100G\")"
+   ]
+  },
+  {
+   "tool": "add_link",
+   "state": "output-available",
+   "input": {
+    "from": "dc1.dcfirewall",
+    "to": "dc1.sp",
+    "kind": "lag",
+    "label": "100G"
+   },
+   "ok": true,
+   "changes": [
+    "Added link dc1.dcfirewall → dc1.sp (lag, \"100G\")"
+   ]
+  },
+  {
+   "tool": "add_link",
+   "state": "output-available",
+   "input": {
+    "from": "dc2.be",
+    "to": "dc2.dcfirewall",
+    "kind": "lag",
+    "label": "100G"
+   },
+   "ok": true,
+   "changes": [
+    "Added link dc2.be → dc2.dcfirewall (lag, \"100G\")"
+   ]
+  },
+  {
+   "tool": "add_link",
+   "state": "output-available",
+   "input": {
+    "from": "dc2.dcfirewall",
+    "to": "dc2.sp",
+    "kind": "lag",
+    "label": "100G"
+   },
+   "ok": true,
+   "changes": [
+    "Added link dc2.dcfirewall → dc2.sp (lag, \"100G\")"
+   ]
+  }
+ ],
+ "ir": "%% R1: Global YouTube-style video platform: 2 regional DCs, 2 edge PoPs.\n%% R2: Separate upload, queues, GPU transcode, metadata, object storage, origin, CDN edge.\n%% R3: Hardware choice: R-Series for buffering/WAN, X-Series for latency/radix.\n%% R4: End-to-end flows for Upload-to-publish and Viewer-to-edge playback.\n%% R5: Traffic types: latency-sensitive app, bulk video, storage repl, streaming.\n%% R6: Features: segmentation, congestion visibility, automated mgmt (CloudVision).\n%% R7: Network BoM, Top 3 Risks, and Day-2 operations panels.\n%% PLAN: 2x4 macro grid. Row 0: Global Internet (span 2). Row 1: Edge PoP 1 & 2 side-by-side.\n%% PLAN: Row 2: Regional DC 1 & 2 side-by-side. Row 3: Management band (span 2).\n%% PLAN: R-Series used for CDN Edge, DC Border, and Storage Leaf (deep buffer for heavy egress/incast).\n%% PLAN: X-Series used for DC Spine, App Leaf, and GPU Leaf (low latency, high radix).\ntitle \"Global Video Platform Network Architecture\" sub=\"10M daily uploads, 5M concurrent viewers. EVPN-VXLAN, eBGP underlay, MACsec DCI.\"\ntiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\" core:\"core\"\nsite net \"Internet & Global Users\" at=0,0 span=2 kind=zone tone=slate\n  ext: svc view \"5M Viewers\" user | svc upl \"10M Uploaders\" user | svc isp \"Global Transit / ISPs\" internet x4\n  view -- isp \"HTTPS Streaming\"\n  upl -- isp \"HTTPS Upload\"\nend\nsite pop1 \"Edge PoP 1 (Americas)\" at=0,1 tone=teal\n  pop: pair pe \"CDN Edge Router\" 7280R3 badge=Peering,VOQ\n  svc: svc cdn \"CDN Caches\" cdn x50\n  pe == cdn \"100G Streaming\"\nend\nsite pop2 \"Edge PoP 2 (EMEA)\" at=1,1 tone=teal\n  pop: pair pe \"CDN Edge Router\" 7280R3 badge=\"Peering,VOQ\"\n  svc: svc cdn \"CDN Caches\" cdn x50\n  pe == cdn \"100G Streaming\"\nend\nsite dc1 \"Regional DC 1 (US-East)\" at=0,2 tone=blue\n  edge:  pair be \"DC Border\" 7280R3 badge=MACsec,DCI\n  spine: pair sp \"DC Spine\" 7060X5 badge=400G\n  leaf:  pair al \"App Leaf\" 7050X4 | pair gl \"GPU Leaf\" 7060X5 | pair sl \"Storage Leaf\" 7280R3 badge=Deep,Buffer\n  svc:   [app \"App & Metadata\": svc api \"Upload API\" service x20, svc meta \"Metadata DB\" database, svc q \"Kafka Queues\" queue] | [gpu \"Processing\": svc wrk \"GPU Workers\" gpu x100] | [store \"Storage\": svc obj \"Object Store\" storage badge=Exabyte, svc orig \"Origin Servers\" server x40]\n  core: pair dcfirewall \"DC Firewall\" firewall\n  mesh spine -- leaf \"2x100G eBGP\"\n  al == api \"25G\"\n  al == meta \"25G\"\n  al == q \"25G\"\n  gl == wrk \"100G RoCE\"\n  sl == obj \"100G\"\n  sl == orig \"100G\"\nend\nsite dc2 \"Regional DC 2 (EU-West)\" at=1,2 tone=blue\n  edge: pair be \"DC Border\" 7280R3 badge=\"MACsec,DCI\"\n  spine: pair sp \"DC Spine\" 7060X5 badge=\"400G\"\n  leaf: pair al \"App Leaf\" 7050X4 | pair gl \"GPU Leaf\" 7060X5 | pair sl \"Storage Leaf\" 7280R3 badge=\"Deep,Buffer\"\n  svc: [app \"App & Metadata\": svc api \"Upload API\" service x20, svc meta \"Metadata DB\" database, svc q \"Kafka Queues\" queue] | [gpu \"Processing\": svc wrk \"GPU Workers\" gpu x100] | [store \"Storage\": svc obj \"Object Store\" storage badge=\"Exabyte\", svc orig \"Origin Servers\" server x40]\n  core: pair dcfirewall \"DC Firewall\" firewall\n  al == api \"25G\"\n  al == meta \"25G\"\n  al == q \"25G\"\n  gl == wrk \"100G RoCE\"\n  sl == obj \"100G\"\n  sl == orig \"100G\"\n  mesh spine -- leaf \"2x100G eBGP\"\nend\nsite ops \"Platform Management\" at=0,3 span=2 kind=band tone=amber\n  svc: svc cvp \"CloudVision\" controller | svc tel \"Telemetry / LANZ\" database | dev oob \"OOB Switch\" 720XP x4\nend\nnet.isp -p- pop1.pe \"Transit/IX\"\nnet.isp -p- pop2.pe \"Transit/IX\"\nnet.isp -p- dc1.be \"Bulk Ingress\"\nnet.isp -p- dc2.be \"Bulk Ingress\"\npop1.pe -w- dc1.be \"Backbone\"\npop2.pe -w- dc2.be \"Backbone\"\ndc1.be -w- dc2.be \"MACsec 400G\"\ndc1.obj >> dc2.obj \"Cross-region Sync\"\nops.cvp .. dc1 \"gNMI / ZTP\"\nops.cvp .. pop1 \"gNMI / ZTP\"\ndc1.be == dc1.dcfirewall \"100G\"\ndc1.dcfirewall == dc1.sp \"100G\"\ndc2.be == dc2.dcfirewall \"100G\"\ndc2.dcfirewall == dc2.sp \"100G\"\nflow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.sp > dc1.al > dc1.api\nflow play \"Playback Flow (Streaming)\" tone=green: net.view > net.isp > pop2.pe > pop2.cdn\npanel bom \"Platform Network BoM\" table: Role | Model | Qty | Justification\n  row: CDN Edge PoP | 7280R3 | 4 | R-Series: Full tables, VOQ for streaming egress\n  row: DC Border | 7280R3 | 4 | R-Series: Deep buffer for WAN/ISP, MACsec DCI\n  row: DC Spine | 7060X5 | 4 | X-Series: Tomahawk4, high radix 400G backbone\n  row: Storage Leaf | 7280R3 | 4 | R-Series: Incast absorption for bulk object writes\n  row: App & GPU Leaf | 7050X4 | 8 | X-Series: Low latency for metadata and queues\n  row: OOB Mgmt | 720XP | 4 | 1G/10G campus access for hardware mgmt\npanel risks \"Top 3 Design Risks\"\n  - \"Storage replication lag over trans-Atlantic DCI\" @dc1.obj\n  - \"GPU transcoding saturation during viral upload spikes\" @dc1.wrk\n  - \"Global ISP routing asymmetry degrading CDN cache hit ratios\" @net.isp\npanel day2 \"Day-2 Operations & Features\"\n  - \"Congestion Visibility: Arista DANZ/LANZ enabled on Storage and CDN Edge leaves.\"\n  - \"Failure Containment: Strict EVPN-VXLAN VRF segmentation (APP, GPU, STORE).\"\n  - \"Automation: CloudVision AVD configures eBGP underlay and hitless leaf upgrades.\"\n  - \"Regional Recovery: Anycast CDN routing fails over to origin delivery if PoP is lost.\"\n"
+}

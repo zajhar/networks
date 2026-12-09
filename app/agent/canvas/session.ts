@@ -8,9 +8,13 @@ import { gatesOf, gatesWorse, type Gates } from '../../src/copilot/geometry';
 import { builtinCatalog, type DeviceCatalog } from '../knowledge';
 import { buildModel, snapshot, type CanvasModel } from './model';
 import { OpError, type Draft } from './ops';
+import { xon } from './config';
+import { Dsl } from './irtext';
+import { lintsOf } from '../validate';
+import { checkDesign } from './reads';
 
 export type WriteResult =
-  | { ok: true; changes: string[]; created?: string[]; warnings?: string[]; gates: string }
+  | { ok: true; changes: string[]; created?: string[]; warnings?: string[]; gates: string; newIssues?: string[]; nowOnCanvas?: string[] }
   | { ok: false; error: string; stale?: true };
 
 export class CanvasSession {
@@ -31,7 +35,14 @@ export class CanvasSession {
   get isEmpty() { return !this.state.doc.nodes.length; }
   model(): CanvasModel { if (this.cache?.rev !== this.rev) this.cache = { rev: this.rev, m: buildModel(this.state) }; return this.cache.m; }
   snapshot() {
-    const snap = snapshot(this.state, { selection: this.selection, viewport: this.viewport }, this.model());
+    if (xon('irops') && this.state.ir) {
+      const m = this.model();
+      const src = new Dsl(this.state.ir); src.materializeAll();
+      const snap = `DIAGRAM SOURCE (Tier Rails IR; edit it with edit_ir; %% lines are comments)\n${src.text().trim()}\n\nPROBLEMS: ${m.gates.overlaps} overlaps · ${m.gates.edgesThruBoxes} links through boxes${m.lints.length ? ` · notes: ${m.lints.slice(0, 5).join('; ')}` : ''}`;
+      return this.journal ? `${this.journal}\n\n${snap}` : snap;
+    }
+    let snap = snapshot(this.state, { selection: this.selection, viewport: this.viewport }, this.model());
+    if (xon('turnlog') && this.done.length) snap = `ALREADY DONE IN THIS TURN (by you; the snapshot below already includes these changes, never apply them again):\n${this.done.map(x => `- ${x}`).join('\n')}\n\n${snap}`;
     return this.journal ? `${this.journal}\n\n${snap}` : snap;
   }
 
@@ -56,6 +67,8 @@ export class CanvasSession {
     const run = this.queue.then(() => this.writeNow(op, fn, o)); this.queue = run.then(() => undefined, () => undefined); return run;
   }
   private queue: Promise<void> = Promise.resolve();
+  /** turnlog: changes committed in this request (round 9) */
+  done: string[] = [];
   private async writeNow(op: string, fn: (d: Draft) => Promise<void> | void, o: { allowWorse?: boolean }): Promise<WriteResult> {
     const before = this.state;
     const d: Draft = { state: structuredClone(before), changes: [], created: [], warnings: [] };
@@ -72,8 +85,43 @@ export class CanvasSession {
     // optimistic concurrency: the client applies the patch only on the version it was computed on
     patch.baseVersion = before.version ?? ''; patch.version = `a${this.reqId}.${this.rev + 1}`;
     d.state.version = patch.version;
+    const m0 = this.model(); this.done.push(...d.changes);
     this.state = d.state; this.rev++; this.patches.push(patch); this.onPatch?.(patch);
-    return { ok: true, changes: d.changes, ...(d.created.length ? { created: d.created } : {}), ...(d.warnings.length ? { warnings: d.warnings } : {}), gates: fmt(g1) + (worse.length ? ` (worse: ${worse.join(', ')})` : '') };
+    const extra: Record<string, string[]> = {};
+    if (xon('consist') && before.ir && d.state.ir) { const c = await consistencyDelta(m0, before.ir, this.model(), d.state.ir); if (c.length) extra.newIssues = c; }
+    if (xon('seq')) extra.nowOnCanvas = echo(this.model(), [...d.changes, ...d.created].join(' '));
+    return { ok: true, changes: d.changes, ...(d.created.length ? { created: d.created } : {}), ...(d.warnings.length ? { warnings: d.warnings } : {}), gates: fmt(g1) + (worse.length ? ` (worse: ${worse.join(', ')})` : ''), ...extra };
   }
 }
 const fmt = (g: Gates) => `${g.overlaps} overlaps, ${g.edgesThruBoxes} links through boxes, ${g.dangling} dangling links${g.cramped ? `, ${g.cramped} tight gaps` : ''}`;
+
+// ---------------------------------------------------------------- round 9 experiments (config.ts xon)
+/** consist: design facts that got WORSE with this write (a report, not a score): broken flow hops, newly unlinked
+ *  nodes, risks that lost their anchor, BoM drift, meshes or flows that disappeared. */
+async function consistencyDelta(m0: CanvasModel, ir0: string, m1: CanvasModel, ir1: string): Promise<string[]> {
+  const out: string[] = [];
+  const gaps = (l: string[]) => l.filter(x => /FLOW_GAP/.test(x)).map(x => x.replace(/^L\d+\s+FLOW_GAP\s+/, ''));
+  const g0 = new Set(gaps(await lintsOf(ir0))); for (const g of gaps(await lintsOf(ir1))) if (!g0.has(g)) out.push(`flow hop ${g}: the two hops are not linked any more (fix the flow with its hops, or tell the user)`);
+  const linked = (m: CanvasModel) => { const s = new Set<string>(); for (const e of m.els) if (e.kind === 'link') for (const x of [e.a, e.b]) if (x) { s.add(x); s.add(x.split('.').slice(0, 2).join('.')); } return s; };
+  const l0 = linked(m0), l1 = linked(m1);
+  const unl = m1.els.filter(e => e.kind === 'node' && l0.has(e.id) && !l1.has(e.id) && !e.id.startsWith('ann.')).map(e => `${e.id} "${e.label}"`);
+  if (unl.length) out.push(`now unlinked (no link left): ${unl.join(', ')} — tell the user or reconnect them if the request implies it`);
+  for (const f of m0.els.filter(e => e.kind === 'flow')) { const n = m1.byId.get(f.id); if (!n) out.push(`flow ${f.id} was removed`); else if ((n.hops ?? []).join('>') !== (f.hops ?? []).join('>')) out.push(`flow ${f.id} is now ${(n.hops ?? []).join(' > ')} (was ${(f.hops ?? []).join(' > ')})`); }
+  const refs = (m: CanvasModel) => m.els.filter(e => e.kind === 'panel').flatMap(p => (p.lines ?? []).filter(l => / @[\w.:-]+$/.test(l)).map(l => l.replace(/ @[\w.:-]+$/, '')));
+  const r1 = new Set(refs(m1)); for (const r of refs(m0)) if (!r1.has(r)) out.push(`risk/note lost its anchor: "${r.slice(0, 80)}"`);
+  const bom = (m: CanvasModel) => checkDesign(m).split('\n').find(l => l.startsWith('BoM ')) ?? '';
+  const b0 = bom(m0), b1 = bom(m1); if (b1 !== b0 && !/consistent$/.test(b1)) out.push(`${b1} (update the BoM rows if the user expects a consistent BoM, or mention it)`);
+  for (const e of m0.els.filter(e => e.kind === 'link' && e.mesh)) if (!m1.byId.has(e.id)) out.push(`mesh ${e.id} disappeared (a whole tier-to-tier wiring)`);
+  return out;
+}
+/** seq: the rows of every group the write touched, as they are NOW, so the next step does not plan on stale state. */
+function echo(m: CanvasModel, text: string): string[] {
+  const ids = new Set((text.match(/\b[a-z][\w-]*(\.[\w-]+)+/gi) ?? []).map(x => x.split('.')[0]));
+  const out: string[] = [];
+  for (const g of m.els.filter(e => e.kind === 'group' && !e.parent && ids.has(e.id))) {
+    const rows = new Map<string, string[]>();
+    for (const n of m.els.filter(e => e.kind === 'node' && (e.parent === g.id || m.byId.get(e.parent ?? '')?.parent === g.id))) { const r = n.row ?? ''; rows.set(r, [...(rows.get(r) ?? []), n.id]); }
+    out.push(`${g.id}: ${[...rows].map(([r, l]) => `${r}: ${l.join(', ')}`).join(' | ')}`);
+  }
+  return out.slice(0, 6);
+}

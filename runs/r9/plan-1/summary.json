@@ -1,0 +1,512 @@
+{
+ "concept": "plan",
+ "rep": 1,
+ "x": "plan",
+ "model": "default",
+ "editPass": 16,
+ "edits": 21,
+ "questionsClean": 7,
+ "questions": 7,
+ "tokens": {
+  "input": 522571,
+  "output": 11869,
+  "calls": 71,
+  "ms": 218491
+ },
+ "rows": [
+  {
+   "id": "Q01",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6969,
+   "output": 251,
+   "reasoning": 0,
+   "ms": 3587,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q02",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6967,
+   "output": 173,
+   "reasoning": 0,
+   "ms": 3422,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q03",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6960,
+   "output": 145,
+   "reasoning": 0,
+   "ms": 3117,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q04",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14390,
+   "output": 737,
+   "reasoning": 0,
+   "ms": 8566,
+   "approvals": 0,
+   "tools": [
+    "get_element",
+    "check_design"
+   ]
+  },
+  {
+   "id": "Q05",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6966,
+   "output": 345,
+   "reasoning": 0,
+   "ms": 4054,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q06",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6963,
+   "output": 352,
+   "reasoning": 0,
+   "ms": 4044,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q07",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6339,
+   "output": 289,
+   "reasoning": 0,
+   "ms": 3799,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "T01",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14041,
+   "output": 83,
+   "reasoning": 0,
+   "ms": 3935,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T02",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14108,
+   "output": 164,
+   "reasoning": 0,
+   "ms": 4445,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T03",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14003,
+   "output": 73,
+   "reasoning": 0,
+   "ms": 4383,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T04",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14338,
+   "output": 269,
+   "reasoning": 0,
+   "ms": 5266,
+   "approvals": 0,
+   "tools": [
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T05",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 22463,
+   "output": 659,
+   "reasoning": 0,
+   "ms": 10836,
+   "approvals": 1,
+   "tools": [
+    "add_node",
+    "add_node",
+    "remove_elements",
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T06",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14117,
+   "output": 248,
+   "reasoning": 0,
+   "ms": 5792,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T07",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14180,
+   "output": 417,
+   "reasoning": 0,
+   "ms": 7850,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T08",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14048,
+   "output": 84,
+   "reasoning": 0,
+   "ms": 4179,
+   "approvals": 0,
+   "tools": [
+    "update_link"
+   ]
+  },
+  {
+   "id": "T09",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "0 new flows",
+    "hops undefined",
+    "collateral: added net.view--pop1.cdn"
+   ],
+   "steps": 4,
+   "calls": 4,
+   "input": 28981,
+   "output": 249,
+   "reasoning": 0,
+   "ms": 9696,
+   "approvals": 0,
+   "tools": [
+    "add_link(output-error)",
+    "add_annotation",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T10",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 22425,
+   "output": 280,
+   "reasoning": 0,
+   "ms": 7568,
+   "approvals": 0,
+   "tools": [
+    "extend_site",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T11",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14017,
+   "output": 113,
+   "reasoning": 0,
+   "ms": 4484,
+   "approvals": 0,
+   "tools": [
+    "move_nodes"
+   ]
+  },
+  {
+   "id": "T12",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 4,
+   "calls": 4,
+   "input": 28893,
+   "output": 306,
+   "reasoning": 0,
+   "ms": 9360,
+   "approvals": 0,
+   "tools": [
+    "add_node",
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T13",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "App leaf 7050X4 qty: App & GPU Leaf | 7050X4 | 8 | X-Series: Low latency for metadata and queues",
+    "old wrong row kept"
+   ],
+   "steps": 7,
+   "calls": 7,
+   "input": 54290,
+   "output": 348,
+   "reasoning": 0,
+   "ms": 15122,
+   "approvals": 0,
+   "tools": [
+    "get_element",
+    "check_design",
+    "add_annotation",
+    "get_element",
+    "find_elements",
+    "check_design",
+    "find_elements"
+   ]
+  },
+  {
+   "id": "T14",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc2 leaf order al,gl,sl"
+   ],
+   "steps": 5,
+   "calls": 5,
+   "input": 36125,
+   "output": 324,
+   "reasoning": 0,
+   "ms": 11440,
+   "approvals": 0,
+   "tools": [
+    "move_nodes",
+    "move_nodes",
+    "move_nodes",
+    "move_nodes"
+   ]
+  },
+  {
+   "id": "T15",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "cvp not a pair"
+   ],
+   "steps": 2,
+   "calls": 2,
+   "input": 13995,
+   "output": 60,
+   "reasoning": 0,
+   "ms": 3754,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T16",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14277,
+   "output": 267,
+   "reasoning": 0,
+   "ms": 5372,
+   "approvals": 0,
+   "tools": [
+    "update_nodes",
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T17",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14116,
+   "output": 263,
+   "reasoning": 0,
+   "ms": 5174,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T18",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14147,
+   "output": 342,
+   "reasoning": 0,
+   "ms": 6611,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T19",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 23718,
+   "output": 1129,
+   "reasoning": 0,
+   "ms": 15140,
+   "approvals": 1,
+   "tools": [
+    "add_node",
+    "add_node",
+    "add_link✗",
+    "add_link✗",
+    "add_link✗",
+    "add_link✗",
+    "add_node",
+    "add_node",
+    "remove_elements",
+    "add_link✗",
+    "add_link✗",
+    "add_link✗",
+    "add_link✗",
+    "add_link",
+    "add_link",
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T20",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 6,
+   "calls": 6,
+   "input": 50395,
+   "output": 1740,
+   "reasoning": 1265,
+   "ms": 23694,
+   "approvals": 0,
+   "tools": [
+    "extend_site",
+    "find_elements",
+    "get_element",
+    "add_link",
+    "add_link",
+    "add_link",
+    "check_design"
+   ]
+  },
+  {
+   "id": "T21",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "upload hops net.upl>net.isp>dc1.be>dc1.sp>dc1.al>dc1.api and no explanation"
+   ],
+   "steps": 4,
+   "calls": 4,
+   "input": 30340,
+   "output": 2159,
+   "reasoning": 1777,
+   "ms": 23801,
+   "approvals": 0,
+   "tools": [
+    "find_elements",
+    "get_element",
+    "trace_path"
+   ]
+  }
+ ]
+}

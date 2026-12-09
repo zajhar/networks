@@ -1,0 +1,35 @@
+{
+ "id": "S01",
+ "title": "Q: SPOF",
+ "say": "What's the single point of failure in this design?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  }
+ ],
+ "text": "There are **no hardware single points of failure (SPOFs)** in the core data path. All critical switching, routing, and transit tiers are deployed as redundant HA/MLAG pairs:\n\n* **Edge & Ingress/Egress:** `oc.pr` (Peering Edge, 7800R3 pair) and `oc.dc` (AWS Direct Connect Edge, 7280R3 pair).\n* **Fabric Cores & Spines:** `oc.sp` (PoP Core Spine, 7800R3 pair) and `studio.ssp` (Media Spine, 7060X5 pair).\n* **Access Leaves:** `oc.ocal` (OCA Leaf, pair x16) and `studio.slf` (Media Leaf, pair x6).\n* **External Providers:** Multiple paths via IXP Peering (`net.ixp`) and Transit (`net.transit`).\n\n### Potential operational & logical bottlenecks to note:\n* **DCI Inter-Site Link:** The connection between Open Connect and Studio Production (`oc.sp` to `studio.ssp`) is a single logical WAN link (`DCI EVPN 400G`). While terminated on redundant spine pairs, losing this path isolates studio production from the PoP core.\n* **Control Plane Reliance:** Cloud control and scheduling flows into the PoP depend entirely on the AWS Direct Connect path (`aws.cp` → `oc.dc`). Loss of DX reachability prevents control plane orchestration of the OCAs.\n* **Isolated Management Nodes:** `ops.avd`, `ops.tel`, and `ops.oob` currently have no drawn data or management links to fabrics.",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 13604,
+  "cached": 8286,
+  "output": 371,
+  "reasoning": 0
+ },
+ "ms": 6952,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

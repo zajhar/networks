@@ -10,7 +10,7 @@ import { boxesOf, childrenOf, fitContainers, fitOne, gatesOf, GAP, PAD, place, r
 import { renderIR } from '../../src/copilot/irdoc';
 import { measure } from '../../src/concepts/tier-rails/layout';
 import { ICONS, matchModel, TONES } from '../../src/concepts/tier-rails/parse';
-import { applyOpText } from '../ops';
+import { applyOps, applyOpText } from '../ops';
 import { hardLints, lintsOf } from '../validate';
 import { matchSku, type DeviceCatalog } from '../knowledge';
 import { Dsl, OpError, itemToken, siteHeader, specOf, LINK_OPS, type ItemSpec } from './irtext';
@@ -146,12 +146,12 @@ export async function addNode(d: Draft, i: AddNodeIn, ctx: Ctx) {
 const uniqEdge = (doc: AppDiagram, base: string) => uniq(base, x => doc.edges.some(e => e.id === x));
 
 // ================================================================ update_nodes
-export type UpdateNodesIn = { ids: string[]; label?: string; model?: string; role?: string; sublabel?: string; badges?: string[]; tone?: string; count?: number };
+export type UpdateNodesIn = { ids: string[]; label?: string; model?: string; role?: string; sublabel?: string; badges?: string[]; tone?: string; count?: number; redundant?: boolean };
 export async function updateNodes(d: Draft, i: UpdateNodesIn, ctx: Ctx) {
   const m = buildModel(d.state);
   const els = [...new Map(i.ids.map(r => resolveEl(m, r, ['node'])).map(e => [e.id, e])).values()];
   const model = normModel(i.model, ctx, d); const ic = icon(i.role);
-  const what = [i.label !== undefined && `label "${i.label}"`, model && `model ${model}`, ic && `role ${ic}`, i.sublabel !== undefined && `sublabel "${i.sublabel}"`, i.badges && `badges [${i.badges.join(', ')}]`, tone(i.tone) && `tone ${i.tone}`, i.count && `count x${i.count}`].filter(Boolean).join(', ');
+  const what = [i.label !== undefined && `label "${i.label}"`, model && `model ${model}`, ic && `role ${ic}`, i.sublabel !== undefined && `sublabel "${i.sublabel}"`, i.badges && `badges [${i.badges.join(', ')}]`, tone(i.tone) && `tone ${i.tone}`, i.count && `count x${i.count}`, i.redundant !== undefined && (i.redundant ? 'made a redundant pair' : 'made single')].filter(Boolean).join(', ');
   if (!what) throw new OpError('nothing to change: give at least one of label, model, role, sublabel, badges, tone, count');
   if (els.length > 1 && i.label) d.warnings.push('the same label was applied to several nodes');
   if (m.isIR) {
@@ -160,6 +160,7 @@ export async function updateNodes(d: Draft, i: UpdateNodesIn, ctx: Ctx) {
       const loc = dsl.locate(e.id); const sp = specOf(loc.item);
       if (i.label !== undefined) sp.label = i.label; if (model) sp.model = model; if (ic) sp.icon = ic; if (i.sublabel !== undefined) sp.sub = i.sublabel || undefined;
       if (i.badges) sp.badges = i.badges; if (tone(i.tone)) sp.tone = i.tone; if (i.count) sp.count = i.count;
+      if (i.redundant === true) sp.kind = 'pair'; else if (i.redundant === false && sp.kind === 'pair') sp.kind = sp.model ? 'dev' : 'svc';
       dsl.replaceItem(loc.site.id, loc.item.id, itemToken(sp));
     }
     await commitIR(d, dsl);
@@ -629,3 +630,48 @@ export async function tidyEngine(d: Draft, i: TidyIn) {
 }
 
 export const gatesSummary = (doc: AppDiagram) => { const g = gatesOf(doc); return `${g.overlaps} overlaps, ${g.edgesThruBoxes} links through boxes, ${g.dangling} dangling, ${g.outOfParent} outside parent`; };
+
+// ================================================================ round 9 experiment ops (flags in config.ts xon)
+/** irops: a batch of IR line ops (agent/ops.ts, the one-call edit format) applied atomically: all or nothing. */
+export async function applyIrOpsDraft(d: Draft, ops: unknown[]) {
+  if (!d.state.ir) throw new OpError('edit_ir works on engine docs only');
+
+  const src = new Dsl(d.state.ir); src.materializeAll(); // same diagram, clones written out (what the snapshot shows)
+  const r = await applyOps(src.text(), ops, { allowDelete: true });
+  const bad = r.results.filter(x => !x.ok);
+  if (bad.length) throw new OpError(`nothing applied (all-or-nothing): ${bad.map(x => `op ${x.i} ${x.op}: ${x.reason}`).join('; ').slice(0, 600)}`);
+  await commitIR(d, new Dsl(r.dsl));
+  d.changes.push(...r.results.map(x => `op ${x.i} ${x.op} applied`));
+}
+/** tools2: create or replace a flow (hops = node ids in order). */
+export async function setFlow(d: Draft, i: { id?: string; label: string; hops: string[]; tone?: string }) {
+  if (!d.state.ir) throw new OpError('set_flow works on engine docs only');
+  const m = buildModel(d.state); const hops = i.hops.map(h => resolveEl(m, h, ['node', 'group']).id);
+  const dsl = new Dsl(d.state.ir); dsl.materializeAll();
+  const fid = (i.id ?? slug(i.label)).replace(/^flow:/, '');
+  const line = `flow ${fid} ${JSON.stringify(i.label)}${i.tone ? ` tone=${i.tone}` : ''}: ${hops.join(' > ')}`;
+  const at = dsl.lines.findIndex(l => new RegExp(`^flow\\s+${fid}\\b`).test(l));
+  if (at >= 0) { const old = /tone=(\w+)/.exec(dsl.lines[at])?.[1]; dsl.lines[at] = i.tone || !old ? line : line.replace(':', ` tone=${old}:`); d.changes.push(`Replaced flow flow:${fid}: ${hops.join(' > ')}`); }
+  else { const k = dsl.lines.findIndex(l => /^panel\b/.test(l)); dsl.lines.splice(k < 0 ? dsl.lines.length : k, 0, line); d.changes.push(`Added flow flow:${fid}: ${hops.join(' > ')}`); d.created.push(`flow:${fid}`); }
+  await commitIR(d, dsl);
+  const gaps = (await lintsOf(d.state.ir!)).filter(l => /FLOW_GAP/.test(l) && l.includes(fid));
+  if (gaps.length) d.warnings.push(`hops without a drawn link (drawn as a free curve): ${gaps.map(g => g.replace(/^L\d+\s+FLOW_GAP\s+/, '')).join('; ')}`);
+}
+/** tools2: replace or remove one row of a side panel (BoM row, risk, note), matched by text. */
+export async function editPanelRow(d: Draft, i: { panel: string; match: string; action: 'replace' | 'remove'; cells?: string[]; text?: string }) {
+  if (!d.state.ir) throw new OpError('edit_panel_row works on engine docs only');
+  const key = i.panel.replace(/^panel:/, ''); const lines = d.state.ir.split('\n');
+  const at = lines.findIndex(l => new RegExp(`^panel\\s+${key}\\b`, 'i').test(l)); if (at < 0) throw new OpError(`no panel ${i.panel}`);
+  let end = at + 1; while (end < lines.length && /^\s*(row\s*:|-|\*)/.test(lines[end])) end++;
+  const hits = []; for (let k = at + 1; k < end; k++) if (lines[k].toLowerCase().includes(i.match.toLowerCase())) hits.push(k);
+  if (hits.length !== 1) throw new OpError(`match "${i.match}" found ${hits.length} rows in ${i.panel}; use a unique piece of the row text. Rows: ${lines.slice(at + 1, end).map(l => l.trim()).join(' / ').slice(0, 500)}`);
+  const k = hits[0]; const old = lines[k].trim();
+  if (i.action === 'remove') { lines.splice(k, 1); d.changes.push(`Removed panel row: ${old}`); }
+  else {
+    const isRow = /^\s*row\s*:/.test(lines[k]);
+    if (isRow) { if (!i.cells?.length) throw new OpError('table panel: give cells (one value per column)'); lines[k] = `  row: ${i.cells.join(' | ')}`; }
+    else { if (!i.text) throw new OpError('list panel: give text'); const ref = / @[\w.:-]+\s*$/.exec(lines[k])?.[0] ?? ''; lines[k] = `  - ${JSON.stringify(i.text)}${ref}`; }
+    d.changes.push(`Replaced panel row: ${old} -> ${lines[k].trim()}`);
+  }
+  await commitIR(d, new Dsl(lines.join('\n')));
+}

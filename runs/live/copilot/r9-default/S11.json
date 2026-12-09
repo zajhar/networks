@@ -1,0 +1,54 @@
+{
+ "id": "S11",
+ "title": "extend_site (engine)",
+ "say": "Add a second Open Connect PoP like the existing one, called 'Open Connect PoP 2'.",
+ "expect": "extend_site from oc",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "extend_site",
+   "state": "output-available",
+   "input": {
+    "source": "oc",
+    "label": "Open Connect PoP 2",
+    "side": "right"
+   },
+   "ok": false,
+   "error": "rolled back: the change would add overlaps 0→1, edgesThruBoxes 0→5. Try another side (below / above / left / right) or another anchor or group; do not run tidy_layout unless the user asked for it."
+  },
+  {
+   "tool": "extend_site",
+   "state": "output-available",
+   "input": {
+    "source": "oc",
+    "label": "Open Connect PoP 2",
+    "side": "below"
+   },
+   "ok": true,
+   "changes": [
+    "Added group openconnect \"Open Connect PoP 2\" like oc (grid 0,2), copied 5 external link(s)"
+   ]
+  }
+ ],
+ "text": "Added **Open Connect PoP 2** placed below the existing Open Connect PoP:\n\n- **Group added**: `openconnect` (\"Open Connect PoP 2\") replicating the architecture of `oc` (Peering Edge `7800R3`, AWS DX Edge `7280R3`, PoP Core Spine `7800R3`, OCA Leaves `7280R3 x16`, and 320x OCAs).\n- **External links cloned**: Peering to `net.ixp` and `net.transit`, Direct Connect to `aws.cp`, DCI EVPN to `studio.ssp`, and management to `ops.cvp`.\n- **Note**: The Bill of Materials (`panel:bom`) now reflects fewer `7280R3` switches than drawn on canvas (32 in BoM vs. 68 drawn). Let me know if you would like me to update the BoM table to match.",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 20910,
+  "cached": 8377,
+  "output": 276,
+  "reasoning": 0
+ },
+ "ms": 6967,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

@@ -1,0 +1,486 @@
+{
+ "concept": "best",
+ "rep": 1,
+ "x": "tools2,consist,turnlog",
+ "model": "default",
+ "editPass": 21,
+ "edits": 21,
+ "questionsClean": 7,
+ "questions": 7,
+ "tokens": {
+  "input": 472469,
+  "output": 6600,
+  "calls": 63,
+  "ms": 225840
+ },
+ "rows": [
+  {
+   "id": "Q01",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 7256,
+   "output": 209,
+   "reasoning": 0,
+   "ms": 3216,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q02",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 7254,
+   "output": 178,
+   "reasoning": 0,
+   "ms": 4016,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q03",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 7247,
+   "output": 136,
+   "reasoning": 0,
+   "ms": 3591,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q04",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 22444,
+   "output": 639,
+   "reasoning": 0,
+   "ms": 9717,
+   "approvals": 0,
+   "tools": [
+    "check_design",
+    "get_element"
+   ]
+  },
+  {
+   "id": "Q05",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 7253,
+   "output": 411,
+   "reasoning": 0,
+   "ms": 4364,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q06",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 7250,
+   "output": 436,
+   "reasoning": 0,
+   "ms": 5182,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q07",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6626,
+   "output": 193,
+   "reasoning": 0,
+   "ms": 3752,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "T01",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14735,
+   "output": 134,
+   "reasoning": 0,
+   "ms": 5767,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T02",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14660,
+   "output": 70,
+   "reasoning": 0,
+   "ms": 5367,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T03",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14615,
+   "output": 67,
+   "reasoning": 0,
+   "ms": 5106,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T04",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14872,
+   "output": 154,
+   "reasoning": 0,
+   "ms": 6031,
+   "approvals": 0,
+   "tools": [
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T05",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 22919,
+   "output": 401,
+   "reasoning": 0,
+   "ms": 13537,
+   "approvals": 1,
+   "tools": [
+    "add_node",
+    "add_link",
+    "add_link",
+    "set_flow",
+    "add_node",
+    "add_link",
+    "add_link",
+    "remove_elements",
+    "set_flow"
+   ]
+  },
+  {
+   "id": "T06",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14618,
+   "output": 89,
+   "reasoning": 0,
+   "ms": 4516,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T07",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14738,
+   "output": 223,
+   "reasoning": 0,
+   "ms": 9447,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T08",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14661,
+   "output": 108,
+   "reasoning": 0,
+   "ms": 7728,
+   "approvals": 0,
+   "tools": [
+    "update_link"
+   ]
+  },
+  {
+   "id": "T09",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14737,
+   "output": 109,
+   "reasoning": 0,
+   "ms": 8567,
+   "approvals": 0,
+   "tools": [
+    "set_flow"
+   ]
+  },
+  {
+   "id": "T10",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 23426,
+   "output": 254,
+   "reasoning": 0,
+   "ms": 9026,
+   "approvals": 0,
+   "tools": [
+    "extend_site",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T11",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14654,
+   "output": 99,
+   "reasoning": 0,
+   "ms": 5459,
+   "approvals": 0,
+   "tools": [
+    "move_nodes"
+   ]
+  },
+  {
+   "id": "T12",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 5,
+   "calls": 5,
+   "input": 38424,
+   "output": 363,
+   "reasoning": 0,
+   "ms": 16591,
+   "approvals": 0,
+   "tools": [
+    "add_node",
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T13",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 5,
+   "calls": 5,
+   "input": 39783,
+   "output": 451,
+   "reasoning": 0,
+   "ms": 13320,
+   "approvals": 0,
+   "tools": [
+    "get_element",
+    "check_design",
+    "edit_panel_row",
+    "add_annotation",
+    "check_design"
+   ]
+  },
+  {
+   "id": "T14",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 4,
+   "calls": 4,
+   "input": 29812,
+   "output": 210,
+   "reasoning": 0,
+   "ms": 9754,
+   "approvals": 0,
+   "tools": [
+    "move_nodes",
+    "move_nodes",
+    "move_nodes"
+   ]
+  },
+  {
+   "id": "T15",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14606,
+   "output": 54,
+   "reasoning": 0,
+   "ms": 5183,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T16",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14878,
+   "output": 192,
+   "reasoning": 0,
+   "ms": 5887,
+   "approvals": 0,
+   "tools": [
+    "update_nodes",
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T17",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14684,
+   "output": 86,
+   "reasoning": 0,
+   "ms": 5306,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T18",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14741,
+   "output": 123,
+   "reasoning": 0,
+   "ms": 3974,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T19",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 23639,
+   "output": 628,
+   "reasoning": 0,
+   "ms": 19818,
+   "approvals": 1,
+   "tools": [
+    "add_node",
+    "add_node",
+    "add_node",
+    "add_node",
+    "remove_elements",
+    "add_link",
+    "add_link",
+    "add_link",
+    "add_link",
+    "set_flow"
+   ]
+  },
+  {
+   "id": "T20",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 23031,
+   "output": 384,
+   "reasoning": 0,
+   "ms": 16034,
+   "approvals": 0,
+   "tools": [
+    "extend_site",
+    "add_link",
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T21",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14906,
+   "output": 199,
+   "reasoning": 0,
+   "ms": 15584,
+   "approvals": 0,
+   "tools": [
+    "set_flow"
+   ]
+  }
+ ]
+}

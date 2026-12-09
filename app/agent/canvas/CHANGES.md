@@ -265,3 +265,53 @@ export function calibration(ui: UIMessage[]): number;
 - Live conversations: A 21/21. B 15/17, then both failures fixed (serialised writes; "undo that" rule) and B01–B05
   re-run 5/5.
 - Details: `runs/live/REPORT.md` §4.
+
+
+---
+
+# D. Editing quality (round 9, 2026-12-09): porting guide
+
+**Evidence:**
+- `knowledge/35-agentic-editing.md` and ADR 0003.
+- On a hard 21-task edit bench with collateral checks, the copilot went from 81 % to 100 %, with cheaper runs (64 vs 94
+  model calls).
+- The old 17-turn live suite still passes 17/17.
+
+| Piece | Flag (`DIAGRAM_COPILOT_X`, default `tools2,consist,turnlog,seq`) | Files |
+|---|---|---|
+| Missing tools: `set_flow`, `edit_panel_row`, `update_nodes.redundant` | `tools2` | `ops.ts` (`setFlow`, `editPanelRow`, `redundant` in `updateNodes`), `tools.ts` |
+| Consistency feedback (`newIssues` in write results) | `consist` | `session.ts` (`consistencyDelta`) |
+| Turn log on top of the snapshot | `turnlog` | `session.ts` (`done`, `snapshot()`) |
+| One write per step for dependent edits + `nowOnCanvas` echo | `seq` | `prompt.ts`, `session.ts` (`echo`) |
+| Experiments, off by default: checklist + verify / richer snapshot / fewer tools / raw IR + batch tool | `plan` / `snap2` / `lean` / `irops` | `prompt.ts`, `model.ts`, `tools.ts`, `ops.ts` (`applyIrOpsDraft`) |
+
+Flag parsing:
+- `xflags()` / `xon()` in `config.ts`, browser-safe (`model.ts` imports it).
+- `none` = no flags.
+- `default,plan` = defaults plus `plan`.
+
+## Porting checklist
+
+1. Copy `config.ts` (`DEFAULT_X`, `xflags`, `xon`).
+2. In `ops.ts`, add `setFlow` and `editPanelRow`, and the `redundant` field in `updateNodes` (`sp.kind = 'pair'` /
+   back to `dev` or `svc`).
+3. In `tools.ts`, register `set_flow` and `edit_panel_row` when `xon('tools2')`, and add `redundant` to the
+   `update_nodes` schema.
+4. In `session.ts` `writeNow`, after commit:
+   - `this.done.push(...changes)`;
+   - `newIssues = consistencyDelta(before model and IR, after model and IR)`;
+   - `nowOnCanvas = echo(...)`.
+
+   `snapshot()` puts the turn log first.
+5. In `prompt.ts`, add the "Dependent edits" and "After each write" sections, guarded by their flags.
+6. Verify:
+   - `npm run -s test:agent`;
+   - `npx tsx --env-file=.env scripts/live-copilot.ts --tag <t>` (17/17);
+   - `npx tsx --env-file=.env scripts/r9/edit-bench.ts --concept default` (21/21).
+
+## Edge cases
+
+- `consistencyDelta` reports only what got **worse** in this write; issues that already existed stay silent.
+- The turn log resets per request. An approval continuation is a new request, so its snapshot carries no log. Approved
+  calls are already guarded by stale-approval checks.
+- `edit_panel_row` needs a **unique** match. Otherwise it lists the panel's rows so the model can retry.

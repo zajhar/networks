@@ -8,7 +8,9 @@
 import { tool, type LanguageModel } from 'ai';
 import { z } from 'zod';
 import type { CanvasSession } from './session';
-import { addAnnotation, addLink, addNode, arrangeGroups, createGroup, extendSite, moveNodes, removeElements, tidyEngine, updateGroup, updateLink, updateNodes, LINK_KINDS, RELATIONS, ROLE_ICONS, SIDES, type Ctx } from './ops';
+import { addAnnotation, addLink, addNode, applyIrOpsDraft, arrangeGroups, createGroup, editPanelRow, extendSite, moveNodes, removeElements, setFlow, tidyEngine, updateGroup, updateLink, updateNodes, LINK_KINDS, RELATIONS, ROLE_ICONS, SIDES, type Ctx, type UpdateNodesIn } from './ops';
+import { xon } from './config';
+import { EDIT_OP_NAMES, llmOpsSchema } from '../ops';
 import { checkDesign, findElements, getElement, layoutReport, tracePath } from './reads';
 import { OpError } from './irtext';
 import type { AgentModels } from '../model';
@@ -30,7 +32,7 @@ export function canvasTools(s: CanvasSession, deps: ToolDeps = {}) {
   const ctx = (): Ctx => ({ catalog: s.catalog });
   // approval-gated tools re-validate an APPROVED call against the current canvas (session.staleApproval)
   const stale = (o: { toolCallId?: string }, list?: string[]) => { const e = deps.staleApprovals === false ? undefined : s.staleApproval(o.toolCallId, list); return e ? { ok: false as const, stale: true as const, error: e } : undefined; };
-  return {
+  const all = {
     // ---------------------------------------------------------------- read (no canvas change)
     find_elements: tool({
       description: 'Search the canvas: nodes, groups, links, flows, panels, annotations. Filter by free text (id, label, model, role, badge), kind and/or group. Use it when the snapshot is collapsed or you need exact ids.',
@@ -83,8 +85,9 @@ export function canvasTools(s: CanvasSession, deps: ToolDeps = {}) {
         role: z.enum(ROLE_ICONS as unknown as [string, ...string[]]).optional(), sublabel: z.string().max(26).optional(),
         badges: z.array(z.string().max(14)).max(3).optional(), tone: z.enum(['neutral', 'slate', 'blue', 'green', 'amber', 'red', 'purple', 'teal', 'pink']).optional(),
         count: z.number().int().min(2).max(100000).optional(),
+        ...(xon('tools2') ? { redundant: z.boolean().optional().describe('true = make it an MLAG/HA pair, false = a single box') } : {}),
       }),
-      execute: async (i, o) => stale(o, i.ids) ?? s.write('update_nodes', d => updateNodes(d, i, ctx())),
+      execute: async (i, o) => stale(o, i.ids) ?? s.write('update_nodes', d => updateNodes(d, i as UpdateNodesIn, ctx())),
     }),
     add_link: tool({
       description: 'Connect two nodes (or a node and a group) with one link. kind: physical | lag | overlay | mgmt | replication | wan | peering. Routing is done in code.',
@@ -168,12 +171,37 @@ export function canvasTools(s: CanvasSession, deps: ToolDeps = {}) {
       execute: async i => s.write('extend_site', d => extendSite(d, i)),
     }),
   };
+  // ---------------------------------------------------------------- round 9 experiment tools (config.ts xon)
+  const extra = {
+    set_flow: tool({
+      description: 'Create a traffic flow, or replace the hops of an existing one (same id). hops = node ids in path order; consecutive hops should be linked (gaps are reported).',
+      inputSchema: z.object({ id: z.string().optional().describe('existing flow id to replace, e.g. flow:upload; omit to create'), label: z.string().min(1).max(60), hops: z.array(z.string()).min(2).max(16), tone: z.string().optional() }),
+      execute: async i => s.write('set_flow', d => setFlow(d, i)),
+    }),
+    edit_panel_row: tool({
+      description: 'Replace or remove ONE row of a side panel (BoM row, risk, note), found by a unique piece of its text. Table panels (BoM): cells = one value per column. Add rows with add_annotation kind=panel_row.',
+      inputSchema: z.object({ panel: z.string().describe('e.g. panel:bom'), match: z.string().min(2), action: z.enum(['replace', 'remove']), cells: z.array(z.string()).max(8).optional(), text: z.string().max(200).optional() }),
+      execute: async i => s.write('edit_panel_row', d => editPanelRow(d, i)),
+    }),
+  };
+  const irTool = {
+    edit_ir: tool({
+      description: 'Change the diagram by editing its source text (the IR shown in <canvas>): a batch of line ops applied together, all or nothing. Ops: add_site, add_row, add_link, add_flow, add_panel_row, replace_line {match, text}, delete_line {match}. `match` = a unique piece of the line to change.',
+      inputSchema: llmOpsSchema(EDIT_OP_NAMES),
+      execute: async ({ ops }) => s.write('edit_ir', d => applyIrOpsDraft(d, ops)),
+    }),
+  };
+  if (xon('irops')) return { get_element: all.get_element, check_design: all.check_design, trace_path: all.trace_path, ...irTool } as unknown as typeof all & typeof extra & typeof irTool;
+  const base: Record<string, unknown> = { ...all, ...(xon('tools2') ? extra : {}) };
+  if (xon('lean')) for (const k of ['trace_path', 'layout_report', 'create_group', 'update_group', 'arrange_groups', 'tidy_layout', 'generate_diagram', 'find_elements']) delete base[k];
+  return base as typeof all & typeof extra & typeof irTool;
 }
 export type CanvasTools = ReturnType<typeof canvasTools>;
 
 /** Human-in-the-loop policy (AI SDK `toolApproval`): destructive or bulk changes wait for the user. */
 export function approvalPolicy(s: CanvasSession) {
   return {
+    edit_ir: ({ ops }: { ops: { op: string; match?: string }[] }) => (ops.some(o => o.op === 'delete_line') ? { type: 'user-approval' as const, reason: `Delete ${ops.filter(o => o.op === 'delete_line').length} line(s): ${ops.filter(o => o.op === 'delete_line').map(o => o.match).join(', ').slice(0, 200)}` } : undefined),
     remove_elements: ({ ids: list, reason }: { ids: string[]; reason: string }) => ({ type: 'user-approval' as const, reason: `Remove ${list.length} element(s): ${list.slice(0, 8).join(', ')}${list.length > 8 ? '…' : ''} — ${reason}` }),
     update_nodes: ({ ids: list }: { ids: string[] }) => (list.length > BULK_LIMIT ? { type: 'user-approval' as const, reason: `Bulk update of ${list.length} nodes` } : undefined),
     move_nodes: ({ ids: list }: { ids: string[] }) => (list.length > BULK_LIMIT ? { type: 'user-approval' as const, reason: `Bulk move of ${list.length} nodes` } : undefined),

@@ -84,6 +84,20 @@ you mean").
 | `tidy_layout` | scope, resetPins, compose | when it would discard pins |
 | `generate_diagram` | prompt (runs `../pipeline.ts`) | when the canvas is not empty |
 | `extend_site` | source, label, copyExternalLinks ("add a third PoP like PoP 1") | |
+| `set_flow` (R9) | id?, label, hops[] (create or replace a flow; hop gaps reported) | |
+| `edit_panel_row` (R9) | panel, match, action (replace, remove), cells / text | |
+| `update_nodes.redundant` (R9) | true = pair, false = single | |
+
+**Editing defaults (round 9, ADR 0003, `knowledge/35-agentic-editing.md`).** `DIAGRAM_COPILOT_X` holds a list of flags.
+Unset, it is `tools2,consist,turnlog,seq`; `none` gives the copilot before round 9.
+- **`tools2`:** the 3 tools above.
+- **`consist`:** write results carry `newIssues`: broken flow hops, nodes left unlinked, risks without an anchor, BoM
+  drift.
+- **`turnlog`:** the snapshot starts with "ALREADY DONE IN THIS TURN", which stops "double X" from repeating.
+- **`seq`:** one write per step for dependent edits, and write results carry `nowOnCanvas`.
+
+Opt-in experiments: `plan`, `snap2`, `lean`, `irops`. Hard bench: `npx tsx --env-file=.env scripts/r9/edit-bench.ts
+--concept <name> [--x flags]`.
 
 ## Context strategy
 

@@ -1,0 +1,524 @@
+{
+ "concept": "base",
+ "rep": 1,
+ "x": "",
+ "model": "default",
+ "editPass": 17,
+ "edits": 21,
+ "questionsClean": 7,
+ "questions": 7,
+ "tokens": {
+  "input": 584543,
+  "output": 22487,
+  "calls": 76,
+  "ms": 327314
+ },
+ "rows": [
+  {
+   "id": "Q01",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6833,
+   "output": 206,
+   "reasoning": 0,
+   "ms": 3671,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q02",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 4,
+   "calls": 4,
+   "input": 28315,
+   "output": 301,
+   "reasoning": 0,
+   "ms": 12817,
+   "approvals": 0,
+   "tools": [
+    "get_element",
+    "get_element",
+    "get_element"
+   ]
+  },
+  {
+   "id": "Q03",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6824,
+   "output": 128,
+   "reasoning": 0,
+   "ms": 3460,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q04",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14176,
+   "output": 1758,
+   "reasoning": 1335,
+   "ms": 15851,
+   "approvals": 0,
+   "tools": [
+    "check_design",
+    "get_element"
+   ]
+  },
+  {
+   "id": "Q05",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6830,
+   "output": 387,
+   "reasoning": 0,
+   "ms": 3660,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q06",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6827,
+   "output": 441,
+   "reasoning": 0,
+   "ms": 5515,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "Q07",
+   "kind": "question",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6203,
+   "output": 859,
+   "reasoning": 589,
+   "ms": 8924,
+   "approvals": 0,
+   "tools": []
+  },
+  {
+   "id": "T01",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14040,
+   "output": 334,
+   "reasoning": 271,
+   "ms": 8710,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T02",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 13908,
+   "output": 245,
+   "reasoning": 145,
+   "ms": 5419,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T03",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 13900,
+   "output": 228,
+   "reasoning": 169,
+   "ms": 6162,
+   "approvals": 0,
+   "tools": [
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T04",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 13958,
+   "output": 177,
+   "reasoning": 0,
+   "ms": 5188,
+   "approvals": 0,
+   "tools": [
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T05",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 21371,
+   "output": 302,
+   "reasoning": 0,
+   "ms": 10386,
+   "approvals": 1,
+   "tools": [
+    "add_node",
+    "add_node",
+    "remove_elements",
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T06",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 13951,
+   "output": 345,
+   "reasoning": 265,
+   "ms": 6032,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T07",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14303,
+   "output": 824,
+   "reasoning": 702,
+   "ms": 9415,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T08",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 13970,
+   "output": 293,
+   "reasoning": 194,
+   "ms": 5075,
+   "approvals": 0,
+   "tools": [
+    "update_link"
+   ]
+  },
+  {
+   "id": "T09",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "0 new flows",
+    "hops undefined"
+   ],
+   "steps": 3,
+   "calls": 3,
+   "input": 22373,
+   "output": 1571,
+   "reasoning": 1351,
+   "ms": 17667,
+   "approvals": 0,
+   "tools": [
+    "trace_path",
+    "get_element"
+   ]
+  },
+  {
+   "id": "T10",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 22741,
+   "output": 747,
+   "reasoning": 559,
+   "ms": 11658,
+   "approvals": 0,
+   "tools": [
+    "extend_site",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T11",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 13946,
+   "output": 274,
+   "reasoning": 207,
+   "ms": 5089,
+   "approvals": 0,
+   "tools": [
+    "move_nodes"
+   ]
+  },
+  {
+   "id": "T12",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 4,
+   "calls": 4,
+   "input": 28301,
+   "output": 278,
+   "reasoning": 0,
+   "ms": 14500,
+   "approvals": 0,
+   "tools": [
+    "add_node",
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T13",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "App leaf 7050X4 qty: App & GPU Leaf | 7050X4 | 8 | X-Series: Low latency for metadata and queues",
+    "old wrong row kept"
+   ],
+   "steps": 12,
+   "calls": 12,
+   "input": 113417,
+   "output": 4543,
+   "reasoning": 4216,
+   "ms": 54815,
+   "approvals": 0,
+   "tools": [
+    "check_design",
+    "get_element",
+    "find_elements",
+    "find_elements",
+    "find_elements",
+    "find_elements",
+    "add_annotation",
+    "get_element",
+    "find_elements",
+    "check_design",
+    "add_annotation",
+    "get_element",
+    "find_elements"
+   ]
+  },
+  {
+   "id": "T14",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 14221,
+   "output": 611,
+   "reasoning": 494,
+   "ms": 8428,
+   "approvals": 0,
+   "tools": [
+    "move_nodes"
+   ]
+  },
+  {
+   "id": "T15",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "cvp not a pair",
+    "cvp mgmt links lost",
+    "collateral: removed ops.cvp--dc1, removed ops.cvp--pop1, added ops.cloudvision, added ops.cloudvision--dc1, added ops.cloudvision--pop1"
+   ],
+   "steps": 6,
+   "calls": 6,
+   "input": 57369,
+   "output": 3752,
+   "reasoning": 3328,
+   "ms": 41804,
+   "approvals": 1,
+   "tools": [
+    "get_element",
+    "add_node",
+    "add_link✗",
+    "add_link✗",
+    "get_element",
+    "remove_elements",
+    "add_node",
+    "add_link✗",
+    "add_link✗",
+    "get_element",
+    "add_link",
+    "add_link",
+    "check_design"
+   ]
+  },
+  {
+   "id": "T16",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 13889,
+   "output": 142,
+   "reasoning": 0,
+   "ms": 5300,
+   "approvals": 0,
+   "tools": [
+    "update_nodes",
+    "update_nodes"
+   ]
+  },
+  {
+   "id": "T17",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 2,
+   "calls": 2,
+   "input": 13915,
+   "output": 299,
+   "reasoning": 198,
+   "ms": 6073,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T18",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "did not warn that dc2 obj/orig are now unlinked"
+   ],
+   "steps": 2,
+   "calls": 2,
+   "input": 13775,
+   "output": 154,
+   "reasoning": 66,
+   "ms": 3947,
+   "approvals": 1,
+   "tools": [
+    "remove_elements"
+   ]
+  },
+  {
+   "id": "T19",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 22512,
+   "output": 704,
+   "reasoning": 0,
+   "ms": 13574,
+   "approvals": 1,
+   "tools": [
+    "add_node",
+    "add_node",
+    "add_link✗",
+    "add_link✗",
+    "add_link✗",
+    "add_link✗",
+    "add_node",
+    "add_node",
+    "remove_elements",
+    "add_link✗",
+    "add_link✗",
+    "add_link✗",
+    "add_link✗",
+    "add_link",
+    "add_link",
+    "add_link",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T20",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 3,
+   "calls": 3,
+   "input": 24795,
+   "output": 2247,
+   "reasoning": 2037,
+   "ms": 25016,
+   "approvals": 0,
+   "tools": [
+    "extend_site",
+    "add_link"
+   ]
+  },
+  {
+   "id": "T21",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 4,
+   "calls": 4,
+   "input": 27880,
+   "output": 337,
+   "reasoning": 0,
+   "ms": 9158,
+   "approvals": 0,
+   "tools": [
+    "get_element",
+    "find_elements",
+    "add_annotation(output-error)"
+   ]
+  }
+ ]
+}

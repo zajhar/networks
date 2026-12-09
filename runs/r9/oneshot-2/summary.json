@@ -1,0 +1,364 @@
+{
+ "concept": "oneshot",
+ "rep": 2,
+ "x": "",
+ "model": "default",
+ "editPass": 2,
+ "edits": 17,
+ "questionsClean": 0,
+ "questions": 0,
+ "tokens": {
+  "input": 107318,
+  "output": 199665,
+  "calls": 17,
+  "ms": 1377558
+ },
+ "rows": [
+  {
+   "id": "T01",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc2.al not 7060X5"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6320,
+   "output": 24961,
+   "reasoning": 24688,
+   "ms": 129959,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T02",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "pop1.cdn label",
+    "pop2.cdn label"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6311,
+   "output": 1773,
+   "reasoning": 1676,
+   "ms": 14694,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T03",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc1.wrk count 100"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6304,
+   "output": 3008,
+   "reasoning": 2901,
+   "ms": 23493,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T04",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "mgmt link cvp-dc2 mgmt ",
+    "mgmt link cvp-pop2 "
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6322,
+   "output": 1177,
+   "reasoning": 1127,
+   "ms": 11805,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T05",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T06",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc2.q still there",
+    "collateral: removed dc1.al--dc1.q"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6303,
+   "output": 28596,
+   "reasoning": 28426,
+   "ms": 149970,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T07",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6302,
+   "output": 15938,
+   "reasoning": 15872,
+   "ms": 117438,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T08",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "DCI label not 800G",
+    "DCI label still says 400G"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6312,
+   "output": 951,
+   "reasoning": 893,
+   "ms": 14643,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T09",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6319,
+   "output": 2071,
+   "reasoning": 1969,
+   "ms": 19264,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T10",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "DCI dc3-dc2: wan "
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6335,
+   "output": 11826,
+   "reasoning": 11761,
+   "ms": 92446,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T11",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc1.orig parent dc1.store"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6308,
+   "output": 17312,
+   "reasoning": 17113,
+   "ms": 139700,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T12",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T13",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "no GPU leaf row with 7060X5",
+    "App leaf 7050X4 qty: App & GPU Leaf | 7050X4 | 8 | X-Series: Low latency for metadata and queues",
+    "old wrong row kept"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6305,
+   "output": 7322,
+   "reasoning": 7207,
+   "ms": 49914,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T14",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc2 leaf order al,gl,sl"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6309,
+   "output": 19077,
+   "reasoning": 18915,
+   "ms": 141083,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T15",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "cvp not a pair"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6302,
+   "output": 24757,
+   "reasoning": 24663,
+   "ms": 176218,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T16",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T17",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc1.api still there",
+    "collateral: removed dc2.al--dc2.api"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6302,
+   "output": 15847,
+   "reasoning": 15753,
+   "ms": 113774,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T18",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T19",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc1: no firewall pair",
+    "dc1: no border-fw link",
+    "dc1: no fw-spine link",
+    "dc1: direct border-spine link left",
+    "dc2: no firewall pair",
+    "dc2: no border-fw link",
+    "dc2: no fw-spine link",
+    "dc2: direct border-spine link left"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6322,
+   "output": 15087,
+   "reasoning": 14945,
+   "ms": 106291,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T20",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "no backhaul to dc2",
+    "not managed by CloudVision",
+    "no ISP peering"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6328,
+   "output": 7631,
+   "reasoning": 7503,
+   "ms": 53716,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T21",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "upload hops net.upl>net.isp>dc1.be>dc1.sp>dc1.al>dc1.api and no explanation"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6314,
+   "output": 2331,
+   "reasoning": 2256,
+   "ms": 23150,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  }
+ ]
+}

@@ -222,6 +222,17 @@ implementation is in `app/agent/canvas/` (see its README).
 
 ---
 
+## Canvas copilot editing (R9, ADR 0003) [PROVEN on the R9 bench]
+
+- **One intent-level tool per kind of change**, including the rare ones: flows, a single BoM/risk row, single ↔ pair.
+  A missing tool makes the agent improvise: delete and re-add, rebuild a panel in 19 steps.
+- **Every write result reports new inconsistencies:** broken flow hops, nodes left unlinked, BoM drift. Without it,
+  removals are silently incomplete.
+- **Tell the model what it already did this turn.** A snapshot refreshed inside the current message otherwise makes a
+  request like "double X" look pending forever.
+- **Dependent edits go one write per step**, with the state echoed back after each.
+- Not needed: fewer tools, raw-IR batch editing, one-call edits for compound changes, more thinking, a bigger model.
+
 ## Do NOT build (tested, did not pay off)
 
 | Anti-pattern | Evidence |

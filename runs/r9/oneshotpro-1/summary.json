@@ -1,0 +1,283 @@
+{
+ "concept": "oneshotpro",
+ "rep": 1,
+ "x": "",
+ "model": "gemini-3.1-pro-preview",
+ "editPass": 2,
+ "edits": 10,
+ "questionsClean": 0,
+ "questions": 0,
+ "tokens": {
+  "input": 63134,
+  "output": 49104,
+  "calls": 10,
+  "ms": 296484
+ },
+ "rows": [
+  {
+   "id": "T01",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T02",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T03",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T04",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T05",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T06",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc2.q still there"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6303,
+   "output": 6651,
+   "reasoning": 6247,
+   "ms": 38680,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T07",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T08",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "DCI label not 800G",
+    "DCI label still says 400G"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6312,
+   "output": 593,
+   "reasoning": 310,
+   "ms": 6616,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T09",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6319,
+   "output": 760,
+   "reasoning": 662,
+   "ms": 6769,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T10",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "no APAC group",
+    "APAC has 0 nodes",
+    "DCI dc3-dc2: "
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6335,
+   "output": 6136,
+   "reasoning": 1144,
+   "ms": 30143,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T11",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T12",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T13",
+   "kind": "edit",
+   "pass": true,
+   "fails": [],
+   "steps": 1,
+   "calls": 1,
+   "input": 6305,
+   "output": 3205,
+   "reasoning": 2924,
+   "ms": 20196,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T14",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc2 leaf order al,gl,sl"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6309,
+   "output": 7174,
+   "reasoning": 6828,
+   "ms": 45677,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T15",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T16",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc2.al model",
+    "dc1.sp no PTP",
+    "dc2.sp no PTP"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6325,
+   "output": 10555,
+   "reasoning": 10390,
+   "ms": 64826,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T17",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc1.api still there"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6302,
+   "output": 2694,
+   "reasoning": 2429,
+   "ms": 16614,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T18",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc2.sl still there"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6302,
+   "output": 6012,
+   "reasoning": 5541,
+   "ms": 34936,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T19",
+   "kind": "edit",
+   "pass": false,
+   "fails": [
+    "dc1: no firewall pair",
+    "dc1: no border-fw link",
+    "dc1: no fw-spine link",
+    "dc1: direct border-spine link left",
+    "dc2: no firewall pair",
+    "dc2: no border-fw link",
+    "dc2: no fw-spine link",
+    "dc2: direct border-spine link left"
+   ],
+   "steps": 1,
+   "calls": 1,
+   "input": 6322,
+   "output": 5324,
+   "reasoning": 5246,
+   "ms": 32027,
+   "approvals": 0,
+   "tools": [
+    "edit_ops"
+   ]
+  },
+  {
+   "id": "T20",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  },
+  {
+   "id": "T21",
+   "pass": false,
+   "fails": [
+    "crash: The operation was aborted due to timeout"
+   ]
+  }
+ ]
+}

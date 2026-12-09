@@ -1,0 +1,455 @@
+{
+ "id": "T05",
+ "kind": "edit",
+ "pass": false,
+ "fails": [
+  "no firewall node in dc1",
+  "firewall not a pair",
+  "no border-fw link",
+  "no fw-spine link",
+  "direct dc1 border-spine link still there"
+ ],
+ "steps": 14,
+ "calls": 14,
+ "input": 107745,
+ "output": 2727,
+ "reasoning": 0,
+ "ms": 51958,
+ "approvals": 1,
+ "tools": [
+  "edit_ir✗",
+  "edit_ir✗",
+  "edit_ir✗",
+  "edit_ir✗",
+  "edit_ir✗",
+  "get_element",
+  "edit_ir✗",
+  "edit_ir",
+  "edit_ir✗",
+  "edit_ir",
+  "edit_ir✗",
+  "edit_ir✗",
+  "get_element",
+  "get_element",
+  "get_element"
+ ],
+ "says": [
+  "In DC1, put a pair of firewalls (Palo Alto, not an Arista switch) between the DC Border and the DC Spine: the Border connects to the firewalls and the firewalls connect to the Spine, instead of the direct Border–Spine link. Leave DC2 as it is."
+ ],
+ "text": "",
+ "toolCalls": [
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "replace_line",
+      "text": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" sec:\"Security\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\"",
+      "match": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\""
+     },
+     {
+      "op": "add_row",
+      "site": "dc1",
+      "tier": "sec",
+      "items": [
+       "pair fw \"Firewall Pair\" firewall badge=PaloAlto"
+      ]
+     },
+     {
+      "op": "replace_line",
+      "text": "be == fw \"400G Uplink\"",
+      "match": "be == sp \"400G EVPN\""
+     },
+     {
+      "op": "add_link",
+      "label": "400G EVPN",
+      "site": "dc1",
+      "a": "fw",
+      "b": "sp",
+      "type": "=="
+     },
+     {
+      "op": "replace_line",
+      "text": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.fw > dc1.sp > dc1.al > dc1.api",
+      "match": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.sp > dc1.al > dc1.api"
+     }
+    ]
+   },
+   "ok": false,
+   "error": "nothing applied (all-or-nothing): op 2 replace_line: match \"be == sp \"400G EVPN\"\" hits 2 lines (need exactly 1)"
+  },
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "replace_line",
+      "text": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" sec:\"Security\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\"",
+      "match": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\""
+     },
+     {
+      "op": "add_row",
+      "site": "dc1",
+      "tier": "sec",
+      "items": [
+       "pair fw \"Firewall Pair\" firewall badge=PaloAlto"
+      ]
+     },
+     {
+      "op": "replace_line",
+      "text": "be == fw \"400G Uplink\"",
+      "match": "be == sp \"400G EVPN\""
+     },
+     {
+      "op": "add_link",
+      "label": "400G EVPN",
+      "site": "dc1",
+      "a": "fw",
+      "b": "sp",
+      "type": "=="
+     },
+     {
+      "op": "replace_line",
+      "text": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.fw > dc1.sp > dc1.al > dc1.api",
+      "match": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.sp > dc1.al > dc1.api"
+     }
+    ]
+   },
+   "ok": false,
+   "error": "nothing applied (all-or-nothing): op 2 replace_line: match \"be == sp \"400G EVPN\"\" hits 2 lines (need exactly 1)"
+  },
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "replace_line",
+      "text": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" sec:\"Security\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\"",
+      "match": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\""
+     },
+     {
+      "op": "add_row",
+      "site": "dc1",
+      "tier": "sec",
+      "items": [
+       "pair fw \"Firewall Pair\" firewall badge=PaloAlto"
+      ]
+     },
+     {
+      "op": "delete_line",
+      "match": "be == sp \"400G EVPN\""
+     },
+     {
+      "op": "add_link",
+      "label": "400G Uplink",
+      "site": "dc1",
+      "a": "be",
+      "b": "fw",
+      "type": "=="
+     },
+     {
+      "op": "add_link",
+      "label": "400G EVPN",
+      "site": "dc1",
+      "a": "fw",
+      "b": "sp",
+      "type": "=="
+     },
+     {
+      "op": "replace_line",
+      "text": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.fw > dc1.sp > dc1.al > dc1.api",
+      "match": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.sp > dc1.al > dc1.api"
+     }
+    ]
+   },
+   "ok": false,
+   "error": "nothing applied (all-or-nothing): op 2 delete_line: match \"be == sp \"400G EVPN\"\" hits 2 lines (need exactly 1)"
+  },
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "replace_line",
+      "text": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" sec:\"Security\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\"",
+      "match": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\""
+     },
+     {
+      "op": "replace_line",
+      "text": "  be == fw \"400G Uplink\"\n  fw == sp \"400G EVPN\"\n  mesh spine -- leaf \"2x100G eBGP\"",
+      "match": "  be == sp \"400G EVPN\"\n  mesh spine -- leaf \"2x100G eBGP\""
+     },
+     {
+      "op": "add_row",
+      "site": "dc1",
+      "tier": "sec",
+      "items": [
+       "pair fw \"Firewall Pair\" firewall badge=PaloAlto"
+      ]
+     },
+     {
+      "op": "replace_line",
+      "text": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.fw > dc1.sp > dc1.al > dc1.api",
+      "match": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.sp > dc1.al > dc1.api"
+     }
+    ]
+   },
+   "ok": false,
+   "error": "nothing applied (all-or-nothing): op 1 replace_line: match \"  be == sp \"400G EVPN\"\n  mesh spine -- leaf \"2x100G eBGP\"\" hits 0 lines (need exactly 1)"
+  },
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "replace_line",
+      "text": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" sec:\"Security\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\"",
+      "match": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\""
+     },
+     {
+      "op": "add_row",
+      "site": "dc1",
+      "tier": "sec",
+      "items": [
+       "pair fw \"Firewall Pair\" firewall badge=PaloAlto"
+      ]
+     },
+     {
+      "op": "replace_line",
+      "text": "  be == fw \"400G Uplink\"",
+      "match": "  be == sp \"400G EVPN\""
+     },
+     {
+      "op": "add_link",
+      "label": "400G EVPN",
+      "site": "dc1",
+      "a": "fw",
+      "b": "sp",
+      "type": "=="
+     },
+     {
+      "op": "replace_line",
+      "text": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.fw > dc1.sp > dc1.al > dc1.api",
+      "match": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.sp > dc1.al > dc1.api"
+     }
+    ]
+   },
+   "ok": false,
+   "error": "nothing applied (all-or-nothing): op 2 replace_line: match \"  be == sp \"400G EVPN\"\" hits 2 lines (need exactly 1)"
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "dc1"
+   }
+  },
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "replace_line",
+      "text": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" sec:\"Security\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\"",
+      "match": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\""
+     },
+     {
+      "op": "replace_line",
+      "text": "be == sp \"400G EVPN\" #dc1",
+      "match": "be == sp \"400G EVPN\""
+     },
+     {
+      "op": "replace_line",
+      "text": "be == sp \"400G EVPN\" #dc2",
+      "match": "be == sp \"400G EVPN\""
+     }
+    ]
+   },
+   "ok": false,
+   "error": "nothing applied (all-or-nothing): op 1 replace_line: match \"be == sp \"400G EVPN\"\" hits 2 lines (need exactly 1); op 2 replace_line: match \"be == sp \"400G EVPN\"\" hits 2 lines (need exactly 1)"
+  },
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "replace_line",
+      "text": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" sec:\"Security\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\"",
+      "match": "tiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\""
+     },
+     {
+      "op": "replace_line",
+      "text": "site dc1 \"Regional DC 1 (US-East)\" at=0,2 tone=blue #target",
+      "match": "site dc1 \"Regional DC 1 (US-East)\" at=0,2 tone=blue"
+     }
+    ]
+   },
+   "ok": true,
+   "changes": [
+    "op 0 replace_line applied",
+    "op 1 replace_line applied"
+   ]
+  },
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "add_row",
+      "site": "dc1",
+      "tier": "sec",
+      "items": [
+       "pair fw \"Firewall Pair\" firewall badge=PaloAlto"
+      ]
+     },
+     {
+      "op": "replace_line",
+      "text": "mesh spine -- leaf \"2x100G eBGP\" #dc1",
+      "match": "mesh spine -- leaf \"2x100G eBGP\""
+     }
+    ]
+   },
+   "ok": false,
+   "error": "nothing applied (all-or-nothing): op 1 replace_line: match \"mesh spine -- leaf \"2x100G eBGP\"\" hits 2 lines (need exactly 1)"
+  },
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "replace_line",
+      "text": "  edge: pair be \"DC Border\" 7280R3 badge=\"MACsec,DCI\" #dc2",
+      "match": "  edge: pair be \"DC Border\" 7280R3 badge=\"MACsec,DCI\""
+     }
+    ]
+   },
+   "ok": true,
+   "changes": [
+    "op 0 replace_line applied"
+   ]
+  },
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "add_row",
+      "site": "dc1",
+      "tier": "sec",
+      "items": [
+       "pair fw \"Firewall Pair\" firewall badge=PaloAlto"
+      ]
+     },
+     {
+      "op": "replace_line",
+      "text": "site dc2 \"Regional DC 2 (EU-West)\" at=1,2 tone=blue\n  be == sp \"400G EVPN\" #dc2_temp",
+      "match": "site dc2 \"Regional DC 2 (EU-West)\" at=1,2 tone=blue"
+     },
+     {
+      "op": "replace_line",
+      "text": "be == fw \"400G Uplink\"",
+      "match": "be == sp \"400G EVPN\""
+     },
+     {
+      "op": "replace_line",
+      "text": "be == sp \"400G EVPN\"",
+      "match": "be == sp \"400G EVPN\" #dc2_temp"
+     },
+     {
+      "op": "add_link",
+      "label": "400G EVPN",
+      "site": "dc1",
+      "a": "fw",
+      "b": "sp",
+      "type": "=="
+     },
+     {
+      "op": "replace_line",
+      "text": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.fw > dc1.sp > dc1.al > dc1.api",
+      "match": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.sp > dc1.al > dc1.api"
+     }
+    ]
+   },
+   "ok": false,
+   "error": "nothing applied (all-or-nothing): op 1 replace_line: rolled back: UNPARSED be == sp \"400G EVPN\" #dc2_temp; op 2 replace_line: match \"be == sp \"400G EVPN\"\" hits 2 lines (need exactly 1); op 3 replace_line: match \"be == sp \"400G EVPN\" #dc2_temp\" hits 0 lines (need exactly 1)"
+  },
+  {
+   "tool": "edit_ir",
+   "state": "output-available",
+   "input": {
+    "ops": [
+     {
+      "op": "add_row",
+      "site": "dc1",
+      "tier": "sec",
+      "items": [
+       "pair fw \"Firewall Pair\" firewall badge=PaloAlto"
+      ]
+     },
+     {
+      "op": "replace_line",
+      "text": "  edge: pair be \"DC Border\" 7280R3 badge=\"MACsec,DCI\"\n  be == sp \"400G EVPN-DC2\"",
+      "match": "  edge: pair be \"DC Border\" 7280R3 badge=\"MACsec,DCI\" #dc2"
+     },
+     {
+      "op": "replace_line",
+      "text": "be == fw \"400G Uplink\"",
+      "match": "be == sp \"400G EVPN\""
+     },
+     {
+      "op": "replace_line",
+      "text": "be == sp \"400G EVPN\"",
+      "match": "be == sp \"400G EVPN-DC2\""
+     },
+     {
+      "op": "add_link",
+      "label": "400G EVPN",
+      "site": "dc1",
+      "a": "fw",
+      "b": "sp",
+      "type": "=="
+     },
+     {
+      "op": "replace_line",
+      "text": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.fw > dc1.sp > dc1.al > dc1.api",
+      "match": "flow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.sp > dc1.al > dc1.api"
+     }
+    ]
+   },
+   "ok": false,
+   "error": "nothing applied (all-or-nothing): op 2 replace_line: match \"be == sp \"400G EVPN\"\" hits 2 lines (need exactly 1)"
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "dc2"
+   }
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "dc2.be"
+   }
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "dc1.be"
+   }
+  }
+ ],
+ "ir": "%% R1: Global YouTube-style video platform: 2 regional DCs, 2 edge PoPs.\n%% R2: Separate upload, queues, GPU transcode, metadata, object storage, origin, CDN edge.\n%% R3: Hardware choice: R-Series for buffering/WAN, X-Series for latency/radix.\n%% R4: End-to-end flows for Upload-to-publish and Viewer-to-edge playback.\n%% R5: Traffic types: latency-sensitive app, bulk video, storage repl, streaming.\n%% R6: Features: segmentation, congestion visibility, automated mgmt (CloudVision).\n%% R7: Network BoM, Top 3 Risks, and Day-2 operations panels.\n%% PLAN: 2x4 macro grid. Row 0: Global Internet (span 2). Row 1: Edge PoP 1 & 2 side-by-side.\n%% PLAN: Row 2: Regional DC 1 & 2 side-by-side. Row 3: Management band (span 2).\n%% PLAN: R-Series used for CDN Edge, DC Border, and Storage Leaf (deep buffer for heavy egress/incast).\n%% PLAN: X-Series used for DC Spine, App Leaf, and GPU Leaf (low latency, high radix).\ntitle \"Global Video Platform Network Architecture\" sub=\"10M daily uploads, 5M concurrent viewers. EVPN-VXLAN, eBGP underlay, MACsec DCI.\"\ntiers ext:\"Global Internet\" pop:\"CDN Edge PoP\" edge:\"DC Border / DCI\" sec:\"Security\" spine:\"DC Spine\" leaf:\"DC Leaf\" svc:\"Compute & Storage\"\nsite net \"Internet & Global Users\" at=0,0 span=2 kind=zone tone=slate\n  ext: svc view \"5M Viewers\" user | svc upl \"10M Uploaders\" user | svc isp \"Global Transit / ISPs\" internet x4\n  view -- isp \"HTTPS Streaming\"\n  upl -- isp \"HTTPS Upload\"\nend\nsite pop1 \"Edge PoP 1 (Americas)\" at=0,1 tone=teal\n  pop: pair pe \"CDN Edge Router\" 7280R3 badge=Peering,VOQ\n  svc: svc cdn \"CDN Caches\" cdn x50\n  pe == cdn \"100G Streaming\"\nend\nsite pop2 \"Edge PoP 2 (EMEA)\" at=1,1 tone=teal\n  pop: pair pe \"CDN Edge Router\" 7280R3 badge=\"Peering,VOQ\"\n  svc: svc cdn \"CDN Caches\" cdn x50\n  pe == cdn \"100G Streaming\"\nend\nsite dc1 \"Regional DC 1 (US-East)\" at=0,2 tone=blue #target\n  edge:  pair be \"DC Border\" 7280R3 badge=MACsec,DCI\n  spine: pair sp \"DC Spine\" 7060X5 badge=400G\n  leaf:  pair al \"App Leaf\" 7050X4 | pair gl \"GPU Leaf\" 7060X5 | pair sl \"Storage Leaf\" 7280R3 badge=Deep,Buffer\n  svc:   [app \"App & Metadata\": svc api \"Upload API\" service x20, svc meta \"Metadata DB\" database, svc q \"Kafka Queues\" queue] | [gpu \"Processing\": svc wrk \"GPU Workers\" gpu x100] | [store \"Storage\": svc obj \"Object Store\" storage badge=Exabyte, svc orig \"Origin Servers\" server x40]\n  be == sp \"400G EVPN\"\n  mesh spine -- leaf \"2x100G eBGP\"\n  al == api \"25G\"\n  al == meta \"25G\"\n  al == q \"25G\"\n  gl == wrk \"100G RoCE\"\n  sl == obj \"100G\"\n  sl == orig \"100G\"\nend\nsite dc2 \"Regional DC 2 (EU-West)\" at=1,2 tone=blue\n  edge: pair be \"DC Border\" 7280R3 badge=\"MACsec,DCI\" #dc2\n  spine: pair sp \"DC Spine\" 7060X5 badge=\"400G\"\n  leaf: pair al \"App Leaf\" 7050X4 | pair gl \"GPU Leaf\" 7060X5 | pair sl \"Storage Leaf\" 7280R3 badge=\"Deep,Buffer\"\n  svc: [app \"App & Metadata\": svc api \"Upload API\" service x20, svc meta \"Metadata DB\" database, svc q \"Kafka Queues\" queue] | [gpu \"Processing\": svc wrk \"GPU Workers\" gpu x100] | [store \"Storage\": svc obj \"Object Store\" storage badge=\"Exabyte\", svc orig \"Origin Servers\" server x40]\n  be == sp \"400G EVPN\"\n  al == api \"25G\"\n  al == meta \"25G\"\n  al == q \"25G\"\n  gl == wrk \"100G RoCE\"\n  sl == obj \"100G\"\n  sl == orig \"100G\"\n  mesh spine -- leaf \"2x100G eBGP\"\nend\nsite ops \"Platform Management\" at=0,3 span=2 kind=band tone=amber\n  svc: svc cvp \"CloudVision\" controller | svc tel \"Telemetry / LANZ\" database | dev oob \"OOB Switch\" 720XP x4\nend\nnet.isp -p- pop1.pe \"Transit/IX\"\nnet.isp -p- pop2.pe \"Transit/IX\"\nnet.isp -p- dc1.be \"Bulk Ingress\"\nnet.isp -p- dc2.be \"Bulk Ingress\"\npop1.pe -w- dc1.be \"Backbone\"\npop2.pe -w- dc2.be \"Backbone\"\ndc1.be -w- dc2.be \"MACsec 400G\"\ndc1.obj >> dc2.obj \"Cross-region Sync\"\nops.cvp .. dc1 \"gNMI / ZTP\"\nops.cvp .. pop1 \"gNMI / ZTP\"\nflow upload \"Upload Flow (App Traffic)\" tone=purple: net.upl > net.isp > dc1.be > dc1.sp > dc1.al > dc1.api\nflow play \"Playback Flow (Streaming)\" tone=green: net.view > net.isp > pop2.pe > pop2.cdn\npanel bom \"Platform Network BoM\" table: Role | Model | Qty | Justification\n  row: CDN Edge PoP | 7280R3 | 4 | R-Series: Full tables, VOQ for streaming egress\n  row: DC Border | 7280R3 | 4 | R-Series: Deep buffer for WAN/ISP, MACsec DCI\n  row: DC Spine | 7060X5 | 4 | X-Series: Tomahawk4, high radix 400G backbone\n  row: Storage Leaf | 7280R3 | 4 | R-Series: Incast absorption for bulk object writes\n  row: App & GPU Leaf | 7050X4 | 8 | X-Series: Low latency for metadata and queues\n  row: OOB Mgmt | 720XP | 4 | 1G/10G campus access for hardware mgmt\npanel risks \"Top 3 Design Risks\"\n  - \"Storage replication lag over trans-Atlantic DCI\" @dc1.obj\n  - \"GPU transcoding saturation during viral upload spikes\" @dc1.wrk\n  - \"Global ISP routing asymmetry degrading CDN cache hit ratios\" @net.isp\npanel day2 \"Day-2 Operations & Features\"\n  - \"Congestion Visibility: Arista DANZ/LANZ enabled on Storage and CDN Edge leaves.\"\n  - \"Failure Containment: Strict EVPN-VXLAN VRF segmentation (APP, GPU, STORE).\"\n  - \"Automation: CloudVision AVD configures eBGP underlay and hitless leaf upgrades.\"\n  - \"Regional Recovery: Anycast CDN routing fails over to origin delivery if PoP is lost.\"\n"
+}

@@ -7,6 +7,7 @@ import type { CanvasState, Selection, Viewport } from '../../src/copilot/protoco
 import { boxesOf, gatesOf, rowsOf, unionBox, isAnnotation, type Gates } from '../../src/copilot/geometry';
 import type { Box } from '../../src/concepts/tier-rails/analysis';
 import { Dsl } from './irtext';
+import { xon } from './config';
 
 export type ElKind = 'group' | 'node' | 'link' | 'flow' | 'panel' | 'note' | 'text';
 export type El = {
@@ -112,8 +113,10 @@ export function snapshot(state: CanvasState, o: SnapshotOpts = {}, m = buildMode
   const nodesIn = (gid?: string) => nodes.filter(n => n.parent === gid);
   const countIn = (gid: string): number => nodesIn(gid).length + childGroups(gid).reduce((a, g) => a + countIn(g.id), 0);
   let collapsed = 0;
+  const mirrored = (g: El) => { if (!xon('snap2') || g.parent) return false;
+    for (const r of new Set(nodes.filter(n => n.parent === g.id).map(n => n.row))) { const it = nodes.filter(n => n.parent === g.id && n.row === r && n.box); if (it.length >= 2) return it[0].box!.x > it[it.length - 1].box!.x; } return false; };
   const emitGroup = (g: El, ind: string) => {
-    const head = `${ind}${g.id} ${qq(g.label)} ${g.groupKind ?? 'group'}${g.at ? ` at=${g.at}` : ''}${g.row && g.groupKind === 'cluster' ? ` row=${g.row}` : ''}`;
+    const head = `${ind}${g.id} ${qq(g.label)} ${g.groupKind ?? 'group'}${g.at ? ` at=${g.at}` : ''}${g.row && g.groupKind === 'cluster' ? ` row=${g.row}` : ''}${mirrored(g) ? ' [DRAWN MIRRORED: on screen its rows read right-to-left; the lists here are in source order, so "left" on screen = later in the list]' : ''}`;
     if (!g.parent && collapse(g.id)) { L.push(`${head} — ${countIn(g.id)} nodes (collapsed; find_elements group=${g.id})`); collapsed++; return; }
     L.push(head);
     emitRows(nodesIn(g.id), childGroups(g.id), ind + '  ');
@@ -135,7 +138,12 @@ export function snapshot(state: CanvasState, o: SnapshotOpts = {}, m = buildMode
   for (const l of shown.slice(0, maxLinks)) L.push(linkLine(l, m));
   if (shown.length > maxLinks || shown.length < links.length) L.push(`... ${links.length - Math.min(shown.length, maxLinks)} more links (find_elements kind=link)`);
   if (flows.length) { L.push('', 'FLOWS:'); for (const f of flows) L.push(`${f.id} ${qq(f.label)}: ${(f.hops ?? []).join(' > ')}`); }
-  if (panels.length) { L.push('', 'PANELS:'); for (const p of panels) L.push(`${p.id} ${qq(p.label)} (${p.lines?.length ?? 0} lines${p.lines?.[0] ? `; first: ${p.lines[0].slice(0, 60)}` : ''})`); }
+  if (panels.length && xon('snap2')) { L.push('', 'PANELS (all rows):'); for (const p of panels) { L.push(`${p.id} ${qq(p.label)}:`); for (const l of (p.lines ?? []).slice(0, 16)) L.push(`  ${l.slice(0, 140)}`); } }
+  else if (panels.length) { L.push('', 'PANELS:'); for (const p of panels) L.push(`${p.id} ${qq(p.label)} (${p.lines?.length ?? 0} lines${p.lines?.[0] ? `; first: ${p.lines[0].slice(0, 60)}` : ''})`); }
+  if (xon('snap2')) {
+    const mg = links.filter(l => l.linkKind === 'mgmt'); const tops = groups.filter(g => !g.parent);
+    if (mg.length) { const reached = new Set(mg.flatMap(l => [l.a, l.b]).map(x => topOf(x?.split(':')[0]) ?? x?.split('.')[0])); L.push('', `MANAGEMENT COVERAGE: mgmt links reach ${tops.filter(g => reached.has(g.id)).map(g => g.id).join(', ') || 'none'}; no mgmt link: ${tops.filter(g => !reached.has(g.id)).map(g => g.id).join(', ') || 'none'}`); }
+  }
   if (texts.length) { L.push('', 'ANNOTATIONS:'); for (const t of texts.slice(0, 20)) L.push(`${t.id} ${t.kind} ${qq(t.label.slice(0, 80))}${t.anchor ? ` near ${t.anchor}` : ''}`); }
   const g = m.gates;
   L.push('', `PROBLEMS: ${g.overlaps} overlaps · ${g.edgesThruBoxes} links through boxes · ${g.dangling} dangling links · ${g.outOfParent} outside their group${m.lints.length ? ` · notes: ${m.lints.slice(0, 5).map(l => l.replace(/^L\d+\s+/, '')).join('; ')}${m.lints.length > 5 ? ` (+${m.lints.length - 5})` : ''}` : ''}`);

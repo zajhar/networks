@@ -285,6 +285,29 @@ All three modes produced the same content changes.
 
 ---
 
+## 8b. Agentic editing in the canvas copilot (R9, `35-agentic-editing.md`, ADR 0003)
+
+21 compound edits on generated diagrams, checked structurally with a collateral check; Gemini 3.8 Flash; 2–3 runs each.
+
+| Variant | Edit pass | $ / run |
+|---|---|---|
+| Copilot before R9 (18 granular tools) | 81 % | 0.65 |
+| Fewer tools (10) | 74 % | 0.35 |
+| Raw IR + one batch edit tool | 62 % | 1.01 |
+| One call, no agent (Flash / Pro) | 16 % / 2 of 10 completed (11 of 21 timed out) | 0.80 / 0.72 |
+| More thinking / Pro copilot | 79 % / 76 % | 1.00 / 1.25 |
+| + missing tools (flow, panel row, pair toggle) | 90 % | 0.44 |
+| **+ missing tools + consistency feedback + turn log + sequential dependent writes (new default)** | **100 %** | **0.40** |
+
+- ➕ Granular intent-level tools beat simplification and bulk text edits. The failures were missing capabilities and
+  invisible side effects, not the number of tools.
+- ➖ Two agent-loop traps:
+  - "double X" re-applied after every refreshed snapshot (fixed by the turn log);
+  - parallel dependent writes undoing each other (fixed by one write per step plus the state echo).
+- ➖ The question bench was too easy: every variant scored ≈ 2/2.
+
+---
+
 ## 9. Knowledge: devices and network design
 
 - **Device catalog.**
