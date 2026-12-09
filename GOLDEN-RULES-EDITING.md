@@ -157,6 +157,11 @@ write per step. Independent changes may go in parallel. [R9: swap 3/6 → 3/3]
 
 [R10: sweep ≈ 6.8, alignment kept 100 %; details in `MAKING-ROOM.md`]
 
+**3.5b Give the room back after every edit, in code.** Containers on the changed path shrink back to their old
+slack. Empty columns or rows across a whole level close, never below their width before the edit. An LLM polish under
+a guard (row, order and alignment kept, no growth) scored the same and costs a call. If you use one, trigger it only
+when the canvas grew a lot. A free LLM re-layout after many edits loses (5.75). [R11]
+
 **3.6 An operation never reports a change it did not make.**
 The plain-canvas "make it a redundant pair" reported success and changed nothing, so the agent told the user a
 falsehood. Fail loudly instead. [R10]
@@ -255,6 +260,7 @@ Single ablations would have rejected most of them. [R9]
 - [ ] Write results list new problems and echo the touched state (3.2, 3.3).
 - [ ] Dependent writes are sequential (3.4).
 - [ ] Edits that need room insert where asked and sweep; no auto-tidy (3.5).
+- [ ] Room no longer needed is given back by code after each edit (3.5b).
 - [ ] Every success message is backed by a real change (3.6).
 - [ ] Destructive and bulk actions need approval; approvals are signed and re-validated (4.1).
 - [ ] Artefact text is treated as data (1.4).

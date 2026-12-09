@@ -341,3 +341,26 @@ Flag parsing:
 - **Annotations, `move_nodes` and engine (Tier Rails) docs:** still slide to a free spot. Engine docs are laid out by
   the engine, and user pins are respected.
 - **The gates stay the backstop.** A sweep that still overlaps rolls back with a hint; nothing tidies automatically.
+
+---
+
+# F. Giving room back after edits (round 11, 2026-12-09): porting guide
+
+**Evidence:**
+- `knowledge/37-hybrid-room.md`, ADR 0005.
+- Over a series of 7 edits: sweep plus compaction ≈ 7.1, guarded LLM polish ≈ 7.1, sweep alone ≈ 5.3, free LLM
+  re-layout at the end 5.75.
+
+| Piece | Files |
+|---|---|
+| `compactAfter(before, doc, touched)` runs in `settle()` (plain docs, sweep mode); `compaction.on` (`DIAGRAM_COMPACT=off` disables it) | `src/copilot/geometry.ts` |
+| `place()` inside a group clamps the start to the padding (a wider box centred under a narrower anchor shifted the group to x = −4) | `src/copilot/geometry.ts` |
+| Test: a removal shrinks its group, other rows and columns stay | `agent/canvas/canvas.test.ts` |
+| Bench: series, code compaction arms, guarded-polish CLI (`guard`, `canvasText`), report | `scripts/r11/*` |
+
+## Edge cases
+
+- **The user's own white space:** a band never closes below its width before the edit.
+- **A user-enlarged group:** it keeps the slack it had before the edit.
+- **Gaps that sweep opens in other rows:** they stay, because only bands across the whole sibling set close. This is
+  the one thing a (guarded) LLM polish did better.

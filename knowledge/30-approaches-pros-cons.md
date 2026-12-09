@@ -325,6 +325,22 @@ All three modes produced the same content changes.
 
 ---
 
+## 8d. Hybrid: code makes room, then LLM polish or code compaction (R11, `37-hybrid-room.md`, ADR 0005)
+
+| After each edit (series of 7) | Blind judges |
+|---|---|
+| Sweep, then code compaction (default) | 6.75 / 7.5 |
+| Sweep, then guarded LLM polish (every edit / triggered) | 7.25 / 7.0 · 7.0 |
+| Sweep alone | 6.25 / 4.25 |
+| Free LLM re-layout at the end | 5.75 |
+
+- ➕ Compaction is free and deterministic.
+- ➕ A guarded polish is safe: Sonnet was never rejected.
+- ➖ The LLM adds nothing measurable over code.
+- ➖ A free re-layout re-arranges the diagram.
+
+---
+
 ## 9. Knowledge: devices and network design
 
 - **Device catalog.**

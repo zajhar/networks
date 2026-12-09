@@ -8,7 +8,8 @@ These are instructions for implementers. They also describe the behaviour to exp
 - Claude Sonnet as the layout LLM;
 - blind Opus and Sonnet judges.
 
-Evidence: `knowledge/36-making-room.md`. Decision: `knowledge/adr/0004-sweep-make-room.md`. General editing rules:
+Evidence: `knowledge/36-making-room.md` (round 10) and `knowledge/37-hybrid-room.md` (round 11, hybrid and series of
+edits). Decisions: ADR 0004 (sweep) and ADR 0005 (compaction after edits). General editing rules:
 `GOLDEN-RULES-EDITING.md`.
 
 ---
@@ -23,6 +24,12 @@ else moves.
 - **Never** let the new element slide away from where the user asked.
 - **Never** ask an LLM to repair only the colliding part.
 - **An LLM layout pass is opt-in:** run it only when the user asks to re-arrange or tidy something.
+
+**Round 11 addition: after every edit, code gives back room that is no longer needed (`compactAfter`).**
+- A group shrinks back to the slack it had before.
+- An empty column or row across the whole canvas level closes, but never below its width before the edit.
+- Over a series of 7 edits, sweep plus compaction scored ≈ 7.1, against ≈ 5.3 for sweep alone. A guarded LLM polish
+  scored the same as compaction (≈ 7.1), so it adds a model call and no measurable value.
 
 | Strategy | Judges (1–10) | Use it? |
 |---|---|---|
@@ -54,9 +61,12 @@ edit (add node / pair / group / copy site / bigger box)
   ├─ 4. did the parent container grow?
   │      yes → fit the parent to its children, then SWEEP at the parent's level (repeat up to the top)
   │
-  ├─ 5. re-route the links whose ends moved
+  ├─ 5. compact (round 11): the groups on the changed parent chains shrink back to their old slack; empty
+  │      columns / rows across a whole sibling set that the edit opened close to max(40 px, their old width)
   │
-  └─ 6. gates: 0 overlaps, 0 children outside their parent, no new links through boxes
+  ├─ 6. re-route the links whose ends moved
+  │
+  └─ 7. gates: 0 overlaps, 0 children outside their parent, no new links through boxes
          fail → roll back with a hint (other side / anchor); never auto-tidy
 ```
 
@@ -94,6 +104,12 @@ What does not sweep:
 9. **Keep the gates as the last line of defence.** If a sweep still ends in an overlap, roll back with guidance. Do
    not commit a broken canvas, and do not tidy the whole canvas automatically.
 
+10. **Give room back after every edit (compaction).** Only on the parent chains of what changed, plus the top level.
+    Never close below the band's width before the edit (the user's own white space). Never move a box to another
+    row or column.
+11. **Inside a group, never place a box before the padding.** A wider box centred under a narrower anchor otherwise
+    shifts the whole group (round 11: x = −4).
+
 ## 3. Rules for the agent (prompt and tools)
 
 1. **Name the place, never coordinates:** `group`, `row`, `anchor` and `side`. "Between A and B" means anchor A, side
@@ -120,6 +136,15 @@ the canvas much wider (area more than 1.3× or aspect ratio more than 3:1).
 | Watch for | Moving a group to a different row without being asked: 2 of 40 runs did, and judges scored those 4.5–5. Show it as a proposal the user can undo. |
 | Cost | About 6k tokens per edit (Sonnet). Accepted on the first try in 40 of 40 runs. |
 
+**Round 11, guarded polish.** If you want an LLM to tidy up after edits:
+- Run code first (sweep and compaction).
+- Let the LLM move or resize anything under a code-checked guard: no row change, no left-right swap, aligned edges
+  stay aligned, no growth, requests still met.
+- Call it only when the canvas grew more than 1.25× since the last polish (3 calls in 14 edits, score 7.0).
+- The guard lives in `scripts/r11/lib.ts`.
+- Expect no measurable gain over code compaction.
+- Do not run a free re-layout after a series of edits: it scored 5.75 because it re-arranges the user's diagram.
+
 Never give the LLM only the colliding region with the rest fixed. That forces compromises (Pod 2 moved next to the
 Spine; one group of a row moved down), and two runs made exactly the same compromise.
 
@@ -129,6 +154,7 @@ Spine; one group of a row moved down), and two runs made exactly the same compro
 |---|---|---|
 | `DIAGRAM_SPACE` (env, read once at module load; browser: `globalThis.process` is absent, so the default applies) | `sweep`, `push` (rollback), `raw` (experiments: insert and leave collisions) | `sweep` |
 | `space.mode` (runtime, `src/copilot/geometry.ts`) | Same values | From env |
+| `DIAGRAM_COMPACT` (env; runtime `compaction.on`) | `off` disables compaction after edits | on |
 
 ## 6. Porting checklist
 

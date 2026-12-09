@@ -1,7 +1,7 @@
 # LLM → network diagram: what we tested and what we learned
 
 This is a summary for people who were not part of the project: what we built, how we measured it, and the results of
-10 experiment rounds. Details, raw data and decisions are linked at the end of each section.
+11 experiment rounds. Details, raw data and decisions are linked at the end of each section.
 
 **Product.**
 - A web app for network diagrams (Lucidchart/Excalidraw-like), with a built-in Arista device catalog and a React Flow
@@ -181,6 +181,28 @@ Sonnet judges scored the results.
 The bench also found five code bugs. One of them was a "redundant pair" operation that reported success and did
 nothing. → `knowledge/36-making-room.md`, ADR 0004, instructions in `MAKING-ROOM.md`
 
+### 10. A hybrid engine: code makes room, an LLM polishes? (R11)
+
+Two series of 7 edits (including removals) plus the round-10 single edits. Claude Sonnet was the polisher; blind Opus
+and Sonnet judges scored two rounds.
+
+| After each edit | Series (1–10) |
+|---|---|
+| Sweep, then **code compaction** (groups shrink, empty bands close) | **6.75 / 7.5** |
+| Sweep, then **guarded LLM polish** (code rejects row or order changes, lost alignment, growth) | **7.25 / 7.0** |
+| Same, but only when the canvas grew more than 1.25× (3 calls instead of 14) | 7.0 |
+| Sweep alone | 6.25 / 4.25 |
+| Sweep, then one free LLM re-layout at the end | 5.75 |
+| Push (old) | 3.25 |
+
+**Learned:**
+- Sweep needs a clean-up step.
+- Code compaction is as good as the LLM polish, for free.
+- The guard never had to reject Sonnet.
+- A free LLM re-layout makes the best numbers and the worst "is it still my diagram".
+
+→ `knowledge/37-hybrid-room.md`, ADR 0005
+
 ---
 
 ## What is in the product now (defaults)
@@ -192,6 +214,7 @@ nothing. → `knowledge/36-making-room.md`, ADR 0004, instructions in `MAKING-RO
 | Layout | mirror, aligned labels, crossing-aware reorder, uplink weights | `DIAGRAM_LAYOUT=classic` |
 | Copilot | Flash, 20 tools, `tools2,consist,turnlog,seq` | `DIAGRAM_COPILOT_X=none` |
 | Making room on plain canvases | sweep (insert where asked, shift the rest) | `DIAGRAM_SPACE=push` |
+| Giving room back after edits | compaction (shrink to old slack, close empty bands the edit opened) | `DIAGRAM_COMPACT=off` |
 
 ## What we never managed to fix, or did not test
 
@@ -211,8 +234,8 @@ nothing. → `knowledge/36-making-room.md`, ADR 0004, instructions in `MAKING-RO
 |---|---|
 | All approaches with pros and cons | `knowledge/30-approaches-pros-cons.md` |
 | The recommended pipeline (recipe) | `knowledge/31-RECIPE.md` |
-| Rounds 6–10 in detail | `knowledge/32…36-*.md` |
-| Decisions | `knowledge/adr/0001…0004` |
+| Rounds 6–11 in detail | `knowledge/32…37-*.md` |
+| Decisions | `knowledge/adr/0001…0005` |
 | Live Gemini validation | `runs/live/REPORT.md` |
 | Golden rules for the whole agent (generation and editing) | `GOLDEN-RULES.md` |
 | Golden rules for the ideal editing agent, step by step | `GOLDEN-RULES-EDITING.md` |

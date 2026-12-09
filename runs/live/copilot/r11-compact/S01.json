@@ -1,0 +1,35 @@
+{
+ "id": "S01",
+ "title": "Q: SPOF",
+ "say": "What's the single point of failure in this design?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  }
+ ],
+ "text": "There are **no structural single points of failure (SPOFs)** in the core data plane of this design. Every critical switching and routing tier is built using redundant pairs:\n\n- **Peering & Transit Edge**: `oc.pr` is deployed as a redundant **7800R3 pair** with dual handoffs to IXP and Transit.\n- **Direct Connect Edge**: `oc.dc` is a redundant **7280R3 pair** terminating AWS Direct Connect.\n- **PoP Core / Spine**: `oc.sp` is an internal redundant **7800R3 pair** interconnecting edge routers, spines, and DCI.\n- **Access / Leaf Tiers**: `oc.ocal` (OCA leaf) and `studio.slf` (Media leaf) are redundant pairs with multi-chassis link aggregation (LAG/LACP) down to the appliances and compute workloads (`oc.oca`, `studio.edit`, `studio.rnd`).\n- **Studio Spine**: `studio.ssp` is a redundant **7060X5 pair**.\n\n---\n\n### Non-Fabric Single Points of Dependency to Note:\n1. **Control Plane / AWS Dependency (`aws.cp`)**: Modeled as a single cloud endpoint. While AWS control planes are regionally resilient under the hood, a full loss of Direct Connect signaling or API control isolates OCA scheduling and catalog updates.\n2. **Management Plane (`ops.cvp`, `ops.avd`, `ops.tel`)**: The management and telemetry tools are drawn as single instances rather than clustered deployments (e.g., 3-node CVP cluster), meaning an outage would impair Day-2 visibility and deployment automation, though data plane forwarding would remain intact.",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 13746,
+  "cached": 4743,
+  "output": 377,
+  "reasoning": 0
+ },
+ "ms": 6440,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

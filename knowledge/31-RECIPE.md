@@ -245,6 +245,16 @@ implementation is in `app/agent/canvas/` (see its README).
   - LLM repair of only the colliding part;
   - an LLM re-layout by default (keep it for "re-arrange this").
 
+## Giving room back after edits (R11, ADR 0005) [PROVEN on the R11 bench]
+
+- After every write on a plain canvas, run `compactAfter`:
+  - the containers on the changed parent chains shrink back to their old slack;
+  - empty full-width bands that the edit opened close to max(40 px, their old width).
+- Never place a box before the group padding.
+- An LLM polish is optional. If you use it, add a code guard (row, order and alignment kept, no growth) and a trigger
+  (canvas grew more than 1.25×).
+- No free re-layout after edits.
+
 ## Do NOT build (tested, did not pay off)
 
 | Anti-pattern | Evidence |

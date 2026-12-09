@@ -298,3 +298,16 @@ test('plain create_group without parent: new top-level group at anchor/side, mem
   assert.ok(g && !g.parentId, 'top-level');
   assert.equal(s.state.doc.nodes.find(n => n.id === 'servers.srv1')!.parentId, 'dmz');
 });
+
+test('compactAfter (round 11): a removal gives its room back, keeps rows and the user\'s own white space', async () => {
+  const fix = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../../scripts/r10/fix-campus.json'), 'utf8')) as AppDiagram;
+  const w0 = fix.nodes.find(n => n.id === 'dmz')!.width!; const x0 = fix.nodes.find(n => n.id === 'mgmt')!.position.x;
+  const { s } = await op({ doc: fix }, 'remove_elements', d => ops.removeElements(d, ['dmz.px']));
+  const dmz = s.state.doc.nodes.find(n => n.id === 'dmz')!;
+  assert.ok(dmz.width! < w0 - 150, `DMZ shrank around its firewall (${w0} -> ${dmz.width})`);
+  assert.equal(s.state.doc.nodes.find(n => n.id === 'mgmt')!.position.x, x0, 'other rows untouched');
+  assert.equal(gatesOf(s.state.doc).overlaps, 0);
+  // a removal in a row does not pull a group out of its column: a band only closes if it spans the whole sibling set
+  const { s: s2 } = await op({ doc: fix }, 'remove_elements', d => ops.removeElements(d, ['voice']));
+  assert.deepEqual(s2.state.doc.nodes.find(n => n.id === 'wifi')!.position, fix.nodes.find(n => n.id === 'wifi')!.position);
+});

@@ -1,0 +1,42 @@
+{
+ "id": "S03",
+ "title": "Q: BoM consistency",
+ "say": "Is the BoM consistent with what is drawn?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "panel:bom"
+   }
+  }
+ ],
+ "text": "**No, the BoM has two discrepancies with the canvas:**\n\n- **7280R3 (under-counted in BoM):** The BoM lists **32**, but there are **34** drawn:\n  - `oc.ocal` (OCA Leaf): pair × 16 = 32 switches\n  - `oc.dc` (AWS DX Edge): pair = 2 switches *(missing from the BoM)*\n- **7800R3 (over-counted in BoM):** The BoM lists **8** (4 Peering Edge + 4 PoP Core/Spine), but only **4** switches are drawn:\n  - `oc.pr` (Peering Edge): 1 pair = 2 switches\n  - `oc.sp` (PoP Core Spine): 1 pair = 2 switches\n\n*(All other models match: `studio.ssp` has 2× 7060X5, `studio.slf` has 12× 7050X4, and `ops.oob` has 8× 720XP).*",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 20914,
+  "cached": 9699,
+  "output": 273,
+  "reasoning": 0
+ },
+ "ms": 7574,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

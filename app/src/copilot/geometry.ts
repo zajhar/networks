@@ -28,7 +28,8 @@ export const isAnnotation = (id: string) => id.startsWith('ann.');
  *         Rollback: DIAGRAM_SPACE=push.
  *  raw  : put it where asked and leave collisions (an LLM or tidy resolves them; experiment only). */
 export type SpaceMode = 'push' | 'sweep' | 'raw';
-const envSpace = () => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.DIAGRAM_SPACE;
+const envFlag = (k: string) => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[k];
+const envSpace = () => envFlag('DIAGRAM_SPACE');
 export const space = { mode: ((m => (m === 'push' || m === 'raw' ? m : 'sweep'))(envSpace())) as SpaceMode };
 export const boxesOf = (doc: AppDiagram) => absMap(doc).abs;
 export const sizeOf = (n: DNode) => nodeSize(n);
@@ -74,6 +75,9 @@ export function place(doc: AppDiagram, o: { parent?: string; anchor?: string; si
     if (!tops.length) c = { x: 0, y: 0 };
     else { c = { x: Math.max(...tops.map(b => b.x + b.w)) + 2 * STEP_X, y: Math.min(...tops.map(b => b.y)) }; side = 'below'; }
   }
+  // inside a group never start left of / above the padding: a wider box centred under a narrower anchor would make
+  // fitContainers shift the whole group left by the difference (round 11: WAN Edge at x=-4)
+  if (o.parent) c = { x: Math.max(c.x, PAD.side), y: Math.max(c.y, PAD.top) };
   // slide in the placement direction until free (push mode); sweep/raw keep the asked-for spot
   // insert=true (new devices / groups on plain docs): sweep/raw keep the asked-for spot and makeRoom shifts the rest;
   // annotations, moves and engine docs always slide (they cannot push engine-placed nodes)
@@ -266,9 +270,49 @@ export const gatesWorse = (a: Gates, b: Gates) =>
 /** Finish a plain-doc edit: fit containers of touched nodes, re-route stale edges, order parents first. */
 export function settle(before: AppDiagram | undefined, doc: AppDiagram, touched: string[] = []) {
   for (const id of touched) if (doc.nodes.some(n => n.id === id)) fitContainers(doc, id);
+  if (before && compaction.on && space.mode === 'sweep') compactAfter(before, doc, touched);
   doc.nodes = sortParents(doc.nodes);
   rerouteEdges(doc, staleEdges(before, doc));
   return doc;
+}
+
+/** Round 11: after an edit, take back the room the edit no longer needs. `DIAGRAM_COMPACT=off` disables it.
+ *  Only the containers on the parent chains of what changed (touched, removed) and the top level are compacted:
+ *  - a container that has slack beyond its content (e.g. after a removal) shrinks back to the slack it had before;
+ *  - an empty band across a WHOLE sibling set (an empty column or row) that is wider than it was before the edit
+ *    closes back to max(group gap, its old width). Order, rows and alignment are kept by construction; the user's
+ *    own white space is kept because a band never closes below its width before the edit. */
+export const compaction = { on: envFlag('DIAGRAM_COMPACT') !== 'off' };
+export function compactAfter(before: AppDiagram, doc: AppDiagram, touched: string[]) {
+  const now = new Map(doc.nodes.map(n => [n.id, n])), was = new Map(before.nodes.map(n => [n.id, n]));
+  const chain = (id: string | undefined, m: Map<string, DNode>): string[] => { const out: string[] = []; let p = id ? m.get(id)?.parentId : undefined; let g = 0; while (p && g++ < 50) { out.push(p); p = m.get(p)?.parentId; } return out; };
+  const removed = before.nodes.filter(n => !now.has(n.id)).map(n => n.id);
+  const conts = new Set<string>([...touched.flatMap(id => [id, ...chain(id, now)]).filter(id => now.get(id)?.type === 'group'), ...removed.flatMap(id => chain(id, was)).filter(id => now.has(id))]);
+  const depth = (id: string) => chain(id, now).length;
+  const ext = (kids: DNode[]) => ({ w: Math.max(...kids.map(k => k.position.x + nodeSize(k).w)), h: Math.max(...kids.map(k => k.position.y + nodeSize(k).h)) });
+  const closeBands = (parent: string | undefined) => {
+    const sib = doc.nodes.filter(n => (n.parentId ?? undefined) === parent && n.type !== 'text' && !isAnnotation(n.id) && !/^tier-\d+-/.test(n.id));
+    for (const ax of ['x', 'y'] as const) for (let g = 0; g < 20; g++) {
+      const sz = (n: DNode) => (ax === 'x' ? nodeSize(n).w : nodeSize(n).h);
+      const order = [...sib].sort((a, b) => a.position[ax] - b.position[ax]); let end = -Infinity, cut = -1;
+      for (let i = 0; i < order.length; i++) { const a = order[i].position[ax]; if (i && a - end > 40 + 1) { cut = i; break; } end = Math.max(end, a + sz(order[i])); }
+      if (cut < 0) break;
+      const L = order.slice(0, cut), Rr = order.slice(cut), a = Rr[0].position[ax];
+      const Lb = L.map(n => was.get(n.id)).filter(Boolean) as DNode[], Rb = Rr.map(n => was.get(n.id)).filter(Boolean) as DNode[];
+      const old = Lb.length && Rb.length && (Lb[0].parentId ?? undefined) === parent ? Math.min(...Rb.map(n => n.position[ax])) - Math.max(...Lb.map(n => n.position[ax] + nodeSize(n)[ax === 'x' ? 'w' : 'h'])) : 40;
+      const d = a - end - Math.max(40, old); if (d <= 1) break;
+      for (const n of Rr) n.position = { ...n.position, [ax]: R(n.position[ax] - d) };
+    }
+  };
+  for (const id of [...conts].sort((a, b) => depth(b) - depth(a))) {
+    const c = now.get(id)!; const kids = doc.nodes.filter(n => n.parentId === id); if (!kids.length) continue;
+    closeBands(id);
+    const e = ext(kids), b = was.get(id); const bk = before.nodes.filter(n => n.parentId === id);
+    const slack = b && bk.length ? { w: Math.max(PAD.side, (b.width ?? 0) - ext(bk).w), h: Math.max(PAD.bottom, (b.height ?? 0) - ext(bk).h) } : { w: PAD.side, h: PAD.bottom };
+    if ((c.width ?? 0) > e.w + slack.w + 1) c.width = R(e.w + slack.w);
+    if ((c.height ?? 0) > e.h + slack.h + 1) c.height = R(e.h + slack.h);
+  }
+  closeBands(undefined);
 }
 
 export const unionBox = (bs: Box[]): Box => {

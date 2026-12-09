@@ -1,0 +1,54 @@
+{
+ "id": "S11",
+ "title": "extend_site (engine)",
+ "say": "Add a second Open Connect PoP like the existing one, called 'Open Connect PoP 2'.",
+ "expect": "extend_site from oc",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "extend_site",
+   "state": "output-available",
+   "input": {
+    "source": "oc",
+    "label": "Open Connect PoP 2",
+    "side": "right"
+   },
+   "ok": false,
+   "error": "rolled back: the change would add overlaps 0→1, edgesThruBoxes 0→5. Try another side (below / above / left / right) or another anchor or group; do not run tidy_layout unless the user asked for it."
+  },
+  {
+   "tool": "extend_site",
+   "state": "output-available",
+   "input": {
+    "source": "oc",
+    "label": "Open Connect PoP 2",
+    "side": "below"
+   },
+   "ok": true,
+   "changes": [
+    "Added group openconnect \"Open Connect PoP 2\" like oc (grid 0,2), copied 5 external link(s)"
+   ]
+  }
+ ],
+ "text": "Added **Open Connect PoP 2** replicated directly from the primary Open Connect PoP (`oc`):\n\n- **Created group**: `openconnect` (\"Open Connect PoP 2\") positioned below `oc`\n- **Replicated tiers and nodes**:\n  - `openconnect.pr` (Peering Edge pair, 7800R3)\n  - `openconnect.dc` (AWS DX Edge pair, 7280R3)\n  - `openconnect.sp` (PoP Core Spine pair, 7800R3)\n  - `openconnect.ocal` (OCA Leaf pair, 7280R3 x16)\n  - `openconnect.oca` (Open Connect Appliances, x320)\n- **Replicated internal and external links**:\n  - Spine-leaf 400G mesh fabric and internal edge LAGs\n  - External BGP peering (`net.ixp`), Transit 400G (`net.transit`), AWS Direct Connect (`aws.cp`), DCI EVPN (`studio.ssp`), and CloudVision telemetry (`ops.cvp`)\n\n*(Note: The drawn count for 7280R3 has increased; let me know if you would like the BoM panel updated to match).*",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 21123,
+  "cached": 4751,
+  "output": 347,
+  "reasoning": 0
+ },
+ "ms": 10055,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

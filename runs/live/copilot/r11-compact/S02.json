@@ -1,0 +1,29 @@
+{
+ "id": "S02",
+ "title": "Q: explain flow",
+ "say": "Explain the video delivery flow end to end.",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [],
+ "text": "Here is the end-to-end breakdown of the **Video Delivery Flow** (`flow:stream` — *AWS API > Video Delivery*):\n\n### 1. Control Plane & Client Steering\n* **`aws.cp` (AWS Control Plane) → `oc.dc` (AWS DX Edge)**: When a subscriber requests video playback, the Netflix control plane running in AWS evaluates telemetry and steers the client to the optimal Open Connect PoP via a dedicated Direct Connect link landing on redundant **7280R3** border routers.\n\n### 2. PoP Ingestion & OCA Dispatch\n* **`oc.dc` → `oc.sp` (PoP Core Spine) → `oc.ocal` (OCA Leaf)**: The control session/dispatch instructions pass across redundant 2x100G LAG links to the modular **7800R3** spine tier, and traverse the 400G spine-leaf mesh down to the **7280R3** leaf switches.\n* **`oc.ocal` → `oc.oca` (Open Connect Appliances)**: Over 2x100G LACP bonds, the request hits the target flash/NVMe Open Connect storage server hosting the requested asset chunk.\n\n### 3. Media Ingress & Aggregation\n* **`oc.oca` → `oc.ocal` → `oc.sp`**: The storage server streams the media payload back up to the **7280R3** OCA leaf pair. The deep-buffer VOQ architecture on the 7280R3 absorbs incast bursts before forwarding traffic across the eBGP 400G fabric back into the modular **7800R3** core spine.\n\n### 4. Peering Egress & Subscriber Delivery\n* **`oc.sp` → `oc.pr` (Peering Edge)**: The stream traverses 4x400G LAG uplinks to the edge border pair (**7800R3** with FlexRoute Internet scale and AlgoMatch filtering).\n* **`oc.pr` → `net.ixp` (IXP Peering) → `net.usr` (Subscribers)**: The peering edge pushes the video stream directly across settlement-free IXP BGP peering sessions to eyeball ISPs, delivering the video directly to the end subscriber.",
+ "steps": 1,
+ "usage": {
+  "calls": 1,
+  "input": 6765,
+  "cached": 0,
+  "output": 499,
+  "reasoning": 0
+ },
+ "ms": 5956,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}
