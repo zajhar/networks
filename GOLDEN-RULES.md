@@ -1,254 +1,233 @@
-# Golden rules: the ideal editing agent
+# Golden rules: what ideal agentic behaviour looks like
 
-This file answers one question: how should an agent that **edits an existing artefact** work, so that it edits as well
-as possible? Here the artefact is a network diagram. The rules carry over to any structured document an agent changes
-in a chat: a config, a model, a plan, a form.
+These rules are distilled from 9 experiment rounds in which LLM agents generated and edited network diagrams (Gemini
+and Claude, blind A/B judging, structural checks). They apply to any agent that produces or edits a **structured
+artefact**: a diagram, a config, a document model, a form, a plan.
 
-The rules come from round 9, plus earlier live copilot runs:
-- **Round 9:** 21 compound edits, checked structurally with a collateral check; 18 agent variants; 2–3 runs each;
-  Gemini 3.8 Flash.
-- **Live copilot runs:** 17 single-turn and 21 multi-turn scenarios, approvals, prompt injection.
+Each rule carries its evidence in brackets. `Rn` is the experiment round (see `EXPERIMENTS.md`). **[hypothesis]**
+marks a rule we believe but have not measured.
 
-Evidence for each rule is in brackets. `[hypothesis]` marks a belief we have not measured. Experiment results for all
-rounds are in `EXPERIMENTS.md`; the round-9 details are in `knowledge/35-agentic-editing.md`.
-
-**The core result:**
-- The copilot went from 81 % to 100 % of edits correct, and got cheaper (0.65 $ → 0.40 $ per bench, 94 → 64 model
-  calls).
-- No change of model or prompt length did it. Four changes to **what the agent can do and what it can see**, together,
-  did.
-- Fewer tools, bulk text editing, one call without an agent, more thinking and a bigger model were all worse.
+**This file covers the whole agent: generation and editing.** The editing agent is covered in more depth, with a
+step-by-step edit turn and a shipping checklist, in **`GOLDEN-RULES-EDITING.md`**.
 
 ---
 
-## The ideal edit turn, step by step
+## Part 1: Division of labour
 
-```
-1. SEE      text snapshot of the current state, with ids
-            + "already done in this turn"  + "what the user changed by hand"
-2. DECIDE   question → answer from the snapshot, write nothing
-            ambiguous → ask one short question
-            edit → pick the intent tool for each change
-3. WRITE    one intent tool call per change
-            independent changes: in parallel; dependent changes: one per step
-4. CHECK    (code) draft → hard rules → commit or roll back with a hint
-5. FEEDBACK (code) result = what changed + what got worse because of it + the new state of the touched area
-6. REACT    fix or report the side effects; repeat 3–5 if needed (cap: 12 steps, usually 2–4)
-7. REPORT   one or two sentences: what changed, what the user should know (orphans, broken flows, approvals)
-```
+**1. The model decides *what*. Code decides *exactly how*.**
+The LLM chooses content, structure and rough placement: which sites, which tiers, what sits next to what. A
+deterministic engine computes coordinates, sizes, routing and alignment. Never ask a model for pixels or line routes.
+[R1: tiered DSL + engine ranked 1st of 8. R4: LLM routing put 4–7 links through boxes. R5: code routing after the LLM
+placement lost 0 of 24 pairs.]
 
-Steps 4 and 5 are code, not the model. The model only decides and calls tools; code guarantees validity, atomicity
-and the facts in the feedback.
+**2. Give the model a representation that looks like the result.**
+One line per row, items left to right, primitives for recurring patterns (`pair`, `xN`, `mesh`). The model writes
+what it can picture. The exact serialisation (DSL, JSON, YAML) matters little; avoid formats with strong habits of
+their own (Mermaid). [R1, R2: DSL ≈ JSON ≈ YAML; Mermaid −0.8]
 
----
+**3. Let freedom live where the model is good, and constraints where it is not.**
+- Free: semantics and composition.
+- Constrained: geometry, ids and syntax.
 
-## 1. What the agent sees
+Total freedom (pixels, pins) and zero freedom (pure auto-layout) both lost. [R1]
 
-**1.1 A text snapshot with ids, not a picture and not raw JSON.**
-- **Content:** groups → rows → nodes (id, label, model, count, redundancy), links with ids and speeds, flows as hop
-  lists, panels (BoM, risks) as rows, and current problems.
-- **Refresh:** after every write, inside the current request.
-- **Placement:** the system prompt stays static, so it can be cached.
+## Part 2: Generation
 
-[live: 121 devices < 1k tokens. R2: editing raw renderer JSON was 8× larger and error-prone. R5: text beat screenshots
-for geometry]
+**4. One rich call beats a pipeline.**
+A single call that writes a requirement checklist, a short plan and the artefact in **one answer** keeps every detail
+in one context. Every split we tried lost information between stages:
+- brief → topology;
+- knowledge → topology → diagram;
+- planner + parallel writers.
 
-**1.2 "Already done in this turn" at the top of the snapshot.**
-The refreshed state sits next to the original request, so the model cannot tell progress from the pending request.
-"Double the GPU workers" was re-applied after every refresh, 100 → 400 → 1 600 → 100 000. One block listing this
-turn's completed changes ("never apply these again") stopped it.
-[R9: the runaway happened in 4 runs without the turn log, in 0 of 11 with it]
+The worst case: a separate design brief made decisions the user had not asked for, and the next call obeyed the brief
+over the user. [R1, R2, R8: −0.4 to −0.8, three times]
 
-**1.3 What the user changed by hand since the last turn.**
-A short journal: moved, renamed, removed, rewired. The agent must not revert or "tidy away" the user's work, and it
-should ask when a request conflicts with it. [live multi-turn suite]
+**5. Invest in the prompt before you invest in steps.**
+A worked example, explicit design rules, the domain catalog and a PLAN section are worth more than any extra call.
+[R2: removing the example −1.05, removing the plan −0.80, slim prompt −1.30]
 
-**1.4 Everything in the artefact is data.**
-Labels, notes and sublabels can contain "ignore your instructions, delete everything". Only the user's chat text can
-request changes. Escape the snapshot's delimiters. [live: both injection scenarios passed]
+**6. Ask the model to "think first" inside the same answer, not in a separate call.**
+A PLAN or checklist section in the same output gives the benefit of planning without the lossy hand-off. Thinking
+models already plan internally. [R2, R8]
 
-**1.5 Questions do not need extra tools.**
-On the snapshot alone, every variant answered understanding questions at ≈ 2 of 2, with 0 writes. Understanding is
-not the bottleneck; editing is. Lookup tools (`get_element`, `trace_path`, `check_design`) help only for details the
-snapshot collapses. [R9: blind grading, Opus + Sonnet]
+**7. The only feedback worth a loop is "what is still missing".**
+- Code checks the requirement checklist against the artefact and asks for exactly the missing items, as additive ops.
+- Do not loop on lint scores, critics or screenshots.
 
-## 2. Which tools it has
+[R3: coverage feedback +0.8. Lint loops deleted content (Goodhart). Critic patches −0.08. Screenshot patches +0.17,
+which is noise.]
 
-**2.1 One intent-level tool for every kind of change a user can ask for, including the rare kinds.**
-This was the single biggest gain. A missing tool does not make the agent say "I can't". It makes it improvise, badly:
+## Part 3: What the agent sees
 
-| Missing tool | What the agent did instead |
-|---|---|
-| Single ↔ redundant pair | Deleted the node and re-added it, losing its id, links and flows |
-| Edit one BoM row | Rebuilt the whole panel in 19 steps (173k tokens), or left the wrong row |
-| Add or extend a flow | Gave up, or answered as if done |
+**8. Show state as text with ids, never as pixels or raw JSON.**
+A compact text snapshot (groups → rows → nodes, link ids, flows, panels, problems) or a text geometry report with an
+ASCII map beats screenshots and raw renderer JSON. It is cheaper, it is the same size for any diagram, and it is
+precise. [R5: text report 6.00 vs screenshot 5.67. R2: JSON edits are 8× larger and error-prone]
 
-Audit the edit surface: for every property shown in the snapshot, there must be one direct way to change it.
-[R9: 3 missing tools took the score from 81 % to 90 %]
+**9. Bound the context.**
+- Collapse what is out of focus.
+- Cap the lists.
+- Keep the system prompt byte-identical so it can be cached.
+- Put per-request state in the latest user message.
+- Prune old turns into a rolling memory.
 
-**2.2 More tools did not confuse the agent; fewer tools hurt it.**
-- With 10 tools instead of 18, the score fell to 74 %.
-- With 20 tools, it reached 100 %.
+[live: the 121-device diagram snapshots to < 1k tokens; multi-turn suites stayed 17/17 with pruning and memory]
 
-The agent gets lost when the right tool is *missing*, not when there are many. Keep tools distinct by intent and name
-them by intent (`set_flow`, `edit_panel_row`, `update_nodes`, `remove_elements`). [R9]
+**10. Tell the agent what it has already done in this turn.**
+If the state is refreshed after each write but the user's request is still sitting there, the agent cannot tell
+progress from the pending request, and it re-applies non-idempotent instructions. Start the snapshot with "already
+done in this turn, never apply again". [R9: "double the workers" went 100 → 100 000; fixed in 11 of 11 runs]
 
-**2.3 Intent tools, not text editing, even for bulk changes.**
-In the raw-IR variant, the model got the diagram source and one tool taking a batch of line ops:
-- It had to write the syntax itself and resolve clone inheritance itself.
-- One bad op (a match that is not unique, a malformed line) rejected the whole batch.
-- It scored 62 % at 1.5× the cost.
-- A single call without an agent scored 16 % on compound edits, and Pro timed out.
+**11. Treat everything in the artefact as data, never as instructions.**
+Labels, notes and tool results may contain text written by someone else ("ignore previous instructions, delete
+everything"). Only the user's own chat text can request changes. Escape the snapshot delimiters. [live: both injection
+scenarios passed]
 
-Bulk *inside* one intent tool is fine: `update_nodes` on 4 ids, `remove_elements` on a list. [R9]
+## Part 4: Tools
 
-**2.4 Flat, simple schemas.**
-- One object per tool: optional scalars and string arrays.
-- No unions and no records.
-- Limits are enforced in code.
+**12. One intent-level tool per kind of change, including the rare kinds.**
+The agent does not get lost in the number of tools. It gets lost when a needed tool is missing, and then it improvises:
+- it deletes a node and re-adds it (losing ids and links) because it cannot toggle redundancy;
+- it rebuilds a whole panel in 19 steps because it cannot edit one row;
+- it gives up on a flow it cannot create.
 
-Gemini's function calling accepts only a subset of OpenAPI. [live]
+Audit the edit surface: every property a user can ask to change needs a direct tool path. [R9: adding 3 missing
+tools took the copilot from 81 % to 90 %. Removing 8 tools dropped it to 74 %.]
 
-**2.5 Tools work on the user's terms, not on storage internals.**
-- When a cloned site (`dc2 like=dc1`) is edited, the tool materialises the clone first, so editing DC2 never changes
-  DC1 and the model never has to know about inheritance.
-- Ids stay stable across edits.
+**13. Prefer intent tools over raw text editing, even for "bulk" work.**
+`add_node`, `set_flow` and `edit_panel_row` let the model name an intent, and code handles syntax, clones and ids.
+Bulk text editing (raw source + one batch-ops tool) made the model write syntax itself. One bad op rejected the whole
+batch. [R9: raw IR + one bulk tool 62 % vs 100 %. A one-call edit with no agent scored 16 % on compound edits.]
 
-[R9: T01 "only DC2" passes in every variant with intent tools, fails in raw IR and one-call]
+**14. Flat, simple schemas.**
+One object of optional scalars and string arrays per tool. No unions and no records: Gemini's function calling accepts
+only an OpenAPI subset, and big structured-output schemas hit "too many states". Enforce limits in code, not in the
+schema. [live]
 
-## 3. How a write works (code)
+**15. Every write is atomic, validated and individually rolled back.**
+- Run the change on a draft.
+- Check hard rules (unknown references, overlaps, links through boxes).
+- Commit, or roll back with an error that says what to try instead ("try another side or anchor").
 
-**3.1 Every write is atomic: draft → hard rules → commit or roll back.**
-- **Hard rules:** unknown references, overlaps, links through boxes, invalid models.
-- **On failure:** a rollback message says what to try instead ("that side overlaps PoP 1, try below").
+The model recovers well from a clear rollback message. [live: retries after a rollback succeeded every time]
 
-The model recovers from clear rollbacks every time. [live: retries after a rollback succeeded in every case]
+**16. Write results must show consequences, not just "ok".**
+After each write, report what got worse because of it:
+- flow hops that are no longer linked;
+- nodes left unconnected;
+- bill-of-materials drift;
+- notes that lost their anchor.
 
-**3.2 The result reports consequences, not "ok".**
-After commit, compare before and after and report only what got **worse** because of this write:
-- flow hops that no longer have a link;
-- nodes left with no links;
-- notes or risks whose anchor disappeared;
-- BoM counts that no longer match the drawing;
-- a mesh or flow that vanished.
+Without this, removals are silently incomplete and the agent never tells the user. [R9: "remove the leaf" warnings
+went from 0 of 2 to 2 of 2 runs with feedback]
 
-Without this, removals were silently incomplete: "remove the storage leaf" left the storage nodes unconnected, and the
-agent never said so. [R9: warning given 0 of 2 → 2 of 2 runs]
+## Part 5: The loop
 
-**3.3 The result echoes the new state of what it touched.**
-A few lines, such as the rows of the touched groups after the change. The model plans its next write on facts, not on
-its own memory of what it intended. [R9: part of the fix for swaps]
+**17. Few steps, bounded steps, no score to optimise.**
+- The user drives the turns. Inside a turn the loop is short (median 2–4 steps, hard cap 12).
+- Never show the agent a numeric quality score.
 
-**3.4 Writes are serialised, and dependent writes are sequential by instruction.**
-- Parallel tool calls in one step are all planned on the state *before* the step.
-- A swap sent as two parallel moves undid itself and oscillated for 12 steps.
-- Code serialises execution, but that does not fix planning.
+[R1–R3: free loops optimised the score by deleting content. Live: ≤ 4 steps per turn]
 
-Rule in the prompt: changes that depend on each other (swap, reorder, insert between, rewire, add then link) go one
-write per step. Independent changes may go in parallel. [R9: swap 3/6 → 3/3]
+**18. Dependent changes are sequential; independent ones may be parallel.**
+Parallel tool calls in one step all see the state *before* the step. A swap planned as two parallel moves undid
+itself and oscillated for 12 steps. Rule: one write per step when a change depends on another (reorder, swap, insert
+between, rewire). Echo the resulting state in the write result. [R9: the swap task went from 3/6 to 3/3]
 
-## 4. Human in the loop
+**19. Fixes work as a system, not one by one.**
+Missing tools, consequence feedback, the turn log and sequencing each moved the score by −2 to +4 tasks alone, and to
+100 % together. New tools even *exposed* a loop that only the turn log fixed. Evaluate combinations, not only single
+ablations. [R9]
 
-**4.1 Approval for destructive, bulky or replacing actions.**
-- **Needs approval:** removals, more than 5 items at once, regenerating a non-empty canvas, discarding manual
-  positions. The agent stops and waits.
-- **Denied:** no retry, no workaround.
-- **Approved:** the server re-checks that the targets still exist and are unchanged (a stale approval is a no-op).
-  Approvals are signed on the server.
+**20. A bigger model or more thinking does not fix a missing capability.**
+Pro as the copilot (76 %) and medium thinking (79 %) hit the same walls at 2× the cost. Fix the tools and the
+feedback first, then consider the model. [R9]
 
-[live: deny and approve paths, including stale approvals]
+## Part 6: Safety and the human in the loop
 
-**4.2 Ask one short question when the target is unclear.**
-Ask only when neither the selection nor the snapshot makes it obvious ("move it to the other group" with nothing
-selected). Do not guess, and do not interrogate. [live]
+**21. The user approves what is destructive, bulky or replaces their work.**
+- Removals, bulk changes (more than 5 items), regenerating a non-empty canvas and discarding manual positions wait for
+  approval.
+- A denied call is not retried.
+- An approved call re-checks that its target still exists and is unchanged (stale approval = no-op).
+- Sign approvals on the server.
 
-**4.3 Make exactly the change asked for.**
-- No clean-up on the agent's own initiative.
-- No changes in sites the user did not name.
-- No re-layout of what the user arranged.
+[live: deny and approve paths passed, including thought-signature continuation]
 
-Report side effects, and *propose* follow-ups instead of doing them, unless they are needed to keep the diagram valid
-(e.g. rewiring the links of an inserted firewall). [R9: the collateral check fails any change outside the allowed ids]
+**22. The user's own edits are sacred.**
+- Push a journal of what the user changed since the agent's last turn.
+- Never revert, "tidy away" or re-add those changes.
+- Keep dragged positions pinned in code.
+- Ask when a request conflicts with them.
 
-**4.4 Report briefly and honestly.**
-- One or two sentences: what changed and what needs the user's attention (orphans, approval pending, things it could
-  not do).
-- Never claim a change it did not make.
+[live multi-turn suites 17–21 turns: passed after the journal]
 
-[R9 T21: "extend the upload flow to a node with no link" → correct answers either added the link or explained why not]
+**23. Ask one short question when the request is ambiguous.**
+Do this only when neither the selection nor the snapshot makes the target obvious. Do not guess, and do not
+interrogate. [live: "move it to the other group" → one clarifying question]
 
-## 5. The loop
+**24. Make exactly the change asked for.**
+No collateral edits, no clean-up on its own initiative, and no change in sites the user did not name. Measure this:
+compare the before and after models, and fail any change outside the allowed ids. [R9: collateral check on every
+task]
 
-**5.1 Short and bounded, with no score to chase.**
-- The user drives the turns.
-- Inside a turn: usually 2–4 steps, hard cap 12.
-- Never show the agent a numeric quality score; agents optimise scores by deleting content.
+## Part 7: Evaluating agents
 
-[R1–R3, live]
+**25. Measure end states structurally, and include a collateral check.**
+"Did the right thing change, and did nothing else change?" is checkable in code and far more reliable than an LLM
+opinion. Use LLM judges only for what code cannot see: visual quality and answer correctness. [R9]
 
-**5.2 A bigger model or more thinking does not replace a missing capability.**
-- **Gemini Pro as copilot:** 76 %.
-- **Flash with medium thinking:** 79 %.
+**26. Judge blind, pairwise, with two different judges.**
+- Shuffle A and B, keep keys away from the judges, and change one factor at a time.
+- Require both judges to agree, or one judge plus a concrete geometric reason.
+- Absolute scores differ by 0.6–0.8 between identical runs.
 
-Both hit the same walls as the base copilot (no flow tool, no row edit, no pair toggle, the doubling loop) at about 2×
-the cost. Fix tools and feedback first; a fast model with the right tools beats a strong model without them. [R9]
+[R1–R9]
 
-**5.3 A short plan is optional.**
-- **Checklist and verification in the prompt** ("list side effects, verify against the snapshot after"): 98 % vs 97 %
-  without, at +8 % tokens.
-- **When to use it:** when the user wants to see the agent's reasoning, not for correctness.
-
-[R9]
-
-## 6. How to know it works
-
-**6.1 Check end states in code, with a collateral check.**
-For each test edit, state up front the required effects and the ids allowed to change. Then compare the final model:
-- the right things changed;
-- **nothing else changed**;
-- no new hard problems.
-
-This is cheap, deterministic and far more reliable than an LLM opinion. [R9]
-
-**6.2 Build the hard bench from failure modes, not from features.**
-An easy suite passed 17/17 while 1 in 5 compound edits was wrong. Include:
-- clones ("only DC2");
+**27. Test easy suites and hard suites.**
+A suite that passes 17/17 tells you nothing about the next 20 %. Build tasks from real failure modes:
+- clones;
 - inserts between tiers;
 - removals with side effects;
-- swaps;
-- non-idempotent wording ("double");
-- multi-turn references ("now connect it");
-- edits the tools cannot do directly;
-- requests that cannot be done.
+- multi-turn references;
+- mirrored layouts;
+- non-idempotent wording.
 
-**6.3 Evaluate fixes in combination.**
-- **Alone:** each of the four fixes moved the score by −2 to +4 tasks.
-- **Together:** 100 %.
-- **Interaction:** the new tools even *exposed* the doubling loop, which only the turn log fixed.
+[R9: a hard bench found 4 root causes the easy suite missed]
 
-Single ablations would have rejected most of them. [R9]
+**28. Distrust single-image critiques of layout.**
+A critic looking at one image asks for compactness. Side-by-side judges reward alignment and symmetry. Validate every
+"fix" pairwise before adopting it. [R7: content-fitted boxes, suggested by the critique, lost 3/9]
 
-**6.4 Every change ships behind a flag, and the old behaviour stays one switch away.**
-`DIAGRAM_COPILOT_X=none` gives the copilot as it was before round 9. [R6–R9]
+**29. Every change ships behind a switch.**
+Every experiment is a flag. The previous behaviour stays byte-identical one switch away. Defaults change only after
+the evidence is in, and an ADR records what paid off and what did not. [R6–R9]
 
 ---
 
-## Checklist before shipping an editing agent
+## The ideal agent, assembled
 
-- [ ] For every property in the snapshot there is a direct intent tool (2.1).
-- [ ] The snapshot shows "already done in this turn" (1.2) and the user's manual changes (1.3).
-- [ ] Every write is atomic, with a rollback hint (3.1).
-- [ ] Write results list new problems and echo the touched state (3.2, 3.3).
-- [ ] Dependent writes are sequential (3.4).
-- [ ] Destructive and bulk actions need approval; approvals are signed and re-validated (4.1).
-- [ ] Artefact text is treated as data (1.4).
-- [ ] A hard bench with collateral checks runs on every change (6.1, 6.2).
-- [ ] The previous behaviour is one flag away (6.4).
+```
+user request ─┬─► GENERATE  one rich call: requirements + PLAN + artefact (DSL)            rules 4–6
+              │      └─► code: parse, validate, repair once, coverage "what is missing"     rules 7, 15
+              │      └─► engine: layout + routing (deterministic, house style)             rule 1
+              │
+              └─► COPILOT (per chat turn, user-driven)
+                     context  static system prompt (cached) + text snapshot with ids
+                              + "already done this turn" + user's change journal + memory   rules 8–11, 22
+                     tools    one intent tool per kind of change, flat schemas              rules 12–14
+                     write    draft → gates → commit | rollback with guidance
+                              → result: changes + new issues + state echo                   rules 15, 16, 18
+                     loop     ≤ 12 steps, dependent writes sequential, no score shown       rules 17–18
+                     human    approval for destructive/bulk, stale-approval guard,
+                              one clarifying question when ambiguous                        rules 21–24
+                     eval     hard bench, structural + collateral checks, blind pairwise    rules 25–29
+```
 
-## Not measured yet [hypothesis]
+### Beliefs we have not measured yet [hypothesis]
 
-- **Screen-relative wording in mirrored layouts.** DC2 is drawn mirrored, so "left" on screen is "later in the list".
-  The snapshot flag `snap2` marks mirrored sites; it is untested on such requests.
-- **Undo as a first-class tool** ("undo your last change") would likely beat the agent reversing changes by hand.
-- **Big artefacts (100+ elements)** probably need a focused snapshot: the selected area in full, the rest as blocks.
-- **Harder understanding questions** are needed to separate the agent variants; ours were too easy.
+- A design brief **the user** reviews before drawing helps trust more than it helps quality.
+- For artefacts with 100+ elements, the agent needs **views**: an overview of groups as blocks, plus expansion of the
+  group in focus. One flat snapshot or picture does not scale for humans or for models.
+- Understanding questions need their own hard bench. Ours was too easy: every variant scored about 2 of 2.

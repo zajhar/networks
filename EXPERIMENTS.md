@@ -190,4 +190,5 @@ ambiguous request and prompt injection.
 | Rounds 6–9 in detail | `knowledge/32…35-*.md` |
 | Decisions | `knowledge/adr/0001…0003` |
 | Live Gemini validation | `runs/live/REPORT.md` |
-| Golden rules for the ideal editing agent | `GOLDEN-RULES.md` |
+| Golden rules for the whole agent (generation and editing) | `GOLDEN-RULES.md` |
+| Golden rules for the ideal editing agent, step by step | `GOLDEN-RULES-EDITING.md` |
