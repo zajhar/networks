@@ -8,7 +8,7 @@ const browser = await chromium.launch();
 if (native) {
   const pg = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
   for (const n of names) {
-    await pg.goto(`http://localhost:5173/?d=${n}&shot=1&api=1`);
+    await pg.goto(`http://localhost:${process.env.SHOT_PORT ?? 5173}/?d=${n}&shot=1&api=1`);
     await pg.waitForSelector('.react-flow__node', { timeout: 15000 }); await pg.waitForTimeout(900);
     const b = await pg.evaluate(() => { const rf = (window as any).__rf; return rf.getNodesBounds(rf.getNodes()); });
     const PAD = 40, W = Math.ceil(b.width + 2 * PAD), H = Math.ceil(b.height + 2 * PAD);
@@ -24,7 +24,7 @@ const page = await browser.newPage({ viewport: { width: 2200, height: 1400 }, de
 for (const n of names) {
   let ok = false;
   for (let attempt = 0; attempt < 3 && !ok; attempt++) {
-    try { await page.goto(`http://localhost:5173/?d=${n}&shot=1`); await page.waitForSelector('.react-flow__node', { timeout: 20000 }); ok = true; }
+    try { await page.goto(`http://localhost:${process.env.SHOT_PORT ?? 5173}/?d=${n}&shot=1`); await page.waitForSelector('.react-flow__node', { timeout: 20000 }); ok = true; }
     catch { console.error(`${n}: load timeout, retry ${attempt + 1}`); }
   }
   if (!ok) { console.error(`${n}: FAILED`); continue; }

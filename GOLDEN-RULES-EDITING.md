@@ -147,6 +147,20 @@ its own memory of what it intended. [R9: part of the fix for swaps]
 Rule in the prompt: changes that depend on each other (swap, reorder, insert between, rewire, add then link) go one
 write per step. Independent changes may go in parallel. [R9: swap 3/6 → 3/3]
 
+**3.5 When there is no room, code makes it locally: insert where asked, sweep the rest.**
+- The new element goes exactly where the user named it. Everything beyond the insertion line shifts by one offset, and parents cascade.
+- Never re-lay out the whole canvas for an edit: tidy scored 4.0 and moved 100 % of elements.
+- Never let the new element slide away from its anchor: push scored 5.2.
+- Never ask an LLM to repair only the colliding part: 6.2.
+- A full LLM re-layout ties with sweep, but costs a call and occasionally moves groups unasked. Offer it only as
+  "re-arrange this".
+
+[R10: sweep ≈ 6.8, alignment kept 100 %; details in `MAKING-ROOM.md`]
+
+**3.6 An operation never reports a change it did not make.**
+The plain-canvas "make it a redundant pair" reported success and changed nothing, so the agent told the user a
+falsehood. Fail loudly instead. [R10]
+
 ## 4. Human in the loop
 
 **4.1 Approval for destructive, bulky or replacing actions.**
@@ -240,6 +254,8 @@ Single ablations would have rejected most of them. [R9]
 - [ ] Every write is atomic, with a rollback hint (3.1).
 - [ ] Write results list new problems and echo the touched state (3.2, 3.3).
 - [ ] Dependent writes are sequential (3.4).
+- [ ] Edits that need room insert where asked and sweep; no auto-tidy (3.5).
+- [ ] Every success message is backed by a real change (3.6).
 - [ ] Destructive and bulk actions need approval; approvals are signed and re-validated (4.1).
 - [ ] Artefact text is treated as data (1.4).
 - [ ] A hard bench with collateral checks runs on every change (6.1, 6.2).

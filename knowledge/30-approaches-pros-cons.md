@@ -308,6 +308,23 @@ All three modes produced the same content changes.
 
 ---
 
+## 8c. Making room for edits on a full canvas (R10, `36-making-room.md`, ADR 0004)
+
+| Strategy | Blind judges (1–10) | Where asked | Moved | Alignment kept |
+|---|---|---|---|---|
+| **Code sweep (new default)** | **≈ 6.8** | 10/10 | 42 % | 100 % |
+| Full LLM re-layout (Sonnet) | 6.5–7.0 | 10/10 | 31–36 % | 96–99 % |
+| Partial LLM repair | 6.2 | 9/10 | 32 % | 93 % |
+| Code push (old default) | 5.2 | 7/10 | 24–26 % | 91 % |
+| Code tidy (full re-layout) | 4.0 | 6/10 | 100 % | 94 % |
+
+- ➕ Sweep is deterministic and free. It keeps rows, columns and order.
+- ➖ It moves more boxes, although all by one offset.
+- ➖ The full LLM re-layout is equally good, but costs a call and sometimes moves a group to another row unasked.
+- ➖ Partial LLM repair and tidy lose.
+
+---
+
 ## 9. Knowledge: devices and network design
 
 - **Device catalog.**

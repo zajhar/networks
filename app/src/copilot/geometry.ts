@@ -19,6 +19,17 @@ const toRect = (b: Box): Rect => ({ x1: b.x, y1: b.y, x2: b.x + b.w, y2: b.y + b
 const hit = (a: Box, b: Box, gap = 0) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 
 export const isAnnotation = (id: string) => id.startsWith('ann.');
+
+/** How an edit that needs room gets it (round 10, plain docs).
+ *  sweep (default since round 10): put the new box exactly where asked; everything on the far side of the insertion
+ *         line shifts by the same amount (like inserting a spreadsheet column / row), so rows, columns and relative
+ *         order stay intact. Blind judges: 6.4-6.7 vs 5.2-5.3 for push (knowledge/36-making-room.md).
+ *  push : slide the new box along its side until free; a grown container pushes only the siblings it hits (cascade).
+ *         Rollback: DIAGRAM_SPACE=push.
+ *  raw  : put it where asked and leave collisions (an LLM or tidy resolves them; experiment only). */
+export type SpaceMode = 'push' | 'sweep' | 'raw';
+const envSpace = () => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.DIAGRAM_SPACE;
+export const space = { mode: ((m => (m === 'push' || m === 'raw' ? m : 'sweep'))(envSpace())) as SpaceMode };
 export const boxesOf = (doc: AppDiagram) => absMap(doc).abs;
 export const sizeOf = (n: DNode) => nodeSize(n);
 export const childrenOf = (doc: AppDiagram, parent: string | undefined) => doc.nodes.filter(n => (n.parentId ?? undefined) === parent);
@@ -39,7 +50,7 @@ export function rowsOf(doc: AppDiagram, parent: string | undefined, kinds: strin
 
 /** Relational placement → RELATIVE position inside `parent`. Never overlaps a sibling (≥ GAP), may be negative
  *  (the container then grows, see fitContainers). */
-export function place(doc: AppDiagram, o: { parent?: string; anchor?: string; side?: Side; size: { w: number; h: number }; exclude?: string[] }): { x: number; y: number } {
+export function place(doc: AppDiagram, o: { parent?: string; anchor?: string; side?: Side; size: { w: number; h: number }; exclude?: string[]; insert?: boolean }): { x: number; y: number } {
   const abs = boxesOf(doc);
   const pAbs = o.parent ? abs.get(o.parent)! : { x: 0, y: 0, w: 0, h: 0 };
   const sibs = childrenOf(doc, o.parent).filter(n => !(o.exclude ?? []).includes(n.id) && !/^tier-\d+-/.test(n.id)).map(n => ({ id: n.id, b: rel(abs.get(n.id)!, pAbs) }));
@@ -63,8 +74,10 @@ export function place(doc: AppDiagram, o: { parent?: string; anchor?: string; si
     if (!tops.length) c = { x: 0, y: 0 };
     else { c = { x: Math.max(...tops.map(b => b.x + b.w)) + 2 * STEP_X, y: Math.min(...tops.map(b => b.y)) }; side = 'below'; }
   }
-  // slide in the placement direction until free
-  for (let i = 0; i < 200; i++) {
+  // slide in the placement direction until free (push mode); sweep/raw keep the asked-for spot
+  // insert=true (new devices / groups on plain docs): sweep/raw keep the asked-for spot and makeRoom shifts the rest;
+  // annotations, moves and engine docs always slide (they cannot push engine-placed nodes)
+  for (let i = 0; i < (o.insert && space.mode !== 'push' ? 0 : 200); i++) {
     const me = { x: c.x, y: c.y, w, h };
     const blk = sibs.find(s => hit(me, s.b, GAP - 0.5));
     if (!blk) break;
@@ -87,10 +100,43 @@ export function fitContainers(doc: AppDiagram, id: string): string[] {
   let guard = 0;
   while (cur && guard++ < 20) {
     const c = byId.get(cur); if (!isGroup(c)) break;
-    if (fitOne(doc, c!)) { moved.add(c!.id); for (const m of separate(doc, c!.id)) moved.add(m); }
+    if (fitOne(doc, c!)) { moved.add(c!.id); for (const m of resolve(doc, c!.id)) moved.add(m); }
     cur = c!.parentId;
   }
-  if (!byId.get(id)?.parentId) for (const m of separate(doc, id)) moved.add(m);
+  if (!byId.get(id)?.parentId) for (const m of resolve(doc, id)) moved.add(m);
+  return [...moved];
+}
+/** make room for `id` among its siblings with the active strategy (push / sweep / raw) */
+export const makeRoom = (doc: AppDiagram, id: string) => resolve(doc, id);
+/** shrink-wrap a container around its children (a group created empty starts at a default size) */
+export function shrinkToContent(doc: AppDiagram, id: string) {
+  const c = doc.nodes.find(n => n.id === id); const kids = doc.nodes.filter(n => n.parentId === id); if (!c || !kids.length) return;
+  const minX = Math.min(...kids.map(k => k.position.x)), minY = Math.min(...kids.map(k => k.position.y));
+  for (const k of kids) k.position = { x: k.position.x - minX + PAD.side, y: k.position.y - minY + PAD.top };
+  c.width = R(Math.max(...kids.map(k => k.position.x + nodeSize(k).w)) + PAD.side); c.height = R(Math.max(...kids.map(k => k.position.y + nodeSize(k).h)) + PAD.bottom);
+}
+const resolve = (doc: AppDiagram, id: string) => (space.mode === 'sweep' ? sweep(doc, id) : space.mode === 'raw' ? [] : separate(doc, id));
+
+/** sweep: make room for `fixed` among its siblings by shifting every sibling beyond the insertion line (all rows /
+ *  columns, not only the boxes hit), so alignment and order are preserved. Horizontal when the blocked box lies mostly
+ *  to the side, vertical when it lies mostly below/above. Repeats until `fixed` is clear. */
+export function sweep(doc: AppDiagram, fixed: string): string[] {
+  const byId = new Map(doc.nodes.map(n => [n.id, n]));
+  const f = byId.get(fixed); if (!f) return [];
+  const sibs = doc.nodes.filter(n => n.parentId === f.parentId && n.id !== f.id && !/^tier-\d+-/.test(n.id));
+  const box = (n: DNode) => { const s = nodeSize(n); return { x: n.position.x, y: n.position.y, w: s.w, h: s.h }; };
+  const SEP = f.parentId ? 40 : 40; const moved = new Set<string>();
+  for (let guard = 0; guard < 30; guard++) {
+    const A = box(f); const hits = sibs.filter(s => hit(A, box(s), GAP - 0.5)); if (!hits.length) break;
+    const B = box(hits[0]);
+    const cx = (B.x + B.w / 2) - (A.x + A.w / 2), cy = (B.y + B.h / 2) - (A.y + A.h / 2);
+    const horiz = Math.abs(cx) / (A.w + B.w) >= Math.abs(cy) / (A.h + B.h);
+    if (horiz && cx >= 0) { const line = Math.min(...hits.filter(h => box(h).x > A.x).map(h => box(h).x), B.x); const dx = A.x + A.w + SEP - line; for (const s of sibs) if (box(s).x >= line - 0.5) { s.position = { x: R(s.position.x + dx), y: s.position.y }; moved.add(s.id); } }
+    // blocker on the left / above: the canvas grows right / down only, so `fixed` and everything beyond it move instead
+    else if (horiz) { const dx = B.x + B.w + SEP - A.x; for (const s of [f, ...sibs.filter(s => box(s).x >= A.x - 0.5 && s.id !== hits[0].id)]) { s.position = { x: R(s.position.x + dx), y: s.position.y }; moved.add(s.id); } }
+    else if (cy >= 0) { const line = Math.min(...hits.filter(h => box(h).y > A.y).map(h => box(h).y), B.y); const dy = A.y + A.h + SEP - line; for (const s of sibs) if (box(s).y >= line - 0.5) { s.position = { x: s.position.x, y: R(s.position.y + dy) }; moved.add(s.id); } }
+    else { const dy = B.y + B.h + SEP - A.y; for (const s of [f, ...sibs.filter(s => box(s).y >= A.y - 0.5 && s.id !== hits[0].id)]) { s.position = { x: s.position.x, y: R(s.position.y + dy) }; moved.add(s.id); } }
+  }
   return [...moved];
 }
 

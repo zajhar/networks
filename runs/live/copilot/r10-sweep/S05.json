@@ -1,0 +1,45 @@
+{
+ "id": "S05",
+ "title": "rename + change model (engine)",
+ "say": "Rename the AWS DX Edge to 'Direct Connect Edge' and change its model to 7800R3.",
+ "expect": "update_nodes on oc.dc",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "update_nodes",
+   "state": "output-available",
+   "input": {
+    "ids": [
+     "oc.dc"
+    ],
+    "label": "Direct Connect Edge",
+    "model": "7800R3"
+   },
+   "ok": true,
+   "changes": [
+    "Updated oc.dc: label \"Direct Connect Edge\", model 7800R3"
+   ]
+  }
+ ],
+ "text": "The AWS Direct Connect edge switch has been updated:\n\n- **`oc.dc`**: Renamed to \"Direct Connect Edge\" and updated model to **7800R3**.\n\n*(Note: The BoM table currently lists 8x 7800R3 vs 6 drawn instances. Let me know if you would like the BoM panel adjusted.)*",
+ "steps": 2,
+ "usage": {
+  "calls": 2,
+  "input": 13804,
+  "cached": 0,
+  "output": 116,
+  "reasoning": 0
+ },
+ "ms": 4588,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "id": "S01",
+ "title": "Q: SPOF",
+ "say": "What's the single point of failure in this design?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "aws.cp"
+   }
+  }
+ ],
+ "text": "Strictly speaking, there are **no hardware switch single points of failure (SPOFs)** in the network fabric, as every switching and routing tier is deployed as a redundant pair with dual-uplink meshes. \n\nHowever, looking at the topology, edge services, and end-to-end flows, there are several **architectural single points of failure / fate-sharing risks**:\n\n1. **AWS Direct Connect & Control Plane (`aws.cp` & link `aws.cp--oc.dc`):**\n   - The AWS control plane (`aws.cp`) is drawn as a single entity with a single WAN link (`Direct Connect`) to `oc.dc`. A failure of this link cuts off the control path that updates OCA state and drives playback orchestration.\n2. **Single Inter-Site DCI Link (`oc.sp--studio.ssp`):**\n   - Studio Production connects to the Open Connect PoP via a single `DCI EVPN 400G` link between `oc.sp` and `studio.ssp`. Any physical cut or transceiver failure on this inter-site circuit isolates the studio from the PoP core.\n3. **Transit & Peering Concentration at `oc.pr`:**\n   - While `oc.pr` is an MLAG/redundant pair, it is the sole peering edge entry point into the PoP for both Internet transit and IXPs. An edge facility outage or shared fate at this single edge layer isolates all 320 OCAs (`oc.oca`) from subscribers.\n4. **Operations Band Management (`ops.cvp`):**\n   - CloudVision (`ops.cvp`) and the automation tooling (`ops.avd`) are modeled as standalone instances managing both sites without dual-homed controller redundancy.",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 20800,
+  "cached": 9701,
+  "output": 405,
+  "reasoning": 0
+ },
+ "ms": 8482,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

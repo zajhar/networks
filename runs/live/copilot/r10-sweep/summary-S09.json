@@ -1,0 +1,38 @@
+{
+ "tag": "r10-sweep",
+ "provider": "google",
+ "model": "gemini-3.8-flash",
+ "at": "2026-12-09T13:26:58.581Z",
+ "pass": 1,
+ "total": 1,
+ "totals": {
+  "calls": 3,
+  "input": 19062,
+  "cached": 13026,
+  "output": 104,
+  "reasoning": 0,
+  "ms": 6719
+ },
+ "results": [
+  {
+   "id": "S09",
+   "title": "create group + move node (plain)",
+   "pass": true,
+   "tools": "create_group, move_nodes",
+   "steps": 3,
+   "calls": 3,
+   "input": 19062,
+   "cached": 13026,
+   "output": 104,
+   "reasoning": 0,
+   "ms": 6719,
+   "fails": [],
+   "gates": {
+    "overlaps": 0,
+    "edgesThruBoxes": 0,
+    "dangling": 0,
+    "outOfParent": 0
+   }
+  }
+ ]
+}

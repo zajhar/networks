@@ -315,3 +315,29 @@ Flag parsing:
 - The turn log resets per request. An approval continuation is a new request, so its snapshot carries no log. Approved
   calls are already guarded by stale-approval checks.
 - `edit_panel_row` needs a **unique** match. Otherwise it lists the panel's rows so the model can retry.
+
+---
+
+# E. Making room on plain canvases (round 10, 2026-12-09): porting guide
+
+**Evidence:**
+- `knowledge/36-making-room.md`, ADR 0004.
+- Operator instructions: `MAKING-ROOM.md`.
+- Blind judges: sweep ≈ 6.8 vs push 5.2 vs tidy 4.0; a full LLM re-layout 6.5–7.0.
+
+| Piece | Files |
+|---|---|
+| `space.mode` (`DIAGRAM_SPACE`: sweep (default), push, raw), `sweep()`, `makeRoom()`, `shrinkToContent()`, `place(..., { insert })` | `src/copilot/geometry.ts` |
+| New devices, pair twins and new groups are inserted where asked (`insert: true`); every grow path calls `makeRoom`; empty groups start at one device slot; `extend_site` puts the copy at the group gap | `agent/canvas/ops.ts` |
+| Plain-canvas `update_nodes redundant=true` really adds a pair: a twin `<id>b`, the same links, an MLAG link (it was a no-op that reported success) | `agent/canvas/ops.ts` |
+| Write results list `shifted` groups (relative moves above 8 px) | `agent/canvas/session.ts` |
+| Prompt: "room is made by code; do not move groups or tidy to make room; mention big shifted groups" | `agent/canvas/prompt.ts` |
+| Bench: tight canvases, cases, metrics, code arms, LLM CLI, report | `scripts/r10/*` |
+
+## Edge cases
+
+- **A blocker left of or above the new box:** the new box and everything after it move right or down; the top-left
+  never moves.
+- **Annotations, `move_nodes` and engine (Tier Rails) docs:** still slide to a free spot. Engine docs are laid out by
+  the engine, and user pins are respected.
+- **The gates stay the backstop.** A sweep that still overlaps rolls back with a hint; nothing tidies automatically.

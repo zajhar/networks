@@ -1,0 +1,41 @@
+{
+ "id": "S12a-deny",
+ "title": "removal needs approval (plain): deny",
+ "say": "(deny)",
+ "expect": "deny: nothing changes, no retry",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "remove_elements",
+   "state": "output-denied",
+   "input": {
+    "ids": [
+     "servers.srv2"
+    ],
+    "reason": "Remove AD / DNS server as requested"
+   },
+   "approvalReason": "Remove 1 element(s): servers.srv2 — Remove AD / DNS server as requested"
+  }
+ ],
+ "text": "The removal of the AD / DNS server (`servers.srv2`) was cancelled per your response. No changes were made to the canvas.",
+ "steps": 1,
+ "usage": {
+  "calls": 1,
+  "input": 6264,
+  "cached": 4187,
+  "output": 28,
+  "reasoning": 0
+ },
+ "ms": 1738,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

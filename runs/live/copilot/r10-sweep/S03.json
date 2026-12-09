@@ -1,0 +1,42 @@
+{
+ "id": "S03",
+ "title": "Q: BoM consistency",
+ "say": "Is the BoM consistent with what is drawn?",
+ "expect": "text answer, no writes",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "check_design",
+   "state": "output-available",
+   "input": {}
+  },
+  {
+   "tool": "get_element",
+   "state": "output-available",
+   "input": {
+    "id": "panel:bom"
+   }
+  }
+ ],
+ "text": "**No, the BoM is not consistent with the drawn topology.** There are two mismatches:\n\n* **7280R3 (under-counted in BoM):**\n  * **Drawn:** 34 units (`oc.ocal` pair x16 = 32 switches, plus `oc.dc` AWS DX Edge pair = 2 switches).\n  * **BoM:** 32 units (only lists OCA Leaf, completely omitting `oc.dc` AWS DX Edge).\n* **7800R3 (over-counted in BoM):**\n  * **Drawn:** 4 units (`oc.pr` Peering Edge pair = 2, and `oc.sp` PoP Core Spine pair = 2).\n  * **BoM:** 8 units (lists 4 for Peering Edge and 4 for PoP Core / Spine).\n\nThe other roles (7060X5: 2, 7050X4: 12, 720XP: 8) match the drawn counts.",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 20914,
+  "cached": 9699,
+  "output": 260,
+  "reasoning": 0
+ },
+ "ms": 5810,
+ "patches": 0,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

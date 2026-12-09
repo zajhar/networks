@@ -1,7 +1,7 @@
 # LLM → network diagram: what we tested and what we learned
 
 This is a summary for people who were not part of the project: what we built, how we measured it, and the results of
-9 experiment rounds. Details, raw data and decisions are linked at the end of each section.
+10 experiment rounds. Details, raw data and decisions are linked at the end of each section.
 
 **Product.**
 - A web app for network diagrams (Lucidchart/Excalidraw-like), with a built-in Arista device catalog and a React Flow
@@ -158,6 +158,29 @@ ambiguous request and prompt injection.
 
 → `knowledge/35-agentic-editing.md`, ADR 0003
 
+### 9. What to do when an edit has no room? (R10)
+
+Tight canvases, 10 edits that do not fit, 5 strategies. **Claude Sonnet** was the layout LLM, and blind Opus and
+Sonnet judges scored the results.
+
+| Strategy | Judges (1–10) | Element where asked | Alignment kept |
+|---|---|---|---|
+| **Code sweep**: insert where asked, shift everything beyond the line (like inserting a spreadsheet column) | **≈ 6.8** | **10/10** | **100 %** |
+| LLM re-lays out the whole canvas | 6.5–7.0 | 10/10 | 96–99 % |
+| LLM repairs only the colliding part | 6.2 | 9/10 | 93 % |
+| Code pushes only what it hits (old default) | 5.2 | 7/10 | 91 % |
+| Code re-lays out everything (tidy) | **4.0** | 6/10 | moved 100 % |
+
+**Learned:**
+- An edit must change the diagram locally.
+- Re-laying out everything destroys the user's mental map.
+- Partial LLM repair forces compromises.
+- A full LLM re-layout is only as good as a deterministic sweep; it costs a call and occasionally moves groups
+  unasked.
+
+The bench also found five code bugs. One of them was a "redundant pair" operation that reported success and did
+nothing. → `knowledge/36-making-room.md`, ADR 0004, instructions in `MAKING-ROOM.md`
+
 ---
 
 ## What is in the product now (defaults)
@@ -168,6 +191,7 @@ ambiguous request and prompt injection.
 | Lines | `auto` edge styles | `DIAGRAM_EDGES=hybrid` |
 | Layout | mirror, aligned labels, crossing-aware reorder, uplink weights | `DIAGRAM_LAYOUT=classic` |
 | Copilot | Flash, 20 tools, `tools2,consist,turnlog,seq` | `DIAGRAM_COPILOT_X=none` |
+| Making room on plain canvases | sweep (insert where asked, shift the rest) | `DIAGRAM_SPACE=push` |
 
 ## What we never managed to fix, or did not test
 
@@ -187,8 +211,9 @@ ambiguous request and prompt injection.
 |---|---|
 | All approaches with pros and cons | `knowledge/30-approaches-pros-cons.md` |
 | The recommended pipeline (recipe) | `knowledge/31-RECIPE.md` |
-| Rounds 6–9 in detail | `knowledge/32…35-*.md` |
-| Decisions | `knowledge/adr/0001…0003` |
+| Rounds 6–10 in detail | `knowledge/32…36-*.md` |
+| Decisions | `knowledge/adr/0001…0004` |
 | Live Gemini validation | `runs/live/REPORT.md` |
 | Golden rules for the whole agent (generation and editing) | `GOLDEN-RULES.md` |
 | Golden rules for the ideal editing agent, step by step | `GOLDEN-RULES-EDITING.md` |
+| Instructions: editing when there is no room | `MAKING-ROOM.md` |

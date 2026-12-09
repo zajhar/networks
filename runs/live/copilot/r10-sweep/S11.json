@@ -1,0 +1,54 @@
+{
+ "id": "S11",
+ "title": "extend_site (engine)",
+ "say": "Add a second Open Connect PoP like the existing one, called 'Open Connect PoP 2'.",
+ "expect": "extend_site from oc",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "extend_site",
+   "state": "output-available",
+   "input": {
+    "source": "oc",
+    "label": "Open Connect PoP 2",
+    "side": "right"
+   },
+   "ok": false,
+   "error": "rolled back: the change would add overlaps 0→1, edgesThruBoxes 0→5. Try another side (below / above / left / right) or another anchor or group; do not run tidy_layout unless the user asked for it."
+  },
+  {
+   "tool": "extend_site",
+   "state": "output-available",
+   "input": {
+    "source": "oc",
+    "label": "Open Connect PoP 2",
+    "side": "below"
+   },
+   "ok": true,
+   "changes": [
+    "Added group openconnect \"Open Connect PoP 2\" like oc (grid 0,2), copied 5 external link(s)"
+   ]
+  }
+ ],
+ "text": "Added **Open Connect PoP 2** placed below the primary Open Connect PoP:\n\n- **Group added**: `openconnect` (\"Open Connect PoP 2\") mirroring tiers, pairs, and counts of `oc` (Peering Edge `7800R3`, AWS DX Edge `7280R3`, PoP Core Spine `7800R3`, OCA Leaf `7280R3 x16`, and Open Connect Appliances `x320`).\n- **Links replicated**: Peering connections to `net.ixp` and `net.transit`, AWS Direct Connect to `aws.cp`, DCI EVPN link to `studio.ssp`, and management to `ops.cvp`, plus all internal tier and mesh links.\n\n*(Note: The BoM panel currently lists 32x 7280R3 units vs. 68 drawn across both sites; let me know if you would like the BoM table updated to reflect the new PoP.)*",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 21123,
+  "cached": 4751,
+  "output": 283,
+  "reasoning": 0
+ },
+ "ms": 8043,
+ "patches": 1,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

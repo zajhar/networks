@@ -1,0 +1,57 @@
+{
+ "id": "S09",
+ "title": "create group + move node (plain)",
+ "say": "Create a new group called 'DMZ' to the right of the server room and move the File server into it.",
+ "expect": "create_group (+move_nodes); DMZ holds the file server",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "create_group",
+   "state": "output-available",
+   "input": {
+    "label": "DMZ",
+    "anchor": "servers",
+    "side": "right"
+   },
+   "ok": true,
+   "changes": [
+    "Created group dmz \"DMZ\""
+   ]
+  },
+  {
+   "tool": "move_nodes",
+   "state": "output-available",
+   "input": {
+    "ids": [
+     "servers.srv1"
+    ],
+    "group": "dmz"
+   },
+   "ok": true,
+   "changes": [
+    "Moved servers.srv1 into dmz"
+   ]
+  }
+ ],
+ "text": "The group has been created and the server moved:\n\n- Created group **DMZ** (`dmz`) to the right of Server room (`servers`).\n- Moved **File server** (`servers.srv1`) into `dmz`.",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 19062,
+  "cached": 13026,
+  "output": 104,
+  "reasoning": 0
+ },
+ "ms": 6719,
+ "patches": 2,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

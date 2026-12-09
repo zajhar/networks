@@ -1,0 +1,61 @@
+{
+ "id": "S04",
+ "title": "add node (engine)",
+ "say": "Add a DDoS scrubbing appliance next to the peering edge in the Open Connect PoP.",
+ "expect": "add_node, new DDoS node, no switch SKU",
+ "pass": true,
+ "fails": [],
+ "tools": [
+  {
+   "tool": "add_node",
+   "state": "output-available",
+   "input": {
+    "label": "DDoS Scrubbing",
+    "role": "service",
+    "group": "oc",
+    "row": "edge",
+    "anchor": "oc.pr",
+    "side": "right",
+    "sublabel": "Inline / BGP Divert"
+   },
+   "ok": true,
+   "changes": [
+    "Added node oc.ddos \"DDoS Scrubbing\" in oc (row edge)"
+   ]
+  },
+  {
+   "tool": "add_link",
+   "state": "output-available",
+   "input": {
+    "from": "oc.pr",
+    "to": "oc.ddos",
+    "kind": "physical",
+    "label": "BGP Divert"
+   },
+   "ok": true,
+   "changes": [
+    "Added link oc.pr → oc.ddos (physical, \"BGP Divert\")"
+   ]
+  }
+ ],
+ "text": "Added the DDoS scrubbing appliance next to the peering edge in the Open Connect PoP:\n\n- Added **`oc.ddos`** (\"DDoS Scrubbing\", service role, sublabel \"Inline / BGP Divert\") anchored to the right of `oc.pr` in the `edge` tier of `oc`.\n- Connected **`oc.pr`** to **`oc.ddos`** via a physical link labeled `\"BGP Divert\"`.",
+ "steps": 3,
+ "usage": {
+  "calls": 3,
+  "input": 20996,
+  "cached": 0,
+  "output": 203,
+  "reasoning": 0
+ },
+ "ms": 6630,
+ "patches": 2,
+ "gates": {
+  "overlaps": 0,
+  "edgesThruBoxes": 0,
+  "dangling": 0,
+  "outOfParent": 0
+ },
+ "logs": [
+  "WARN DIAGRAM_APPROVAL_SECRET is unset: tool approvals are not signed (dev only)"
+ ]
+}

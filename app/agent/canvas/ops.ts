@@ -6,7 +6,7 @@
 import type { AppDiagram, DEdge, DNode, DeviceData, IconKind, LinkKind, Tone } from '../../src/harness/types';
 import type { CanvasState, Pins } from '../../src/copilot/protocol';
 import { sortParents } from '../../src/copilot/protocol';
-import { boxesOf, childrenOf, fitContainers, fitOne, gatesOf, GAP, PAD, place, rerouteEdges, rowsOf, separate, settle, sizeOf, unionBox, type Side } from '../../src/copilot/geometry';
+import { boxesOf, childrenOf, fitContainers, fitOne, gatesOf, GAP, makeRoom, space, PAD, place, rerouteEdges, rowsOf, separate, settle, shrinkToContent, sizeOf, unionBox, type Side } from '../../src/copilot/geometry';
 import { renderIR } from '../../src/copilot/irdoc';
 import { measure } from '../../src/concepts/tier-rails/layout';
 import { ICONS, matchModel, TONES } from '../../src/concepts/tier-rails/parse';
@@ -128,17 +128,19 @@ export async function addNode(d: Draft, i: AddNodeIn, ctx: Ctx) {
   const mk = (suffix = '') => uniq((i.id ?? (parent ? `${parent}.${slug(i.label)}` : slug(i.label))) + suffix, x => ids.has(x));
   const anchorId = anchor && anchor.kind === 'node' && anchor.parent === parent ? anchor.id : undefined;
   const id = mk(); ids.add(id);
-  const pos = place(doc, { parent, anchor: anchorId, side: i.side, size: { w: data.width!, h: data.height! } });
+  const wasEmpty = !!parent && !doc.nodes.some(n => n.parentId === parent);
+  const pos = place(doc, { parent, anchor: anchorId, side: i.side, size: { w: data.width!, h: data.height! }, insert: true });
   doc.nodes.push({ id, type: 'device', parentId: parent, position: pos, data } as DNode);
   const created = [id];
   if (i.redundant) {
     const id2 = mk(); const data2 = { ...data, label: `${i.label} 2` }; data.label = `${i.label} 1`;
-    const p2 = place(doc, { parent, anchor: id, side: 'right', size: { w: data.width!, h: data.height! } });
+    const p2 = place(doc, { parent, anchor: id, side: 'right', size: { w: data.width!, h: data.height! }, insert: true });
     doc.nodes.push({ id: id2, type: 'device', parentId: parent, position: p2, data: data2 } as DNode);
     doc.edges.push({ id: uniqEdge(doc, `${id}--${id2}`), source: id, target: id2, type: 'link', data: { kind: 'lag', label: 'MLAG' } });
     created.push(id2);
   }
   doc.nodes.forEach(n => { if (!n.parentId) delete (n as { parentId?: string }).parentId; });
+  if (wasEmpty) shrinkToContent(doc, parent!); // a group created empty has a default size: wrap it around its first node
   commitDoc(d, before, created);
   d.created.push(...created);
   d.changes.push(`Added node${created.length > 1 ? 's' : ''} ${created.join(', ')} "${i.label}"${model ? ` ${model}` : ''}${parent ? ` in ${parent}` : ''}`);
@@ -170,7 +172,16 @@ export async function updateNodes(d: Draft, i: UpdateNodesIn, ctx: Ctx) {
       const n = nodeOf(doc, e.id)!; const old = n.data as DeviceData;
       const nd = plainDeviceData(i.label ?? old.label, model ?? old.model, ic ?? old.icon, { tone: tone(i.tone) ?? (model ? undefined : old.tone), badges: i.badges ?? (model ? undefined : old.badges), sub: i.sublabel ?? old.sublabel });
       n.data = { ...old, ...nd };
-      separate(doc, n.id);
+      if (i.redundant === true && !doc.edges.some(x => (x.source === n.id || x.target === n.id) && x.data?.kind === 'lag')) {
+        // plain docs: a pair is two boxes + a peer link; the twin gets the same links (dual-homed) and sits right of it
+        const id2 = uniq(`${n.id}b`, x => doc.nodes.some(y => y.id === x)); const size = sizeOf(n);
+        const p2 = place(doc, { parent: n.parentId, anchor: n.id, side: 'right', size, insert: true });
+        doc.nodes.push({ ...structuredClone(n), id: id2, position: p2, data: { ...n.data, label: `${(n.data as DeviceData).label} B` } } as DNode);
+        for (const x of doc.edges.filter(x => (x.source === n.id || x.target === n.id) && x.data?.kind !== 'flow')) { const c = structuredClone(x) as DEdge; if (c.source === n.id) c.source = id2; else c.target = id2; c.id = uniqEdge(doc, `${c.source}--${c.target}`); doc.edges.push(c); }
+        doc.edges.push({ id: uniqEdge(doc, `${n.id}--${id2}`), source: n.id, target: id2, type: 'link', data: { kind: 'lag', label: 'MLAG' } });
+        d.created.push(id2); makeRoom(doc, id2); fitContainers(doc, id2);
+      } else if (i.redundant === false && !m.isIR) d.warnings.push('plain docs: a pair is two boxes; remove the twin with remove_elements if the user wants a single device');
+      makeRoom(doc, n.id);
     }
     commitDoc(d, before, els.map(e => e.id));
   }
@@ -258,7 +269,7 @@ export async function addAnnotation(d: Draft, i: AnnotationIn) {
     const n = nodeOf(doc, p.id)!; const nd = n.data as { lines?: string[]; table?: { columns: string[]; rows: string[][] } };
     if (nd.table) nd.table.rows.push(nd.table.columns.map((_, k) => i.cells?.[k] ?? (k === 0 ? i.text : '')));
     else nd.lines = [...(nd.lines ?? []), i.text];
-    separate(doc, n.id); commitDoc(d, before, [n.id]);
+    makeRoom(doc, n.id); commitDoc(d, before, [n.id]);
     d.changes.push(`Added a row to panel ${p.id}: ${i.cells?.join(' | ') ?? i.text}`); return;
   }
   const doc = d.state.doc; const before = cloneDoc(doc);
@@ -332,14 +343,16 @@ export async function createGroup(d: Draft, i: CreateGroupIn) {
     g = { id, type: 'group', position: { x: bb.x - pAbs.x - PAD.side, y: bb.y - pAbs.y - PAD.top }, width: bb.w + 2 * PAD.side, height: bb.h + PAD.top + PAD.bottom, zIndex: -1, data: { label: i.label, tone: tone(i.tone) ?? 'slate', variant: parent ? 'cluster' : 'site' } } as DNode;
     for (const e of members) { const n = nodeOf(doc, e.id)!; const a = abs.get(e.id)!; n.position = { x: a.x - (bb.x - PAD.side), y: a.y - (bb.y - PAD.top) }; (n as { parentId?: string }).parentId = id; }
   } else {
-    const size = { w: 320, h: 200 };
+    // sweep/raw: start at the size of one device slot, so the room made now is the room needed later (a 320x200
+    // placeholder made sweep open a gap that stayed after the group shrank to its first node; round 10)
+    const size = space.mode === 'push' ? { w: 320, h: 200 } : { w: PAD.side * 2 + 150, h: PAD.top + 64 + PAD.bottom };
     const anchor = i.anchor ? resolveEl(m, i.anchor, ['group', 'node']) : undefined;
-    const pos = place(doc, { parent, anchor: anchor?.id, side: i.side ?? 'right', size });
+    const pos = place(doc, { parent, anchor: anchor?.id, side: i.side ?? 'right', size, insert: true });
     g = { id, type: 'group', position: pos, width: size.w, height: size.h, zIndex: -1, data: { label: i.label, tone: tone(i.tone) ?? 'slate', variant: parent ? 'cluster' : 'site' } } as DNode;
   }
   if (parent) (g as { parentId?: string }).parentId = parent;
   doc.nodes.push(g); doc.nodes = sortParents(doc.nodes);
-  separate(doc, id); fitContainers(doc, id);
+  makeRoom(doc, id); fitContainers(doc, id);
   commitDoc(d, before, [id]);
   d.created.push(id); d.changes.push(`Created group ${id} "${i.label}"${members.length ? ` with ${members.map(e => e.id).join(', ')}` : ''}`);
 }
@@ -433,6 +446,7 @@ export async function moveNodes(d: Draft, i: MoveNodesIn) {
   }
   const doc = d.state.doc; const before = cloneDoc(doc);
   const tParent = target?.id ?? (anchor ? (anchor.kind === 'group' && !i.side ? anchor.id : anchor.parent) : undefined);
+  const targetWasEmpty = !!tParent && !doc.nodes.some(n => n.parentId === tParent);
   for (const e of els) {
     const n = nodeOf(doc, e.id)!; const fromParent = n.parentId;
     if (tParent && (tParent === e.id || ancestorsOf(doc, tParent).includes(e.id))) throw new OpError(`cannot move ${e.id} into itself`);
@@ -444,6 +458,7 @@ export async function moveNodes(d: Draft, i: MoveNodesIn) {
     fitContainers(doc, n.id);
     if (d.state.pins) delete d.state.pins[e.id];
   }
+  if (targetWasEmpty && space.mode !== 'push') shrinkToContent(doc, tParent!); // a new empty group wraps around what moved in
   commitDoc(d, before, els.map(e => e.id));
   d.changes.push(`Moved ${els.map(e => e.id).join(', ')}${tParent ? ` into ${tParent}` : ''}${anchor ? ` ${i.side ?? 'right'} of ${anchor.id}` : ''}`);
 }
@@ -505,7 +520,7 @@ export async function arrangeGroups(d: Draft, i: ArrangeIn) {
   else if (i.relation === 'above') G.position = { x: T.position.x, y: T.position.y - gap - gs.h };
   else if (i.relation === 'below') G.position = { x: T.position.x, y: T.position.y + ts.h + gap };
   else G.position = { x: G.position.x, y: T.position.y };
-  separate(doc, G.id); if (i.relation === 'swap') separate(doc, T.id);
+  makeRoom(doc, G.id); if (i.relation === 'swap') makeRoom(doc, T.id);
   if (G.parentId) fitContainers(doc, G.id);
   if (d.state.pins) { delete d.state.pins[G.id]; if (i.relation === 'swap') delete d.state.pins[T.id]; }
   commitDoc(d, before, [G.id]);
@@ -575,7 +590,9 @@ export async function extendSite(d: Draft, i: ExtendIn) {
   for (const n of sub) { const c = structuredClone(n); c.id = map.get(n.id)!; if (c.parentId) c.parentId = map.get(c.parentId) ?? c.parentId; if (n.id === src.id) (c.data as { label: string }).label = i.label; doc.nodes.push(c); }
   const S = nodeOf(doc, sid)!; const ss = sizeOf(S);
   const side = i.side ?? 'right'; const T = nodeOf(doc, src.id)!;
-  S.position = side === 'right' ? { x: T.position.x + ss.w + 2 * GAP + 16, y: T.position.y } : side === 'left' ? { x: T.position.x - ss.w - 2 * GAP - 16, y: T.position.y } : side === 'below' ? { x: T.position.x, y: T.position.y + ss.h + 2 * GAP + 16 } : { x: T.position.x, y: T.position.y - ss.h - 2 * GAP - 16 };
+  // sweep/raw: exactly next to the source (40 px group gap, same as create_group), then makeRoom shifts what is beyond
+  const gap = space.mode === 'push' ? 2 * GAP + 16 : 40 - ss.w + sizeOf(T).w;
+  S.position = side === 'right' ? { x: T.position.x + ss.w + gap, y: T.position.y } : side === 'left' ? { x: T.position.x - ss.w - 2 * GAP - 16, y: T.position.y } : side === 'below' ? { x: T.position.x, y: T.position.y + ss.h + 2 * GAP + 16 } : { x: T.position.x, y: T.position.y - ss.h - 2 * GAP - 16 };
   let ext = 0;
   for (const e of [...doc.edges]) {
     const a = map.has(e.source), b = map.has(e.target); if (!a && !b) continue;
@@ -585,7 +602,7 @@ export async function extendSite(d: Draft, i: ExtendIn) {
     const c = structuredClone(e) as DEdge; c.source = map.get(e.source) ?? e.source; c.target = map.get(e.target) ?? e.target; c.id = uniqEdge(doc, `${c.source}--${c.target}`); doc.edges.push(c);
   }
   doc.nodes = sortParents(doc.nodes);
-  separate(doc, sid);
+  makeRoom(doc, sid);
   commitDoc(d, before, [sid]);
   rerouteEdges(doc, doc.edges.filter(e => e.source.startsWith(sid) || e.target.startsWith(sid)).map(e => e.id));
   d.created.push(sid); d.changes.push(`Added group ${sid} "${i.label}" as a copy of ${src.id} (${sub.length - 1} elements${ext ? `, ${ext} external links` : ''})`);

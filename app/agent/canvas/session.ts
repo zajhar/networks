@@ -4,7 +4,7 @@
 // request (including an approval continuation) brings the canvas as the user sees it, patches applied.
 import type { CanvasPatch, CanvasState, Selection, Viewport } from '../../src/copilot/protocol';
 import { diffState, patchIsEmpty } from '../../src/copilot/protocol';
-import { gatesOf, gatesWorse, type Gates } from '../../src/copilot/geometry';
+import { gatesOf, gatesWorse, type Gates, space } from '../../src/copilot/geometry';
 import { builtinCatalog, type DeviceCatalog } from '../knowledge';
 import { buildModel, snapshot, type CanvasModel } from './model';
 import { OpError, type Draft } from './ops';
@@ -79,7 +79,7 @@ export class CanvasSession {
     }
     const g0: Gates = gatesOf(before.doc), g1 = gatesOf(d.state.doc);
     const worse = gatesWorse(g0, g1);
-    if (worse.length && !o.allowWorse) return { ok: false, error: `rolled back: the change would add ${worse.join(', ')}. Try another side (below / above / left / right) or another anchor or group; do not run tidy_layout unless the user asked for it.` };
+    if (worse.length && !o.allowWorse && space.mode !== 'raw') return { ok: false, error: `rolled back: the change would add ${worse.join(', ')}. Try another side (below / above / left / right) or another anchor or group; do not run tidy_layout unless the user asked for it.` };
     const patch = diffState(before, d.state, this.rev + 1, op, d.changes);
     if (patchIsEmpty(patch)) return { ok: true, changes: d.changes.length ? d.changes : ['no visible change'], warnings: d.warnings.length ? d.warnings : undefined, gates: fmt(g1) };
     // optimistic concurrency: the client applies the patch only on the version it was computed on
@@ -90,6 +90,8 @@ export class CanvasSession {
     const extra: Record<string, string[]> = {};
     if (xon('consist') && before.ir && d.state.ir) { const c = await consistencyDelta(m0, before.ir, this.model(), d.state.ir); if (c.length) extra.newIssues = c; }
     if (xon('seq')) extra.nowOnCanvas = echo(this.model(), [...d.changes, ...d.created].join(' '));
+    // round 10: say which existing groups moved to make room, so the agent can tell the user ("DC-B moved right")
+    if (!before.ir) { const p0 = new Map(before.doc.nodes.map(n => [n.id, n.position])); const sh = d.state.doc.nodes.filter(n => n.type === 'group' && p0.has(n.id) && !d.created.includes(n.id) && (Math.abs(p0.get(n.id)!.x - n.position.x) > 8 || Math.abs(p0.get(n.id)!.y - n.position.y) > 8)).map(n => { const p = p0.get(n.id)!, q = n.position; const dx = q.x - p.x, dy = q.y - p.y; return `${n.id} ${Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')} ${Math.round(Math.max(Math.abs(dx), Math.abs(dy)))} px`; }); if (sh.length) extra.shifted = sh.length > 8 ? [...sh.slice(0, 8), `+${sh.length - 8} more`] : sh; }
     return { ok: true, changes: d.changes, ...(d.created.length ? { created: d.created } : {}), ...(d.warnings.length ? { warnings: d.warnings } : {}), gates: fmt(g1) + (worse.length ? ` (worse: ${worse.join(', ')})` : ''), ...extra };
   }
 }

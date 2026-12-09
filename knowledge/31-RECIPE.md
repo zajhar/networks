@@ -233,6 +233,18 @@ implementation is in `app/agent/canvas/` (see its README).
 - **Dependent edits go one write per step**, with the state echoed back after each.
 - Not needed: fewer tools, raw-IR batch editing, one-call edits for compound changes, more thinking, a bigger model.
 
+## Making room for edits (R10, ADR 0004) [PROVEN on the R10 bench]
+
+- Insert the new element exactly where asked. Then **sweep**: shift every sibling beyond the insertion line by the
+  same amount and cascade up through the parents. Grow right and down only.
+- Size new groups to their content from the start.
+- Report the `shifted` groups so the agent can tell the user.
+- Not for making room:
+  - re-laying out the whole canvas;
+  - sliding the new box away from its anchor;
+  - LLM repair of only the colliding part;
+  - an LLM re-layout by default (keep it for "re-arrange this").
+
 ## Do NOT build (tested, did not pay off)
 
 | Anti-pattern | Evidence |
